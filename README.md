@@ -14,7 +14,7 @@ source of truth that everything else generates from — never a copy.
 | --- | --- | --- |
 | **Design system** — *Kiso* | brand, tokens, component contracts, product patterns, accessibility | ✅ v1 complete (#1–#5) |
 | **Architecture patterns** | default stack, API contracts, rendering | ✅ web applications |
-| **Log format** | one structured JSON shape, levels, privacy rules | 🚧 epic planned |
+| **Log format** | flat OTel-aligned JSON + `pretty` terminal mode, `traceparent`, levels, privacy rules | ✅ Rust baseline ([spec](docs/patterns/logging.md)) |
 | **Code standards** | commits, branches, per-language lint/format | 🔜 later |
 | **Governance** | issue/PR templates, CONTRIBUTING, code of conduct | 🔜 later |
 
@@ -71,9 +71,10 @@ API contracts owned by Rust, and client-side rendering by default.
 
 ## Log format
 
-One structured JSON shape across every service, so logs correlate, filter, and
-read the same everywhere. The format and its rationale — levels, `trace_id`,
-privacy rules — are specified in their own epic.
+One flat, OpenTelemetry-aligned JSON shape across every service (with a
+single-line `pretty` mode for local terminals via `--log-format=pretty`),
+W3C `traceparent` correlation, level hygiene, and privacy rules. Specified in
+[`docs/patterns/logging.md`](docs/patterns/logging.md).
 
 ## Roadmap
 
@@ -89,7 +90,9 @@ The design system and log format pillars are driven by GitHub epics:
    guidance in [#4](https://github.com/momoi-labs/blueprint/issues/4).
 5. ~~**Consumption layer**~~ ✅ — agent rules, entry point, accessibility, and
    evolution guidance in [#5](https://github.com/momoi-labs/blueprint/issues/5).
-6. **Log format** — the shape, examples of use, and the reasoning behind it.
+6. ~~**Log format**~~ ✅ — flat OTel-aligned JSON shape, `pretty` terminal
+   mode, W3C `traceparent`, levels, and privacy rules in
+   [`docs/patterns/logging.md`](docs/patterns/logging.md).
 
 ## License
 
