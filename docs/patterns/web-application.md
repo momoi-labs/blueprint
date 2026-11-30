@@ -51,6 +51,7 @@ Browser
 | Serialization | Serde |
 | Database | PostgreSQL, when the app needs one |
 | Database access | SQLx |
+| Logging | `tracing` + `tracing-subscriber` following [`docs/patterns/logging.md`](logging.md) |
 
 Prefer established crates and explicit code. Avoid magic abstractions and
 heavily opinionated frameworks: people and coding agents must be able to read
@@ -87,7 +88,8 @@ cannot meet. Framework support alone is not a reason.
 ## Not covered yet
 
 This pattern has no rules yet for workers, queues, background jobs, event
-architecture, caching, observability, deployment, authentication, PostgreSQL
-extensions, or microservices. A project that needs one decides it locally and
-records the decision in its ADRs. Rule 4 governs when it becomes part of this
-pattern.
+architecture, caching, metrics and distributed tracing (logging is covered by
+[`docs/patterns/logging.md`](logging.md)), deployment, authentication,
+PostgreSQL extensions, or microservices. A project that needs one decides it
+locally and records the decision in its ADRs. Rule 4 governs when it becomes
+part of this pattern.
