@@ -2616,6 +2616,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --appearance-mark-anchor: initial;
   --appearance-mark-anchor-tick: initial;
   --appearance-mark-anchor-gap: initial;
+  --appearance-mark-gutter: initial;
   --appearance-mark-offset-scale: initial;
   --appearance-mark-length-extra: initial;
   --appearance-mark-images: initial;
@@ -2664,8 +2665,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   /* Styles give their anchor as parts of the tick and gap, so it follows the
      mark size and grid gap of the region the panel sits in. */
   --mark-anchor: calc((1 - var(--mark-rule)) * (var(--appearance-mark-anchor-tick, 1) * var(--corner-mark-tick) + var(--appearance-mark-anchor-gap, 1) * var(--corner-mark-gap) + var(--appearance-mark-anchor, 0px)));
-  --mark-reach: calc((1 - var(--mark-sheet)) * (var(--appearance-effect-clearance, 0px) + var(--appearance-cast-clearance, 0px) - var(--appearance-mark-inset, calc(-1 * (var(--corner-mark-tick) + var(--corner-mark-gap))))) + var(--mark-sheet) * (var(--presentation-grid-gap) / 2 + var(--mark-frame, 1px) + var(--mark-anchor)));
-  --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px);
+  --mark-gutter: calc(var(--mark-sheet) * var(--appearance-mark-gutter, 1));
+  --mark-reach: calc((1 - var(--mark-gutter)) * (var(--appearance-effect-clearance, 0px) + var(--appearance-cast-clearance, 0px) - var(--appearance-mark-inset, calc(-1 * (var(--corner-mark-tick) + var(--corner-mark-gap))))) + var(--mark-gutter) * (var(--presentation-grid-gap) / 2 + var(--mark-frame, 1px) + var(--mark-anchor)));
+  --mark-reach-start: calc(var(--mark-reach) + var(--mark-gutter) * 1px);
   --mark-reach-end: calc(var(--marks-visible, 1) * min(var(--mark-reach), var(--mark-reach-limit, 100vw)));
   --mark-reach-near: calc(var(--marks-visible, 1) * min(var(--mark-reach-start), var(--mark-reach-limit, 100vw)));
   /* Sheet ticks and brackets are the outline, cut to arms by the mask. A
@@ -2726,6 +2728,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --appearance-mark-anchor-gap: 0;
   --appearance-mark-offset-scale: 0;
   --appearance-mark-length-extra: 1px;
+  --appearance-mark-gutter: 0;
 }
 
 [data-corner-marks="arcs"],
@@ -2893,6 +2896,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --inner-appearance-mark-anchor: var(--appearance-mark-anchor);
   --inner-appearance-mark-anchor-tick: var(--appearance-mark-anchor-tick);
   --inner-appearance-mark-anchor-gap: var(--appearance-mark-anchor-gap);
+  --inner-appearance-mark-gutter: var(--appearance-mark-gutter);
   --inner-appearance-mark-offset-scale: var(--appearance-mark-offset-scale);
   --inner-appearance-mark-length-extra: var(--appearance-mark-length-extra);
   --inner-appearance-mark-mask: var(--appearance-mark-mask);
@@ -2982,6 +2986,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --appearance-mark-anchor: var(--inner-appearance-mark-anchor);
   --appearance-mark-anchor-tick: var(--inner-appearance-mark-anchor-tick);
   --appearance-mark-anchor-gap: var(--inner-appearance-mark-anchor-gap);
+  --appearance-mark-gutter: var(--inner-appearance-mark-gutter);
   --appearance-mark-offset-scale: var(--inner-appearance-mark-offset-scale);
   --appearance-mark-length-extra: var(--inner-appearance-mark-length-extra);
   --appearance-mark-mask: var(--inner-appearance-mark-mask);

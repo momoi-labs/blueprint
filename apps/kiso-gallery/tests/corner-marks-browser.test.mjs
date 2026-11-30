@@ -145,3 +145,33 @@ test("Sheet ticks and brackets keep one stroke at a fractional display scale", a
   assert.deepEqual(rows.filter(row => row.stroke > 0.5 || row.tone > 8).map(row => name(row.look)), [], "Stroke width stays within 0.5px, colour within 8 levels");
   assert.deepEqual(rows.filter(row => row.arm > 1 / scale + 0.01).map(row => name(row.look)), [], "Arm length stays within one device pixel");
 });
+
+test("Sheet brackets stay at their own panel when the grid gap differs", async () => {
+  const rows = [];
+  for (const look of combos({ markSize: ["small", "large"], frameScope: ["panels", "outer"] })) {
+    const view = await open(1, { cornerMarks: "brackets", markClearance: "sheet", cornerStyle: "square", ...look });
+    try {
+      const grid = await view.page.evaluateHandle(() => {
+        const grid = document.createElement("div");
+        grid.style.cssText = "display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); padding: var(--spacing-xl)";
+        grid.innerHTML = '<div class="card" style="height: 4rem"></div>'.repeat(4);
+        document.querySelector(".layout-stats").before(grid);
+        return grid;
+      });
+      const touching = await grid.evaluate(grid => {
+        const px = value => parseFloat(value) || 0;
+        const boxes = [...grid.children].map(panel => {
+          const r = panel.getBoundingClientRect(), own = getComputedStyle(panel), mark = getComputedStyle(panel, "::after"), line = px(mark.outlineWidth);
+          const left = r.left + px(own.borderLeftWidth) + px(mark.left) - line, top = r.top + px(own.borderTopWidth) + px(mark.top) - line;
+          return { left, top, right: left + px(mark.width) + px(mark.borderLeftWidth) + 2 * line, bottom: top + px(mark.height) + px(mark.borderTopWidth) + 2 * line };
+        });
+        return boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
+      });
+      const sheet = await grid.asElement().screenshot();
+      await view.page.evaluate(() => { document.documentElement.dataset.markClearance = "normal"; });
+      const normal = await grid.asElement().screenshot();
+      rows.push({ look: name(look), touching, matchesNormal: sheet.equals(normal) });
+    } finally { await view.close(); }
+  }
+  assert.deepEqual(rows.filter(row => row.touching || !row.matchesNormal), [], "Sheet brackets sit where normal brackets sit and do not reach into a neighbour");
+});

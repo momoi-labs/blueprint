@@ -1019,7 +1019,7 @@ test("Sheet marks of neighboring panels meet at every shared corner", async () =
       const panel = await settings(page);
       await tab(panel, "Presets");
       const presets = (await panel.getByLabel("Presets").getByRole("button").allTextContents()).filter(name => name !== "Random");
-      const marks = (await page.evaluate(() => window.kisoAppearance.options.cornerMarks)).filter(mark => !["none", "arcs", "diagonal"].includes(mark));
+      const marks = (await page.evaluate(() => window.kisoAppearance.options.cornerMarks)).filter(mark => !["none", "brackets", "arcs", "diagonal"].includes(mark));
       for (const preset of presets) {
         await panel.getByLabel("Presets").getByRole("button", { name: preset, exact: true }).click();
         const look = await page.evaluate(() => window.kisoAppearance.read());
