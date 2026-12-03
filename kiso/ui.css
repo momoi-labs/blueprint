@@ -5637,7 +5637,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   font-weight: var(--type-weight-heading); line-height: 1.1; letter-spacing: -.025em; text-wrap: balance;
 }
 .slide[data-layout="statement"] .slide-body > p { margin: 0; }
-.slide:is([data-layout="cards"], [data-layout="steps"], [data-layout="stats"], [data-layout="lab"]) .slide-body { align-content: center; }
+.slide:is([data-layout="split"], [data-layout="cards"], [data-layout="steps"], [data-layout="stats"], [data-layout="lab"]) .slide-body { align-content: center; }
 .slide[data-layout="cards"] .feature-grid-item::before {
   counter-increment: slide-item; content: counter(slide-item, decimal-leading-zero);
   color: var(--color-link); font-family: var(--font-mono); font-size: calc(var(--slide-title-size) / var(--slide-zoom)); line-height: 1;
@@ -5650,8 +5650,10 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .slide[data-layout="cards"] .feature-grid-cells { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .slide[data-layout="stats"] .stat-value { font-size: calc(var(--slide-display-size) / var(--slide-zoom)); }
 .slide:is([data-layout="cards"], [data-layout="recap"]) .feature-grid-cells { counter-reset: slide-item; }
-.slide[data-layout="recap"] .feature-grid-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.slide[data-layout="recap"] .feature-grid-cells:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slide[data-layout="recap"] .feature-grid-cells { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.slide[data-layout="recap"] .feature-grid-cells > * { grid-column: span 2; }
+.slide[data-layout="recap"] .feature-grid-cells:is(:has(> :nth-child(2):last-child), :has(> :nth-child(4):last-child)) > *,
+.slide[data-layout="recap"] .feature-grid-cells:has(> :nth-child(5):last-child) > :nth-child(n + 4) { grid-column: span 3; }
 .slide[data-layout="recap"] .feature-grid-item::before {
   counter-increment: slide-item; content: counter(slide-item, decimal-leading-zero);
   color: var(--color-link); font-family: var(--font-mono); font-size: calc(var(--slide-small-size) / var(--slide-zoom)); font-weight: var(--type-weight-medium);
