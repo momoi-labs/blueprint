@@ -144,7 +144,8 @@ from 1024px:
 - The sidebar header has a `--color-accent-surface` fill and a
   `--color-primary` stripe on its bottom edge, `--app-shell-brand-stripe`
   thick. The stripe is an inset shadow, so the bar keeps its height. The brand
-  centres in the space above the stripe.
+  centres in the space above the stripe. `data-brand-stripe="none"` removes
+  it. See [Brand stripe](#brand-stripe).
 - Navigation icons start under the centre of the mark and keep their place
   when the sidebar collapses.
 - `primaryAction` moves out of the bar into `.sidebar-actions`, below it. Content
@@ -340,6 +341,21 @@ variant.
 | `full` | The bar fill and its 2px `--color-primary` stripe run across the full row. The top bar sits on top of them, with a soft shadow below it. With a background style, the sidebar meets the main panel, and the canvas margin stays on the other sides. |
 
 The gallery saves this choice under Appearance > Layout > Brand bar.
+
+### Brand stripe
+
+`data-brand-stripe` on `html` sets the line under the sidebar brand header. It
+applies from 1024px wide to shells with a `data-shell-layout`, open or
+collapsed.
+
+| Value | Result |
+| --- | --- |
+| `accent` (or omitted) | A 2px `--color-primary` stripe. With `data-brand-bar="full"`, it runs across the full row and the top bar draws a 2px `--color-border` line at the same bottom edge. |
+| `none` | No stripe. The header keeps its 1px `--color-border` bottom border. With `data-brand-bar="full"` in an inset frame, the brand row and the top bar share one 1px `--color-border` line. |
+
+Both values keep the bar height, so the brand header and the top bar keep a
+shared bottom edge. The gallery saves this choice under Appearance > Layout >
+Brand stripe.
 
 An embedded preview can mark its content wrapper with
 `data-slot="app-shell-main"` to receive the frame without nesting main landmarks.

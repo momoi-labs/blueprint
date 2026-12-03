@@ -48,6 +48,7 @@ export const fieldClass: Record<keyof AppearanceSettings, FieldClass> = {
   phoneCornerStyle: "appearance",
   phoneCornerMarks: "appearance",
   phonePanelFill: "appearance",
+  brandStripe: "appearance",
   chartLayout: "structure",
   chartLegend: "structure",
   appShell: "structure",

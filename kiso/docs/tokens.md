@@ -610,6 +610,7 @@ Dashed, Double, Side rail, Weighted base, or Offset.
 | `data-shell-bottom` | `default`, `fill` | `default` |
 | `data-shell-bottom-style` | `none`, `fade` | `none` |
 | `data-shell-right` | `default`, `fill` | `default` |
+| `data-brand-stripe` | `accent`, `none` | `accent` |
 
 Set these on `html`, alongside theme and accent. The outer choices apply to
 inset AppShell main frames. Their children and portals retain the inner
