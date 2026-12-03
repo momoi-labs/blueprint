@@ -66,9 +66,9 @@ complete HTML that renders with `ui.css` and the token stylesheet.
 | `lab` | Card with a Badge | One task |
 | `recap` | FeatureGrid, numbered | 6 items |
 
-The body starts under the header. In `cards`, `steps`, `stats` and `lab`,
-it is centered in the height that is left. A slide over its limit does not
-shrink to fit. Split it into two slides.
+The body starts under the header. In `steps`, `stats` and `lab`, it is
+centered in the height that is left. In `cards`, the cards fill that height.
+A slide over its limit does not shrink to fit. Split it into two slides.
 
 ### title
 
@@ -144,8 +144,11 @@ The default. A slide without `data-layout` looks the same.
 
 ### code
 
-A CodeBlock with `--slide-code-size` text. Up to 16 lines fit. The spans are
-real syntect output; see [CodeBlock](code-block.md#highlighter-classes).
+A CodeBlock with `--slide-code-size` text at line height 1.5. Code and
+terminal slides use two thirds of `--slide-gap` between rows, so with a
+one-line title up to 16 lines fit, with line numbers too (`lineNumbers`, or a
+`.code-block-number` span at the start of each line). The spans are real
+syntect output; see [CodeBlock](code-block.md#highlighter-classes).
 
 ```html
 <section class="slide" data-layout="code" aria-roledescription="slide" aria-label="A function that sums open orders">
@@ -177,7 +180,7 @@ real syntect output; see [CodeBlock](code-block.md#highlighter-classes).
 ### terminal
 
 A WindowFrame in its `terminal` variant, with `--slide-code-size` text. Up to
-14 lines fit.
+14 lines fit with a one-line title.
 
 ```html
 <section class="slide" data-layout="terminal" aria-roledescription="slide" aria-label="Calling the function">
@@ -232,7 +235,9 @@ Two children side by side, in equal columns.
 
 ### cards
 
-A FeatureGrid with its cells in one row, 2 to 4 of them.
+A FeatureGrid with its cells in one row, 2 to 4 of them. The cells fill the
+body: a large number in `--color-link` at the top, the title and text at the
+bottom.
 
 ```html
 <section class="slide" data-layout="cards" aria-roledescription="slide" aria-label="Three languages">
@@ -334,7 +339,7 @@ One task for the class: a Card with a Badge for the time box.
 ### recap
 
 A FeatureGrid with numbered cells, up to 6, three to a row. Four cells sit
-two to a row.
+two to a row. The title is display size, as on a `title` slide.
 
 ```html
 <section class="slide" data-layout="recap" aria-roledescription="slide" aria-label="Recap">
@@ -367,13 +372,19 @@ pixels and do not change with the viewport.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--slide-display-size` | 112px | Title of a `title` or `section` slide, and a statement. |
-| `--slide-title-size` | 72px | Slide title. |
-| `--slide-body-size` | 32px | Body text and subline. |
-| `--slide-code-size` | 24px | CodeBlock and terminal text. |
+| `--slide-display-size` | 112px | Title of a `title`, `section` or `recap` slide, and a statement. |
+| `--slide-title-size` | 72px | Slide title, and the number on a `cards` cell. |
+| `--slide-body-size` | 32px | Body text, subline and card text. |
+| `--slide-code-size` | 24px | CodeBlock and terminal text, at line height 1.5. |
+| `--slide-small-size` | 28px | Labels in the body: code and terminal titles, badges, stat labels and footnotes, recap numbers. |
 | `--slide-meta-size` | 22px | Eyebrow and footer. |
-| `--slide-padding` | 96px | Space between the canvas edge and its content. |
+| `--slide-padding` | 96px | Space between the top and bottom canvas edges and the content. |
+| `--slide-padding-inline` | 160px | Space between the left and right canvas edges and the content. |
 | `--slide-gap` | 48px | Space between the header, body and footer, and between body columns. |
+| `--slide-surface` | `elevated-surface` in light, `surface` in dark | Canvas fill. |
+
+No text in the body reads smaller than `--slide-small-size`, so a slide stays
+legible from the back of a room.
 
 The canvas scales by the smaller of its container's width over 1920 and
 height over 1080, with container query units. With the default `fit`, the

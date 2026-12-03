@@ -394,8 +394,11 @@
   --slide-body-size: 32px;
   --slide-code-size: 24px;
   --slide-meta-size: 22px;
+  --slide-small-size: 28px;
   --slide-padding: 96px;
+  --slide-padding-inline: 160px;
   --slide-gap: 48px;
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-keyword: light-dark(var(--color-violet-700), var(--color-violet-400));
   --syntax-string: light-dark(var(--color-pine-700), var(--color-pine-400));
   --syntax-comment: var(--color-muted-foreground);
@@ -444,6 +447,7 @@
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
   --color-code-name: var(--color-accent);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -493,6 +497,7 @@
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
   --color-code-name: var(--color-accent);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -516,6 +521,7 @@
   --color-code-constant: var(--color-warning);
   --color-code-name: var(--color-accent);
   --shadow-xs: 0px 1px 1px 0px var(--color-shadow-hairline);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -529,6 +535,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -542,6 +549,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -555,6 +563,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
@@ -568,6 +577,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --slide-surface: light-dark(var(--color-elevated-surface), var(--color-surface));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
