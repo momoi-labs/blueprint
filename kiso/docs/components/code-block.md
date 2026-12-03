@@ -198,10 +198,12 @@ Code uses `--type-role-code-font-family`, `--type-role-code-font-size`,
 `--type-role-code-line-height` and `--color-foreground`; line numbers and the
 header use `--color-muted-foreground`. The syntax role classes use
 `--color-code-comment`, `--color-code-keyword`, `--color-code-string`,
-`--color-code-constant` and `--color-code-name`; highlighter classes use the
-`--syntax-*` tokens. Changes use `--color-success`, `--color-success-surface`,
-`--color-danger` and `--color-danger-surface`. Spacing uses `--spacing-xs`,
-`--spacing-sm` and `--spacing-md`.
+`--color-code-constant` and `--color-code-name`; highlighter classes use
+`--syntax-keyword`, `--syntax-string`, `--syntax-number`, `--syntax-comment`,
+`--syntax-function`, `--syntax-type`, `--syntax-operator` and
+`--syntax-punctuation`. Changes use `--color-success`,
+`--color-success-surface`, `--color-danger` and `--color-danger-surface`.
+Spacing uses `--spacing-xs`, `--spacing-sm` and `--spacing-md`.
 
 ## Radix/shadcn mapping
 
