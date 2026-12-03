@@ -5671,7 +5671,8 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 }
 
 .code-block :is(.keyword, .storage) { color: var(--syntax-keyword); }
-.code-block .keyword.operator { color: inherit; }
+.code-block .keyword.operator { color: var(--syntax-operator); }
+.code-block .punctuation:not(.string, .comment) { color: var(--syntax-punctuation); }
 .code-block .string { color: var(--syntax-string); }
 .code-block .comment { color: var(--syntax-comment); }
 .code-block .constant { color: var(--syntax-number); }

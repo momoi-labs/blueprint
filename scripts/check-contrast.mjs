@@ -24,6 +24,8 @@ const textRoles = new Map([
   ['subtle-foreground', 3],
 ]);
 
+const syntaxRoles = ['keyword', 'string', 'comment', 'number', 'function', 'type', 'operator', 'punctuation'];
+
 // Roles that draw a line or a boundary rather than text: WCAG 1.4.11.
 const nonTextRoles = new Map([
   ['border-strong', 3],
@@ -188,6 +190,20 @@ async function main() {
       }
     }
 
+    for (const role of syntaxRoles) {
+      for (const background of backgrounds) {
+        const ratio = contrast(
+          resolveToken(tokens, `syntax.${role}`, theme, accent),
+          roleColor(tokens, background, theme, accent),
+        );
+        if (ratio < 4.5) {
+          failures.push(
+            `syntax=${role} ${where} bg=${background} ratio=${ratio.toFixed(2)}:1 (need 4.5:1)`,
+          );
+        }
+      }
+    }
+
     for (const [role, minimum] of nonTextRoles) {
       for (const background of backgrounds) {
         const ratio = contrast(
@@ -244,6 +260,7 @@ async function main() {
 
   console.log(
     `AA contrast check passed: ${textRoles.size * backgrounds.length * 2} text, `
+    + `${syntaxRoles.length * backgrounds.length * 2} syntax, `
     + `${nonTextRoles.size * backgrounds.length * 2} non-text, ${fillPairs.length * 2} on-fill `
     + `and 2 focus combinations across dark and light themes, for ${contexts.length} accent, neutral and primary combinations; `
     + `${chromePairs.length * accents.length} solid chrome combinations.`,
