@@ -930,6 +930,10 @@ export const syntaxNumber: string;
 export const syntaxFunction: string;
 /** Type and class names. */
 export const syntaxType: string;
+/** Operators. */
+export const syntaxOperator: string;
+/** Brackets, separators and terminators outside strings and comments. */
+export const syntaxPunctuation: string;
 /** Canvas. Near-black in dark. */
 export const neutralZincBackground: string;
 export const neutralZincSurface: string;

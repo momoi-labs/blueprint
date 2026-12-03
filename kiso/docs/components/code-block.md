@@ -79,20 +79,24 @@ A server renderer can paint code with a TextMate-scope highlighter and no
 mapping. Inside `.code-block`, Kiso colors the scope classes that syntect's
 `ClassedHTMLGenerator` writes with `ClassStyle::Spaced`, where each scope
 atom is a class, as in `<span class="entity name function sql">`. The colors
-come from the syntax tokens below.
+come from the syntax tokens below: one fixed palette per theme, the 400
+steps in dark and the 700 steps in light, independent of the accent.
+`scripts/check-contrast.mjs` holds every one at 4.5:1 or more on background,
+surface and elevated surface, in both themes and every accent and neutral.
 
 | Selector inside `.code-block` | Token | Scopes |
 | --- | --- | --- |
 | `.keyword`, `.storage` | `--syntax-keyword` | `keyword.*`, `storage.type`, `storage.modifier` |
-| `.keyword.operator` | inherits | Operators keep the surrounding color. |
+| `.keyword.operator` | `--syntax-operator` | `keyword.operator.*`, in `foreground` |
 | `.string` | `--syntax-string` | `string.*` |
 | `.comment` | `--syntax-comment` | `comment.*` |
 | `.constant` | `--syntax-number` | `constant.numeric`, `constant.language`, `constant.other` |
 | `.entity.name.function`, `.support.function`, `.variable.function` but not `.parameter`, `.support.macro` | `--syntax-function` | Function and macro names |
 | `.entity.name.type`, `.entity.name.class`, `.support.type`, `.support.class` | `--syntax-type` | Type and class names |
+| `.punctuation` but not `.string` or `.comment` | `--syntax-punctuation` | `punctuation.*`, in `muted-foreground`. Quotes and comment marks keep the string or comment color. |
 
-Other scopes, such as `meta.*`, `punctuation.*` and `variable.other`, keep
-the color of the span around them. Use `ClassStyle::Spaced`, not
+Other scopes, such as `meta.*` and `variable.other`, keep the color of the
+span around them. Use `ClassStyle::Spaced`, not
 `SpacedPrefixed`: the selectors match the bare atom names.
 
 Write each line as a `.code-block-line`, as CodeBlock does. syntect's
@@ -190,9 +194,10 @@ See [terminal interfaces](../terminal-interfaces.md).
 The frame uses `--color-surface`, `--color-border` and `--radius-surface`.
 Code uses `--type-role-code-font-family`, `--type-role-code-font-size`,
 `--type-role-code-line-height` and `--color-foreground`; line numbers and the
-header use `--color-muted-foreground`. Syntax uses `--color-code-comment`,
-`--color-code-keyword`, `--color-code-string`, `--color-code-constant` and
-`--color-code-name`. Changes use `--color-success`, `--color-success-surface`,
+header use `--color-muted-foreground`. The syntax role classes use
+`--color-code-comment`, `--color-code-keyword`, `--color-code-string`,
+`--color-code-constant` and `--color-code-name`; highlighter classes use the
+`--syntax-*` tokens. Changes use `--color-success`, `--color-success-surface`,
 `--color-danger` and `--color-danger-surface`. Spacing uses `--spacing-xs`,
 `--spacing-sm` and `--spacing-md`.
 
