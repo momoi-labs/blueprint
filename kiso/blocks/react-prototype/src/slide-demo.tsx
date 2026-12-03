@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Badge, Button, Card, CardContent, CardHeader, CodeBlock, FeatureGrid, FeatureGridItem, FeatureList, FeatureListItem,
   PresenterView, Slide, Stat, StatFoot, StatLabel, StatValue, Steps, WindowFrame, type SlideLayout, type SlideProps,
@@ -13,6 +13,7 @@ const highlight = (html: string) => () => ({ __html: html });
 
 const layoutExamples = (slideDoc.split("## Layouts")[1] ?? "").split("## Sizes")[0]!
   .split("```html\n").slice(1).map(block => block.split("\n```")[0]!);
+const highlightExample = { __html: (slideDoc.split("### Stepped code highlight")[1] ?? "").split("```html\n")[1]?.split("\n```")[0] ?? "" };
 
 const reactSlides: (SlideProps & { layout: SlideLayout; body?: ReactNode })[] = [
   { layout: "title", "aria-label": "Functions and procedures", titleAs: "h1", eyebrow: "PostgreSQL for developers · P01",
@@ -100,6 +101,24 @@ function RevealSlide({ step }: { step: number | "all" }) {
   </Slide>;
 }
 
+function HighlightDemo() {
+  const [step, setStep] = useState<number | "all">(1);
+  const ref = useRef<HTMLDivElement>(null);
+  const count = 2;
+  const at = step === "all" ? count : step;
+  useEffect(() => { ref.current?.querySelector(".slide")?.setAttribute("data-step-current", String(step)); }, [step]);
+  return <section className="stack-sm" data-demo="highlight" aria-label="Stepped code highlight">
+    <h3 className="t-h3">Stepped code highlight</h3>
+    <div className="row-wrap" role="group" aria-label="Highlight controls">
+      <Button size="sm" onClick={() => setStep(Math.max(0, at - 1))} disabled={at === 0}>Previous step</Button>
+      <Button size="sm" onClick={() => setStep(Math.min(count, at + 1))} disabled={at === count}>Next step</Button>
+      <Button size="sm" variant="ghost" onClick={() => setStep("all")}>Show all</Button>
+      <span className="muted" aria-live="polite">data-step-current="{String(step)}"</span>
+    </div>
+    <div ref={ref} dangerouslySetInnerHTML={highlightExample} />
+  </section>;
+}
+
 export function SlideDemo() {
   const [step, setStep] = useState<number | "all">(1);
   const count = revealItems.length;
@@ -115,6 +134,7 @@ export function SlideDemo() {
       </div>
       <RevealSlide step={step} />
     </section>
+    <HighlightDemo />
     <section className="stack-sm" data-demo="syntax" aria-label="Syntax colours">
       <h3 className="t-h3">Syntax colours from syntect</h3>
       <div className="slide-demo-grid">

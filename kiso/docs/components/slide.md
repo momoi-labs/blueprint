@@ -8,8 +8,8 @@ text never reflows, so a slide reads the same on a projector, in a presenter
 view and on a phone.
 
 The CSS contract is the API. Plain HTML from a server renderer and the React
-`Slide` produce the same markup. Nothing needs JavaScript: scaling, layouts
-and the stepped reveal are CSS only.
+`Slide` produce the same markup. Nothing needs JavaScript: scaling, layouts,
+the stepped reveal and the stepped code highlight are CSS only.
 
 ## Anatomy
 
@@ -148,7 +148,9 @@ A CodeBlock with `--slide-code-size` text at line height 1.5. Code and
 terminal slides use two thirds of `--slide-gap` between rows, so with a
 one-line title up to 16 lines fit, with line numbers too (`lineNumbers`, or a
 `.code-block-number` span at the start of each line). The spans are real
-syntect output; see [CodeBlock](code-block.md#highlighter-classes).
+syntect output; see [CodeBlock](code-block.md#highlighter-classes). To walk
+through the code a few lines at a time, see
+[Stepped code highlight](#stepped-code-highlight).
 
 ```html
 <section class="slide" data-layout="code" aria-roledescription="slide" aria-label="A function that sums open orders">
@@ -427,6 +429,53 @@ An item fades in and rises a quarter of its font size over
 the item appears at once. Print shows every step, whatever
 `data-step-current` says. The reveal fits bullets, steps, cards and recap.
 
+### Stepped code highlight
+
+Mark each `.code-block-line` with `data-highlight`, a space-separated list of
+the steps where the line is active. While `data-step-current` on an ancestor,
+usually the `.slide`, names one of those steps, the active lines stay crisp
+and every other line of that code block dims to 35% opacity. A deck tool
+turns `highlight="2-4|6-9"` into `data-highlight="1"` on lines 2 to 4 and
+`data-highlight="2"` on lines 6 to 9. Steps 1 to 12 are supported, and the
+same steps drive any `data-step` reveal on the slide.
+
+```html
+<section class="slide" data-layout="code" data-step-current="1" aria-roledescription="slide" aria-label="Reading open_total">
+  <div class="slide-canvas">
+    <div class="site-heading">
+      <p class="site-heading-eyebrow">02 · Functions</p>
+      <h2 class="site-heading-title">Reading open_total</h2>
+    </div>
+    <div class="slide-body">
+      <figure class="code-block" style="--code-block-digits: 2">
+        <figcaption class="code-block-header"><span class="code-block-title">open_total.sql</span></figcaption>
+        <pre><code><span class="code-block-line"><span class="code-block-number" aria-hidden="true">1</span><span class="comment line double-dash sql"><span class="punctuation definition comment sql">--</span> Sum of a customer&#39;s open orders</span></span>
+<span class="code-block-line" data-highlight="1"><span class="code-block-number" aria-hidden="true">2</span><span class="keyword other create sql">CREATE</span> <span class="keyword other sql">FUNCTION</span> <span class="entity name function sql">open_total</span>(customer_id <span class="storage type sql">integer</span>)</span>
+<span class="code-block-line" data-highlight="1"><span class="code-block-number" aria-hidden="true">3</span>RETURNS <span class="storage type sql">numeric</span></span>
+<span class="code-block-line" data-highlight="1"><span class="code-block-number" aria-hidden="true">4</span>LANGUAGE sql STABLE</span>
+<span class="code-block-line"><span class="code-block-number" aria-hidden="true">5</span><span class="keyword other alias sql">AS</span> $$</span>
+<span class="code-block-line" data-highlight="2"><span class="code-block-number" aria-hidden="true">6</span>  <span class="keyword other DML sql">SELECT</span> coalesce(<span class="support function aggregate sql">sum</span>(amount), <span class="constant numeric sql">0</span>)</span>
+<span class="code-block-line" data-highlight="2"><span class="code-block-number" aria-hidden="true">7</span>  <span class="keyword other DML sql">FROM</span> orders</span>
+<span class="code-block-line" data-highlight="2"><span class="code-block-number" aria-hidden="true">8</span>  <span class="keyword other DML sql">WHERE</span> customer <span class="keyword operator comparison sql">=</span> customer_id</span>
+<span class="code-block-line" data-highlight="2"><span class="code-block-number" aria-hidden="true">9</span>    <span class="keyword other DML sql">AND</span> status <span class="keyword operator comparison sql">=</span> <span class="string quoted single sql"><span class="punctuation definition string begin sql">&#39;</span>open<span class="punctuation definition string end sql">&#39;</span></span>;</span>
+<span class="code-block-line"><span class="code-block-number" aria-hidden="true">10</span>$$;</span></code></pre>
+      </figure>
+    </div>
+    <footer class="slide-footer"><span>P01 · Functions and procedures</span><span>07 / 17</span></footer>
+  </div>
+</section>
+```
+
+| `data-step-current` | Lines |
+| --- | --- |
+| `N`, and a line lists `N` | That line is crisp, the rest of its code block dims. |
+| `0`, `all`, or no attribute | Every line is crisp. |
+
+A code block without any `data-highlight` line never dims. The dim fades
+over `--motion-duration-normal`, which is 0s with reduced motion. Print shows
+every line crisp. A dimmed line is below 4.5:1 on purpose: it is the context,
+not the text to read.
+
 ### Entrance
 
 When a slide enters the page, its header and body fade in and rise 6px over
@@ -434,6 +483,10 @@ When a slide enters the page, its header and body fade in and rise 6px over
 in place renders each slide as a new element, with a React `key` per slide,
 so the entrance plays on every slide. Reduced motion and print show the slide
 at once.
+
+When the deck goes back to an earlier slide, or shows slides as thumbnails
+or an overview grid, set `data-step-current="all"` on those slides, so every
+step shows and no code line dims.
 
 ## Accessibility
 

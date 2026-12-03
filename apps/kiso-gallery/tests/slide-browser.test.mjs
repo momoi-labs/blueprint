@@ -41,7 +41,7 @@ test("slides keep one 16:9 layout from 390 to 1280 wide", async () => {
   const narrow = await open("components/slide", 390);
   const wide = await open("components/slide", 1280);
   const [a, b] = await Promise.all([narrow.evaluate(canvasBoxes), wide.evaluate(canvasBoxes)]);
-  assert.equal(a.length, 25);
+  assert.equal(a.length, 26);
   assert.deepEqual(new Set(a.map(slide => slide.layout)), new Set(["title", "section", "statement", "bullets", "code", "terminal", "split", "cards", "steps", "stats", "lab", "recap"]));
   a.forEach((slide, i) => {
     assert(Math.abs(slide.aspect - 16 / 9) < 0.01, `${slide.layout} is ${slide.aspect}`);
@@ -66,6 +66,22 @@ test("stepped reveal hides later steps in place and print shows them", async () 
   await reveal.getByRole("button", { name: "Show all" }).click();
   assert.equal(await reveal.locator(".slide").getAttribute("data-step-current"), "all");
   assert((await steps()).every(([visibility, opacity]) => visibility === "visible" && opacity === "1"));
+  await page.close();
+});
+
+test("stepped code highlight dims the other lines and print keeps them crisp", async () => {
+  const page = await open("components/slide", 1280);
+  const demo = page.locator("[data-demo=highlight]");
+  const lines = () => demo.locator(".code-block-line").evaluateAll(items => items.map(el => [el.dataset.highlight ?? "", getComputedStyle(el).opacity]));
+  const dimmed = step => (lines().then(all => all.filter(([marks, opacity]) => marks.split(" ").includes(step) === (opacity === "1")).length === all.length));
+  assert(await dimmed("1"));
+  await demo.getByRole("button", { name: "Next step" }).click();
+  assert(await dimmed("2"));
+  await page.emulateMedia({ media: "print" });
+  assert((await lines()).every(([, opacity]) => opacity === "1"));
+  await page.emulateMedia({ media: "screen" });
+  await demo.getByRole("button", { name: "Show all" }).click();
+  assert((await lines()).every(([, opacity]) => opacity === "1"));
   await page.close();
 });
 
