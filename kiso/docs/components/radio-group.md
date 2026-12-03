@@ -21,10 +21,10 @@ optional `description` and decorative `icon`.
 
 - `default`: standard radio indicators and labels, stacked.
 - `tiles`: bordered options in a wrapping grid, with optional icons and notes.
-- `segmented`: a multi-state toggle for 2 to 4 short options. One pill track
-  holds equal segments in a single row. The checked option sits on a filled
-  pill in `--color-primary` with `--color-primary-foreground` text. Other
-  options show plain labels. Radio dots are hidden. The pill slides to the new
+- `segmented`: a multi-state toggle for 2 to 4 short options. One track holds
+  equal segments in a single row. The checked option sits on a filled thumb
+  in `--color-primary` with `--color-primary-foreground` text. Other options
+  show plain labels. Radio dots are hidden. The thumb slides to the new
   option on change, where the browser supports CSS anchor positioning.
 
 `controlSize="md"` is the default. `xl` opts into 56px minimum targets and
@@ -43,7 +43,7 @@ belongs to the surrounding form, which retains the selection.
 
 In `segmented`, hover darkens an unchecked label. Focus shows the ring around
 the segment. An error turns the track border red. A disabled checked option
-keeps its pill at half strength. A segment grows past its equal share only
+keeps its thumb at half strength. A segment grows past its equal share only
 when a word would not fit, so words do not break.
 
 ## Accessibility
@@ -98,10 +98,10 @@ Radix RadioGroup dependency. ThemeSelector keeps its own preference API.
 With frame scope `all`, tiles use the same full border contour, corners and
 corner marks as panels, including Pixel, Manga and Brush. Mark scope `outer`
 removes their marks, as it does for panels. Default options use the control
-contour, irregular under Manga and Brush. The segmented track and pill stay
-round unless control corners are square: Square with frame scope `all`, and
-Pixel, draw square segments. Manga and Brush with frame scope `all` draw the
-irregular contour around a square pill. Scopes `panels` and `outer` retain
+contour, irregular under Manga and Brush. The segmented track uses the control
+corners, like inputs and selects. The thumb uses the same curve minus the
+track padding, so both curves stay concentric. Manga and Brush with frame
+scope `all` draw the irregular contour around a square thumb. Scopes `panels` and `outer` retain
 standard control corners. Pixel focus thickens the edge. Selected, error and disabled
 states retain their semantic colors. Decoration does not clip content or
 change the hit area.
