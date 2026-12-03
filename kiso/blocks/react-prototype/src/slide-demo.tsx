@@ -28,7 +28,7 @@ const reactSlides: (SlideProps & { layout: SlideLayout; body?: ReactNode })[] = 
       <FeatureListItem title="Plans">that the server caches between calls.</FeatureListItem>
     </FeatureList> },
   { layout: "code", "aria-label": "A function that sums open orders", eyebrow: "02 · Functions", title: "A function that sums open orders", number: 7,
-    body: <CodeBlock title="open_total.sql" code={sql.code} highlight={highlight(sql.html)} /> },
+    body: <CodeBlock title="open_total.sql" lineNumbers code={sql.code} highlight={highlight(sql.html)} /> },
   { layout: "terminal", "aria-label": "Calling the function", eyebrow: "02 · Functions", title: "Calling it from psql", number: 8,
     body: <WindowFrame variant="terminal" title="psql shop">{"shop=# SELECT open_total(42);\n open_total\n------------\n     318.40\n(1 row)\n\nshop=# "}<span className="terminal-cursor" /></WindowFrame> },
   { layout: "split", "aria-label": "Function or procedure", eyebrow: "03 · Procedures", title: "Function or procedure?", number: 9,

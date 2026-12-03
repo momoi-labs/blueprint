@@ -910,14 +910,20 @@ export const slideDisplaySize: string;
 export const slideTitleSize: string;
 /** Body text and subline. Components in the slide body scale so their body text lands on this size. */
 export const slideBodySize: string;
-/** Code and terminal text, small enough for 16 lines on one slide. */
+/** Code and terminal text. 16 code lines or 14 terminal lines fit on one slide at line height 1.5. */
 export const slideCodeSize: string;
 /** Eyebrow and footer. */
 export const slideMetaSize: string;
-/** Space between the canvas edge and its content. */
+/** Smallest text in the slide body: labels, captions, badges and code titles. Nothing in the body reads smaller. */
+export const slideSmallSize: string;
+/** Space between the top and bottom canvas edges and the content. */
 export const slidePadding: string;
+/** Space between the left and right canvas edges and the content. */
+export const slidePaddingInline: string;
 /** Space between the header, the body and the footer, and between body columns. */
 export const slideGap: string;
+/** Canvas fill, one step above the page background in both themes so the slide edge reads against the page. */
+export const slideSurface: string;
 /** Keywords, control flow and storage words. */
 export const syntaxKeyword: string;
 /** String literals. */

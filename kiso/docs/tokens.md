@@ -799,8 +799,11 @@ presentation tokens, which size application screens.
 | `--slide-body-size` | 32px |
 | `--slide-code-size` | 24px |
 | `--slide-meta-size` | 22px |
+| `--slide-small-size` | 28px |
 | `--slide-padding` | 96px |
+| `--slide-padding-inline` | 160px |
 | `--slide-gap` | 48px |
+| `--slide-surface` | `elevated-surface` in light, `surface` in dark |
 
 ### Page width
 

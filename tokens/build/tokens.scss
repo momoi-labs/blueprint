@@ -689,10 +689,13 @@ $presentation-heading-gap: 2px; // Space between a heading or metric and its sup
 $slide-display-size: 112px; // Title of a title or section slide, and the sentence of a statement slide.
 $slide-title-size: 72px; // Slide title.
 $slide-body-size: 32px; // Body text and subline. Components in the slide body scale so their body text lands on this size.
-$slide-code-size: 24px; // Code and terminal text, small enough for 16 lines on one slide.
+$slide-code-size: 24px; // Code and terminal text. 16 code lines or 14 terminal lines fit on one slide at line height 1.5.
 $slide-meta-size: 22px; // Eyebrow and footer.
-$slide-padding: 96px; // Space between the canvas edge and its content.
+$slide-small-size: 28px; // Smallest text in the slide body: labels, captions, badges and code titles. Nothing in the body reads smaller.
+$slide-padding: 96px; // Space between the top and bottom canvas edges and the content.
+$slide-padding-inline: 160px; // Space between the left and right canvas edges and the content.
 $slide-gap: 48px; // Space between the header, the body and the footer, and between body columns.
+$slide-surface: #2d2b28; // Canvas fill, one step above the page background in both themes so the slide edge reads against the page.
 $syntax-keyword: #c4b4f5; // Keywords, control flow and storage words.
 $syntax-string: #a7c97a; // String literals.
 $syntax-comment: #aba9a5; // Comments.
