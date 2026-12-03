@@ -54,6 +54,7 @@ behavioral reference where one exists.
 ## Presentation
 
 - [Slide](slide.md): A 1920 by 1080 canvas that scales as one picture, with layouts and a stepped reveal.
+- [PresenterView](presenter-view.md): The speaker's screen: the current and next slides, notes, clocks and controls.
 
 ## Data
 

@@ -855,3 +855,9 @@
 .component-gallery .catalog-header { z-index: 25; }
 /* A plain header stays in the flow, also as the home bar outside main. */
 :root[data-header-variant="plain"] .component-gallery .catalog-header { position: static; }
+
+.slide-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  gap: var(--spacing-md);
+}
