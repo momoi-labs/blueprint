@@ -26,6 +26,7 @@ import { DiagramDemo } from "./diagram-demo";
 import { StepBarDemo, StepListDemo } from "./steps-demo";
 import { ConsoleShellDemo, DetailPageDemo, FormPageDemo, LifecycleDemo, ListPageDemo, StatusBadgeDemo } from "./screens-demo";
 import { FeatureGridDemo, FeatureListDemo, PerspectiveStackDemo, SiteFooterDemo, SiteHeaderDemo, SiteHeadingDemo, SiteSectionDemo, WindowFrameDemo } from "./site-demo";
+import { PresenterViewDemo, SlideDemo } from "./slide-demo";
 import { Fragment, memo, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AccentSelector,
@@ -333,6 +334,8 @@ const catalog = [
   ["feature-list", "FeatureList", "Site", "Facts as a list, each with a lead."],
   ["window-frame", "WindowFrame", "Site", "Window or terminal chrome around an example."],
   ["perspective-stack", "PerspectiveStack", "Site", "Pages or cards fanned in depth."],
+  ["slide", "Slide", "Presentation", "A 16:9 slide that scales as one canvas, in twelve layouts, with a stepped reveal."],
+  ["presenter-view", "PresenterView", "Presentation", "The speaker's screen: current and next slide, notes and clocks."],
   ["alert", "Alert", "Feedback", "Persistent information, success and errors."],
   ["spinner", "Spinner", "Feedback", "An operation in progress."],
   ["skeleton", "Skeleton", "Feedback", "The shape of content while loading."],
@@ -411,6 +414,8 @@ const catalogSize: Partial<Record<CatalogId, "wide" | "full">> = {
   "site-footer": "wide",
   "feature-grid": "wide",
   "window-frame": "wide",
+  slide: "full",
+  "presenter-view": "full",
   tabs: "wide",
   pagination: "wide",
   "modal-dialog": "wide",
@@ -504,6 +509,10 @@ const [filters, setFilters] = useState<FilterNode[]>([]);
     '<FeatureList>\n  <FeatureListItem title="Cover and summary,">with a link to every chart.</FeatureListItem>\n</FeatureList>',
   "window-frame":
     '<WindowFrame variant="terminal" title="ssh db-prod-01" caption="Nothing leaves the server.">\n  {transcript}\n</WindowFrame>',
+  slide:
+    '<Slide layout="bullets" step={step} eyebrow="02 · Functions" title="Why write a function?"\n  deck="P01 · Functions and procedures" number={6} total={17}>\n  <FeatureList>\n    <FeatureListItem title="One round trip" data-step={1}>for logic that reads many rows.</FeatureListItem>\n  </FeatureList>\n</Slide>',
+  "presenter-view":
+    '<PresenterView current={<Slide {...slides[index]} />} next={<Slide {...slides[index + 1]} />}\n  notes={notes[index]} position="05 / 17" startedAt={startedAt} endsAt={endsAt}\n  onPrevious={back} onNext={forward} />',
   "perspective-stack":
     '<PerspectiveStack width="16rem">\n  <Card>Cover</Card>\n  <Card>Page 33</Card>\n</PerspectiveStack>',
   "scope-switcher":
@@ -1397,6 +1406,8 @@ const Demo = memo(function Demo({
     case "feature-list": return <FeatureListDemo />;
     case "window-frame": return <WindowFrameDemo />;
     case "perspective-stack": return <PerspectiveStackDemo />;
+    case "slide": return <SlideDemo />;
+    case "presenter-view": return <PresenterViewDemo />;
     case "code-editor":
       return <CodeEditorDemo />;
     case "chip-input":

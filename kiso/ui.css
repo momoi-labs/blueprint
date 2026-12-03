@@ -5678,6 +5678,31 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .code-block :is(.entity.name.function, .support.function, .variable.function:not(.parameter), .support.macro) { color: var(--syntax-function); }
 .code-block :is(.entity.name.type, .entity.name.class, .support.type, .support.class) { color: var(--syntax-type); }
 
+.presenter-view {
+  container: presenter-view / inline-size; display: grid; gap: var(--spacing-lg); align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "bar bar" "current next" "current notes";
+}
+.presenter-view-current { grid-area: current; min-inline-size: 0; }
+.presenter-view-next { grid-area: next; display: grid; gap: var(--spacing-xs); min-inline-size: 0; }
+.presenter-view-notes { grid-area: notes; display: grid; gap: var(--spacing-xs); min-inline-size: 0; font-size: var(--type-size-body-large); line-height: var(--type-line-height-relaxed); }
+.presenter-view-notes > :not(.presenter-view-label) { margin: 0; }
+.presenter-view-end { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--color-border); border-radius: var(--radius-surface); color: var(--color-muted-foreground); }
+.presenter-view-label { margin: 0; color: var(--color-muted-foreground); font-family: var(--font-mono); font-size: var(--type-size-metadata); letter-spacing: var(--type-letter-spacing-caps); text-transform: uppercase; }
+.presenter-view-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md) var(--spacing-xl); }
+.presenter-view-timers { display: flex; flex-wrap: wrap; gap: var(--spacing-xl); }
+.presenter-view-timer { display: grid; gap: var(--spacing-2xs); margin: 0; }
+.presenter-view-clock { font-family: var(--font-mono); font-size: var(--type-size-h1); font-weight: var(--type-weight-semibold); font-variant-numeric: tabular-nums; }
+.presenter-view-clock[data-overrun] { color: var(--color-danger); }
+.presenter-view-controls { display: flex; align-items: center; gap: var(--spacing-md); }
+.presenter-view-position { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-muted-foreground); }
+@container presenter-view (max-width: 640px) {
+  .presenter-view > * { grid-area: auto; grid-column: 1 / -1; }
+  .presenter-view > .presenter-view-current { order: 1; }
+  .presenter-view > .presenter-view-bar { order: 2; }
+  .presenter-view > .presenter-view-notes { order: 3; }
+  .presenter-view > .presenter-view-next { order: 4; }
+}
+
 /* CodeBlock prompt: a marker before each line that Copy leaves out. */
 .code-block-prompt { color: var(--color-link); user-select: none; margin-inline-end: 1ch; }
 .code-block[data-layout="inline"] { display: flex; align-items: stretch; }
