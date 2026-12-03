@@ -39,9 +39,10 @@ background, the collapsed rail keeps the full `--size-touch-min + 2 *
 --spacing-md` width, and the sidebar meets the main panel only with
 `data-brand-bar="full"`.
 
-The sidebar header has a `--color-accent-surface` fill and a 3px
+The sidebar header has a `--color-accent-surface` fill and a 2px
 `--color-primary` stripe (`--app-shell-brand-stripe`) drawn as an inset
-shadow on its bottom edge. A floating Header has neither. Navigation icons
+shadow on its bottom edge. `data-brand-stripe="none"` on `html` removes the
+stripe. A floating Header has neither. Navigation icons
 start under the centre of the mark, open or collapsed. Below 1024px the
 Header shows the mark alone.
 

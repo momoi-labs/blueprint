@@ -47,7 +47,7 @@ test("every key of AppearanceSettings is classified exactly once", () => {
 });
 
 test("new fields are classified by paint versus placement", () => {
-  for (const key of ["technicalText", "controlStyle", "progressStyle", "panelLabels", "chartPalette", "shadowScope", "diagramBackgroundStyle", "diagramBackgroundStrength"]) {
+  for (const key of ["technicalText", "controlStyle", "progressStyle", "panelLabels", "chartPalette", "shadowScope", "brandStripe", "diagramBackgroundStyle", "diagramBackgroundStrength"]) {
     assert.equal(fieldClass[key], "appearance", key);
   }
   for (const key of ["shellBottom", "shellBottomStyle", "shellRight", "appShellOuter", "chartLayout", "chartLegend"]) {

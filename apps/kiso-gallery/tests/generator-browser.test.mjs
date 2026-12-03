@@ -102,7 +102,7 @@ for (const width of widths) test(`Shell right and Brand bar reach the preview an
     await page.frameLocator(".gen-frame iframe").locator(".layout-stats").waitFor();
     const main = () => frame().evaluate(() => { const box = document.querySelector(".app-shell > main, .app-shell > [data-slot='app-shell-main']").getBoundingClientRect(); return { left: box.left, right: innerWidth - box.right }; });
     const start = await main();
-    for (const [group, option, attribute, value] of [["Shell right", "Fill", "shellRight", "fill"], ["Brand bar", "Full row", "brandBar", "full"]]) {
+    for (const [group, option, attribute, value] of [["Shell right", "Fill", "shellRight", "fill"], ["Brand bar", "Full row", "brandBar", "full"], ["Brand stripe", "None", "brandStripe", "none"]]) {
       await tab(panel, "Layout");
       const radio = panel.getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
       await radio.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -121,6 +121,7 @@ for (const width of widths) test(`Shell right and Brand bar reach the preview an
     const code = await panel.locator(".gen-export").innerText();
     assert.match(code, /data-shell-right="fill"/);
     assert.match(code, /data-brand-bar="full"/);
+    assert.match(code, /data-brand-stripe="none"/);
   } finally { await page.close(); }
 });
 

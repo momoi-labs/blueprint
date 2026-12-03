@@ -619,6 +619,7 @@ for (const [name, path, saved] of [
   ["dialog preview", "#example/dashboard", {}],
   ["SNES full fill", "#example/dashboard", { accent: "snes", backgroundStyle: "glow", outerBorderStyle: "none", panelFill: "glass", appShellOuter: "full", shellBottom: "fill", shellRight: "fill" }],
   ["solid canvas", "?frame#example/dashboard", { backgroundStyle: "solid" }],
+  ["no brand stripe", "?frame#example/dashboard", { brandStripe: "none" }],
 ]) test(`The full brand bar covers from the sidebar header top and aligns with the top bar, ${name}`, async () => {
   const page = await open(1440, "inset", "light", false, { brandBar: "full", backgroundStyle: "construction", outerBorderStyle: "solid", ...saved });
   try {
@@ -638,6 +639,8 @@ for (const [name, path, saved] of [
         fillTop: headerRect.top + parseFloat(after.top),
         fillBottom: headerRect.bottom - parseFloat(after.bottom),
         topbarBottom: topbarRect.bottom,
+        fillLine: after.boxShadow,
+        topbarLine: getComputedStyle(el.querySelector(":scope > main > .topbar")).boxShadow,
       };
     });
     assert(Math.abs(metrics.fillTop - metrics.headerTop) <= 0.5, `The brand fill starts at the sidebar header top (${JSON.stringify(metrics)})`);
@@ -645,6 +648,11 @@ for (const [name, path, saved] of [
       assert(Math.abs(metrics.fillTop - metrics.shellTop) <= 0.5, `The brand fill reaches the shell top on a patterned canvas (${JSON.stringify(metrics)})`);
     }
     assert(Math.abs(metrics.fillBottom - metrics.topbarBottom) <= 0.5, `The brand fill bottom aligns with the top bar (${JSON.stringify(metrics)})`);
+    if (saved.brandStripe === "none") {
+      const line = metrics.fillLine.match(/^(rgba?\([^)]*\)) 0px -1px 0px 0px inset$/);
+      assert(line, `The brand fill keeps a 1px line instead of the stripe (${JSON.stringify(metrics)})`);
+      assert(metrics.topbarLine.startsWith(`${line[1]} 0px -1px 0px 0px inset`), `The top bar line matches the brand line (${JSON.stringify(metrics)})`);
+    }
   } finally { await page.close(); }
 });
 

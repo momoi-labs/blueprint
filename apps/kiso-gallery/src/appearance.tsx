@@ -245,6 +245,7 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   shell: <AppearanceSection {...head("shell")} title="Shell">
     <Segmented label="Application frame" options={["default", "inset"] as const} value={settings.appShell} onChange={appShell => onChange({ appShell })} />
     <Segmented label="Chrome tone" options={["surface", "solid"] as const} names={{ surface: "Theme surface", solid: "Solid accent" }} value={settings.chromeTone} onChange={chromeTone => onChange({ chromeTone })} />
+    <Segmented label="Brand stripe" options={["accent", "none"] as const} value={settings.brandStripe} onChange={brandStripe => onChange({ brandStripe })} />
     {settings.appShell === "inset" && <>
       <Segmented label="Outer spacing" options={["auto", "full", "compact", "none"] as const} value={settings.appShellOuter} onChange={appShellOuter => onChange({ appShellOuter })} />
       <Segmented label="Shell bottom" options={["default", "fill"] as const} value={settings.shellBottom} onChange={shellBottom => onChange({ shellBottom })} />

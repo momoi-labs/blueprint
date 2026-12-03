@@ -37,6 +37,7 @@ export interface AppearanceSettings {
   shellBottomStyle: "none" | "fade";
   shellRight: "default" | "fill";
   brandBar: "separate" | "full";
+  brandStripe: "accent" | "none";
   pageWidth: "full" | "contained";
   pageAlign: "start" | "center" | "end";
   outerShadowStyle: "inherit" | ShadowStyle;
@@ -96,6 +97,7 @@ const mainOptions = {
   shellBottomStyle: ["none", "fade"],
   shellRight: ["default", "fill"],
   brandBar: ["separate", "full"],
+  brandStripe: ["accent", "none"],
   pageWidth: ["full", "contained"],
   pageAlign: ["start", "center", "end"],
   frameScope: ["all", "panels", "outer"],
