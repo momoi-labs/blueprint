@@ -4288,13 +4288,13 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 
 /* The control exclusions stay in :is() here. Their two-class specificity keeps the
    invalid and hover border colors and state fills from showing through the steps. */
-:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(.input:not(.field-control *), .select:not(.field-control *), .textarea, .field-control, .chip-input-box, .btn-primary, .btn-secondary, .btn-danger, .btn-outline, .radio-item, .file-dropzone, .steps-marker, .menu) { border-color: transparent; background-color: transparent; }
+:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(.input:not(.field-control *), .select:not(.field-control *), .textarea, .field-control, .chip-input-box, .btn-primary, .btn-secondary, .btn-danger, .btn-outline, .radio-item:not(:where(.radio-group[data-variant="segmented"][data-thumb="flush"] > *)), .file-dropzone, .steps-marker, .menu) { border-color: transparent; background-color: transparent; }
 /* Native inputs cannot own decorative pseudo-elements. Paint their pixel border
    in background layers, retaining the native hit area. Menus use the same
    layers: suggestion lists scroll, and background layers do not move with
    their content. The control exclusions sit in :where() so a consumer's
    single-class background still wins over the fill. */
-:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(.input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .btn-primary, .btn-secondary, .btn-danger, .btn-outline, .radio-item, .file-dropzone, .steps-marker, .menu) {
+:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(.input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .btn-primary, .btn-secondary, .btn-danger, .btn-outline, .radio-item:not(:where(.radio-group[data-variant="segmented"][data-thumb="flush"] > *)), .file-dropzone, .steps-marker, .menu) {
   --pixel-r: calc(6px * var(--appearance-scale, 1) * var(--appearance-pixel, 0) * (1 - var(--appearance-expressive, 0)));
   --pixel-step: calc(var(--pixel-r) / 3);
   --pixel-line: var(--color-input);
@@ -5055,10 +5055,10 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   --pixel-line: var(--choice-border);
   --pixel-fill: var(--choice-fill);
 }
-:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .radio-item:focus-visible,
+:where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .radio-item:not(:where(.radio-group[data-variant="segmented"][data-thumb="flush"] > *)):focus-visible,
 :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .file-dropzone:has(:focus-visible) { --pixel-line: var(--color-focus); --pixel-line-width: 2px; }
 @media (forced-colors: none) {
-  :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .radio-item:focus-visible,
+  :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .radio-item:not(:where(.radio-group[data-variant="segmented"][data-thumb="flush"] > *)):focus-visible,
   :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) .file-dropzone:has(:focus-visible) { outline-color: transparent; }
 }
 @media (forced-colors: active) {
