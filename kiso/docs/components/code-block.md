@@ -73,6 +73,39 @@ const roles: Record<string, string> = { comment: "code-comment", keyword: "code-
 Use the same `highlight` function for CodeBlock and
 [CodeEditor](code-editor.md) so examples and editors share colors.
 
+### Highlighter classes
+
+A server renderer can paint code with a TextMate-scope highlighter and no
+mapping. Inside `.code-block`, Kiso colors the scope classes that syntect's
+`ClassedHTMLGenerator` writes with `ClassStyle::Spaced`, where each scope
+atom is a class, as in `<span class="entity name function sql">`. The colors
+come from the syntax tokens below.
+
+| Selector inside `.code-block` | Token | Scopes |
+| --- | --- | --- |
+| `.keyword`, `.storage` | `--syntax-keyword` | `keyword.*`, `storage.type`, `storage.modifier` |
+| `.keyword.operator` | inherits | Operators keep the surrounding color. |
+| `.string` | `--syntax-string` | `string.*` |
+| `.comment` | `--syntax-comment` | `comment.*` |
+| `.constant` | `--syntax-number` | `constant.numeric`, `constant.language`, `constant.other` |
+| `.entity.name.function`, `.support.function`, `.variable.function` but not `.parameter`, `.support.macro` | `--syntax-function` | Function and macro names |
+| `.entity.name.type`, `.entity.name.class`, `.support.type`, `.support.class` | `--syntax-type` | Type and class names |
+
+Other scopes, such as `meta.*`, `punctuation.*` and `variable.other`, keep
+the color of the span around them. Use `ClassStyle::Spaced`, not
+`SpacedPrefixed`: the selectors match the bare atom names.
+
+Write each line as a `.code-block-line`, as CodeBlock does. syntect's
+generator returns one run for the whole block, so close the spans that are
+open at each line break and open them again on the next line.
+
+```html
+<figure class="code-block">
+  <pre><code><span class="code-block-line"><span class="keyword other DML sql">SELECT</span> <span class="support function aggregate sql">sum</span>(amount)</span>
+<span class="code-block-line"><span class="keyword other DML sql">FROM</span> orders</span></code></pre>
+</figure>
+```
+
 ## Copy
 
 Copy follows [data interfaces](../data-interfaces.md#copy-to-clipboard). It is

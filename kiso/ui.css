@@ -5670,6 +5670,14 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   .slide[data-step-current="12"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"], [data-step="10"], [data-step="11"], [data-step="12"]) { opacity: 0; visibility: hidden; translate: 0 .25em; }
 }
 
+.code-block :is(.keyword, .storage) { color: var(--syntax-keyword); }
+.code-block .keyword.operator { color: inherit; }
+.code-block .string { color: var(--syntax-string); }
+.code-block .comment { color: var(--syntax-comment); }
+.code-block .constant { color: var(--syntax-number); }
+.code-block :is(.entity.name.function, .support.function, .variable.function:not(.parameter), .support.macro) { color: var(--syntax-function); }
+.code-block :is(.entity.name.type, .entity.name.class, .support.type, .support.class) { color: var(--syntax-type); }
+
 /* CodeBlock prompt: a marker before each line that Copy leaves out. */
 .code-block-prompt { color: var(--color-link); user-select: none; margin-inline-end: 1ch; }
 .code-block[data-layout="inline"] { display: flex; align-items: stretch; }

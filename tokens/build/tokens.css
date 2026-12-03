@@ -396,6 +396,12 @@
   --slide-meta-size: 22px;
   --slide-padding: 96px;
   --slide-gap: 48px;
+  --syntax-keyword: var(--color-code-keyword);
+  --syntax-string: var(--color-code-string);
+  --syntax-comment: var(--color-code-comment);
+  --syntax-number: var(--color-code-constant);
+  --syntax-function: var(--color-code-name);
+  --syntax-type: var(--color-danger);
   --font-variant-numeric: tabular-nums;
 }
 
@@ -410,21 +416,25 @@
 [data-accent="violet"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="terracotta"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="teal"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="cobalt"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="nocturne"] {
@@ -436,41 +446,50 @@
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
   --color-code-name: var(--color-accent);
+  --syntax-comment: var(--color-code-comment);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="tangerine"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="red"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="gold"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="lime"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="plum"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="stone"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="steel"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="snes"] {
@@ -482,11 +501,14 @@
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
   --color-code-name: var(--color-accent);
+  --syntax-comment: var(--color-code-comment);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="pine"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
+  --syntax-function: var(--color-code-name);
 }
 
 [data-accent="blueprint"] {
@@ -502,6 +524,12 @@
   --color-code-constant: var(--color-warning);
   --color-code-name: var(--color-accent);
   --shadow-xs: 0px 1px 1px 0px var(--color-shadow-hairline);
+  --syntax-keyword: var(--color-code-keyword);
+  --syntax-string: var(--color-code-string);
+  --syntax-comment: var(--color-code-comment);
+  --syntax-number: var(--color-code-constant);
+  --syntax-function: var(--color-code-name);
+  --syntax-type: var(--color-danger);
 }
 
 [data-neutral="zinc"] {
@@ -512,6 +540,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --syntax-comment: var(--color-code-comment);
 }
 
 [data-neutral="snes"] {
@@ -522,6 +551,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --syntax-comment: var(--color-code-comment);
 }
 
 [data-neutral="polygon"] {
@@ -532,6 +562,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --syntax-comment: var(--color-code-comment);
 }
 
 [data-neutral="tinted"] {
@@ -542,6 +573,7 @@
   --color-secondary-foreground: var(--color-foreground);
   --color-corner-mark: var(--color-border-strong);
   --color-code-comment: var(--color-muted-foreground);
+  --syntax-comment: var(--color-code-comment);
 }
 
 [data-typeface="dm-sans"] {

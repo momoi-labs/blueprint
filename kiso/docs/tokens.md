@@ -146,6 +146,21 @@ it follows the theme and, for `code-name`, the accent. Unmarked code keeps
 | `code-constant` | Numbers, booleans, constants and command options. | `warning` |
 | `code-name` | Variables and keys. | `accent` |
 
+### Highlighter colours
+
+The `--syntax-*` tokens color a highlighter's scope classes inside a
+CodeBlock; see [CodeBlock](components/code-block.md#highlighter-classes).
+Each aliases a gated text role.
+
+| Token | Meaning and use | Alias |
+| --- | --- | --- |
+| `--syntax-keyword` | Keywords, control flow and storage words. | `code-keyword` |
+| `--syntax-string` | String literals. | `code-string` |
+| `--syntax-comment` | Comments. | `code-comment` |
+| `--syntax-number` | Numbers and language constants. | `code-constant` |
+| `--syntax-function` | Function and macro names. | `code-name` |
+| `--syntax-type` | Type and class names. | `danger` |
+
 ### Status fills
 
 Each status role gains a tinted fill and an outline, both the status hue at low
