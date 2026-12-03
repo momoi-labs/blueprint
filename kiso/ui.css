@@ -338,7 +338,7 @@ a:hover, .link:hover { text-decoration: underline; }
     background: var(--segmented-thumb, var(--color-card));
     box-shadow: var(--segmented-thumb-shadow, var(--shadow-xs));
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
+    transition: inset var(--motion-duration-fast) var(--motion-easing-standard), border-radius var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 
@@ -2316,6 +2316,18 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 .radio-group[aria-invalid="true"] > .radio-item { --choice-border: var(--color-danger); }
 .radio-group[data-variant="segmented"][aria-invalid="true"] { border-color: var(--color-danger); }
 .radio-group[data-variant="segmented"][aria-invalid="true"] > .radio-item { --choice-border: transparent; }
+.radio-group[data-variant="segmented"][data-thumb="flush"] { padding: 0; background: var(--color-card); --segmented-r: var(--radius-md); --segmented-r-opposite: calc(var(--radius-md) * var(--corner-control-opposite, var(--appearance-control-opposite, 1))); --segmented-thumb-corners: 0px; }
+:where([data-frame-scope="all"][data-border-style="manga"], [data-frame-scope="all"][data-border-style="brush"]) .radio-group[data-variant="segmented"][data-thumb="flush"] { --segmented-r: 0px; --segmented-r-opposite: 0px; }
+.radio-group[data-variant="segmented"][data-thumb="flush"] > .radio-item { --segmented-thumb-corners: 0px; }
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(ltr) > .radio-item:first-of-type,
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(rtl) > .radio-item:last-of-type,
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(ltr):has(> .radio-item:first-of-type[data-state="checked"]) { --segmented-thumb-corners: var(--segmented-r) 0 0 var(--segmented-r-opposite); }
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(ltr) > .radio-item:last-of-type,
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(rtl) > .radio-item:first-of-type,
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(ltr):has(> .radio-item:last-of-type[data-state="checked"]) { --segmented-thumb-corners: 0 var(--segmented-r-opposite) var(--segmented-r) 0; }
+.radio-group[data-variant="segmented"][data-thumb="flush"] > .radio-item:first-of-type:last-of-type,
+.radio-group[data-variant="segmented"][data-thumb="flush"]:dir(ltr):has(> .radio-item:first-of-type:last-of-type[data-state="checked"]) { --segmented-thumb-corners: var(--segmented-r) var(--segmented-r-opposite); }
+.radio-group[data-variant="segmented"][data-thumb="flush"] > .radio-item:not(:disabled, [data-state="checked"]):hover { --choice-fill: var(--color-accent-surface-hover); color: var(--color-foreground); }
 
 .file-dropzone-field { display: grid; gap: var(--spacing-sm); min-width: 0; }
 .file-dropzone { position: relative; display: grid; justify-items: center; gap: var(--spacing-sm); padding: var(--spacing-xl); min-width: 0; --choice-fill: var(--color-card); --choice-border: var(--color-border-strong); border: 2px dashed var(--choice-border); border-radius: var(--appearance-control-corners, var(--radius-md)); background-color: var(--choice-fill); color: var(--color-foreground); text-align: center; }
@@ -4516,6 +4528,8 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
    box. */
 :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(:is(.badge, .toast, [data-slot="popover-content"], .theme-card):focus-visible, .alert:focus, .chip:has(:focus-visible)) { clip-path: none; }
 :where([data-corner-style="pixel"][data-frame-scope="all"]:not([data-border-style="manga"]):not([data-border-style="brush"])) :is(:is(.badge, .toast, [data-slot="popover-content"], .theme-card):focus-visible, .alert:where(:not(.alert-loud)):focus, .chip:has(:focus-visible))::after { content: none; }
+:where([data-frame-scope="all"]) .radio-group[data-variant="segmented"][data-thumb="flush"]:has(> .radio-item:focus-visible) { clip-path: none; }
+:where([data-frame-scope="all"]) .radio-group[data-variant="segmented"][data-thumb="flush"]:has(> .radio-item:focus-visible)::after { content: none; }
 /* A navigation item has no border, only a fill while hovered. Pixel steps the
    corners of that fill in background layers, so the focus ring and the marker
    of the current item, which sit outside the box, are not clipped. */

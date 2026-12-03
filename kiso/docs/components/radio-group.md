@@ -27,6 +27,25 @@ optional `description` and decorative `icon`.
   show plain labels. Radio dots are hidden. The thumb slides to the new
   option on change, where the browser supports CSS anchor positioning.
 
+`thumb` sets how the segmented thumb sits in the track. It applies only to
+`segmented`.
+
+- `inset` (default): the track has inner padding and a muted fill. The
+  thumb sits inside that padding with concentric corners.
+- `flush`: the track has no padding and the card fill. The checked segment
+  fills to the track border. Its outer corners follow the track corners and
+  its inner edges are square. Hover on an unchecked segment shows
+  `--color-accent-surface-hover`.
+
+```tsx
+<RadioGroup label="Billing" variant="segmented" thumb="flush" defaultValue="monthly">
+  <RadioGroupItem value="monthly" label="Monthly" />
+  <RadioGroupItem value="yearly" label="Yearly" />
+</RadioGroup>
+```
+
+In HTML, set `data-thumb="flush"` on the `.radio-group` element.
+
 `controlSize="md"` is the default. `xl` opts into 56px minimum targets and
 18px labels. Tile height grows with its content. Long labels wrap.
 
@@ -41,10 +60,11 @@ The checked indicator, border and accessible state identify selection. Hover
 is not selection. Disabled options cannot change the value. Pending saving
 belongs to the surrounding form, which retains the selection.
 
-In `segmented`, hover darkens an unchecked label. Focus shows the ring around
-the segment. An error turns the track border red. A disabled checked option
-keeps its thumb at half strength. A segment grows past its equal share only
-when a word would not fit, so words do not break.
+In `segmented`, hover darkens an unchecked label. With `thumb="flush"`, it
+also fills the segment. Focus shows the ring around the segment. An error
+turns the track border red. A disabled checked option keeps its thumb at half
+strength. A segment grows past its equal share only when a word would not
+fit, so words do not break.
 
 ## Accessibility
 
@@ -82,8 +102,9 @@ options that all fit; use Select for more. See
 
 Use `--color-card`, `--color-foreground`, `--color-muted-foreground`,
 `--color-border-strong`, `--color-link`, `--color-accent-surface`,
-`--color-primary`, `--color-primary-foreground`, `--color-focus`,
-`--color-danger` and `--color-disabled`. Sizes use `--size-control-md`,
+`--color-accent-surface-hover`, `--color-primary`,
+`--color-primary-foreground`, `--color-focus`, `--color-danger` and
+`--color-disabled`. Sizes use `--size-control-md`,
 `--size-control-xl`, `--size-touch-min` and `--size-icon-md`. Spacing uses
 `--spacing-xs`, `--spacing-sm`, `--spacing-md` and `--spacing-lg`.
 
@@ -100,8 +121,10 @@ corner marks as panels, including Pixel, Manga and Brush. Mark scope `outer`
 removes their marks, as it does for panels. Default options use the control
 contour, irregular under Manga and Brush. The segmented track uses the control
 corners, like inputs and selects. The thumb uses the same curve minus the
-track padding, so both curves stay concentric. Manga and Brush with frame
-scope `all` draw the irregular contour around a square thumb. Scopes `panels` and `outer` retain
+track padding, so both curves stay concentric. A flush thumb takes the track
+corners on its outer side. While a flush segment has focus, the track drops
+its Pixel, Manga or Brush contour, so the ring is not clipped. Manga and Brush with frame scope `all` draw the
+irregular contour around a square thumb. Scopes `panels` and `outer` retain
 standard control corners. Pixel focus thickens the edge. Selected, error and disabled
 states retain their semantic colors. Decoration does not clip content or
 change the hit area.

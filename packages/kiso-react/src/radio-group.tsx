@@ -11,9 +11,10 @@ export type RadioGroupProps = ComponentProps<typeof RadioPrimitive.Root> & {
   error?: ReactNode;
   variant?: "default" | "tiles" | "segmented";
   controlSize?: "md" | "xl";
+  thumb?: "inset" | "flush";
 };
 
-export function RadioGroup({ label, description, error, variant = "default", controlSize = "md",
+export function RadioGroup({ label, description, error, variant = "default", controlSize = "md", thumb = "inset",
   className, "aria-describedby": describedBy, "aria-labelledby": labelledBy, ...props }: RadioGroupProps) {
   const id = useId();
   const descriptionIds = [describedBy, description != null ? `${id}-description` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
@@ -21,6 +22,7 @@ export function RadioGroup({ label, description, error, variant = "default", con
     <span id={`${id}-label`} className="t-label">{label}</span>
     {description != null && <span id={`${id}-description`} className="field-hint">{description}</span>}
     <RadioPrimitive.Root {...props} data-slot="radio-group" data-variant={variant} data-control-size={controlSize}
+      data-thumb={variant === "segmented" ? thumb : undefined}
       aria-labelledby={labelledBy ?? `${id}-label`} aria-describedby={descriptionIds}
       aria-invalid={error ? true : props["aria-invalid"]} className={cn("radio-group", className)} />
     {error && <ValidationMessage id={`${id}-error`}>{error}</ValidationMessage>}

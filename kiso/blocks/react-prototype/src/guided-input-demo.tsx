@@ -77,31 +77,34 @@ export function RadioGroupDemo() {
     <Button type="submit" variant="primary">Confirm selection</Button>
     <p role="status">{confirmed ? `Confirmed: ${confirmed}` : "No selection confirmed yet."}</p>
     </form>
-    <div className="stack">
-      <RadioGroup label="Billing" variant="segmented" controlSize={large ? "xl" : "md"} defaultValue="monthly">
-        <RadioGroupItem value="monthly" label="Monthly" />
-        <RadioGroupItem value="yearly" label="Yearly" />
-      </RadioGroup>
-      <RadioGroup label="Theme" variant="segmented" controlSize={large ? "xl" : "md"} defaultValue="light">
-        <RadioGroupItem value="light" label="light" />
-        <RadioGroupItem value="auto" label="auto" />
-        <RadioGroupItem value="dark" label="dark" />
-      </RadioGroup>
-      <RadioGroup label="Range" variant="segmented" controlSize={large ? "xl" : "md"} defaultValue="week">
-        <RadioGroupItem value="day" label="Day" />
-        <RadioGroupItem value="week" label="Week" />
-        <RadioGroupItem value="month" label="Month" />
-        <RadioGroupItem value="year" label="Year" disabled />
-      </RadioGroup>
-      <RadioGroup label="Sync" variant="segmented" controlSize={large ? "xl" : "md"} defaultValue="auto" disabled>
-        <RadioGroupItem value="off" label="Off" />
-        <RadioGroupItem value="auto" label="Auto" />
-      </RadioGroup>
-      <RadioGroup label="Duration" variant="segmented" controlSize={large ? "xl" : "md"} error="Choose how long the timer runs.">
-        <RadioGroupItem value="session" label="Session" />
-        <RadioGroupItem value="slide" label="This slide only" />
-        <RadioGroupItem value="time" label="Time" />
-      </RadioGroup>
+    <div className="demo-grid">
+      {(["inset", "flush"] as const).map(thumb => <div key={thumb} className="stack">
+        <h3 className="t-label">{thumb === "inset" ? "Inset thumb" : "Flush thumb"}</h3>
+        <RadioGroup label="Billing" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="monthly">
+          <RadioGroupItem value="monthly" label="Monthly" />
+          <RadioGroupItem value="yearly" label="Yearly" />
+        </RadioGroup>
+        <RadioGroup label="Theme" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="light">
+          <RadioGroupItem value="light" label="light" />
+          <RadioGroupItem value="auto" label="auto" />
+          <RadioGroupItem value="dark" label="dark" />
+        </RadioGroup>
+        <RadioGroup label="Range" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="week">
+          <RadioGroupItem value="day" label="Day" />
+          <RadioGroupItem value="week" label="Week" />
+          <RadioGroupItem value="month" label="Month" />
+          <RadioGroupItem value="year" label="Year" disabled />
+        </RadioGroup>
+        <RadioGroup label="Sync" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="auto" disabled>
+          <RadioGroupItem value="off" label="Off" />
+          <RadioGroupItem value="auto" label="Auto" />
+        </RadioGroup>
+        <RadioGroup label="Duration" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} error="Choose how long the timer runs.">
+          <RadioGroupItem value="session" label="Session" />
+          <RadioGroupItem value="slide" label="This slide only" />
+          <RadioGroupItem value="time" label="Time" />
+        </RadioGroup>
+      </div>)}
     </div>
   </div>;
 }
