@@ -13,6 +13,7 @@ const layoutProperties = new Set([
   '--app-shell-brand-inset',
   '--app-shell-brand-stripe',
   '--shell-bottom-inset',
+  '--code-block-digits',
 ]);
 
 async function main() {
