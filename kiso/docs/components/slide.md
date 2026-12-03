@@ -66,8 +66,9 @@ complete HTML that renders with `ui.css` and the token stylesheet.
 | `lab` | Card with a Badge | One task |
 | `recap` | FeatureGrid, numbered | 6 items |
 
-The body starts under the header. In `steps`, `stats` and `lab`, it is
-centered in the height that is left. In `cards`, the cards fill that height.
+The body starts under the header. In `cards`, `steps`, `stats` and `lab`, it
+is centered in the height that is left. Code and terminal frames end at their
+last line.
 A slide over its limit does not shrink to fit. Split it into two slides.
 
 ### title
@@ -237,9 +238,9 @@ Two children side by side, in equal columns.
 
 ### cards
 
-A FeatureGrid with its cells in one row, 2 to 4 of them. The cells fill the
-body: a large number in `--color-link` at the top, the title and text at the
-bottom.
+A FeatureGrid with its cells in one row, 2 to 4 of them, centered in the
+body. Each cell holds one group: a large number in `--color-link`, then the
+title and the text. The cells in the row share one height.
 
 ```html
 <section class="slide" data-layout="cards" aria-roledescription="slide" aria-label="Three languages">
