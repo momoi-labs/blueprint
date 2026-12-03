@@ -381,6 +381,49 @@ slide is 16:9 at its container's width. With `data-fit="fill"`, the slide
 takes its container's height as well and the canvas centers in it, with
 `--color-muted` bars on the sides that are left over.
 
+## States
+
+### Stepped reveal
+
+Mark items with `data-step="N"`, from 1. Set `data-step-current` on the
+`.slide` to the last step to show. Items with a higher step are hidden with
+`opacity` and `visibility`, so they keep their box and the slide does not
+move as they appear. Steps from 1 to 12 are supported.
+
+```html
+<section class="slide" data-layout="bullets" data-step-current="2" aria-roledescription="slide" aria-label="Why write a function">
+  <div class="slide-canvas">
+    <div class="site-heading"><h2 class="site-heading-title">Why write a function?</h2></div>
+    <div class="slide-body">
+      <ul class="feature-list">
+        <li data-step="1">One round trip.</li>
+        <li data-step="2">One definition.</li>
+        <li data-step="3">Permissions on the function.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+```
+
+| `data-step-current` | Shows |
+| --- | --- |
+| `0` | No step. |
+| `N` | Steps 1 to N. |
+| `all`, or no attribute | Every step. This is the show-all hook for an overview, a handout or a search index. |
+
+An item fades in and rises a quarter of its font size over
+`--motion-duration-normal` (200ms). With reduced motion the token is 0s, so
+the item appears at once. Print shows every step, whatever
+`data-step-current` says. The reveal fits bullets, steps, cards and recap.
+
+### Entrance
+
+When a slide enters the page, its header and body fade in and rise 6px over
+`--motion-duration-normal`. The footer stays still. A deck that swaps slides
+in place renders each slide as a new element, with a React `key` per slide,
+so the entrance plays on every slide. Reduced motion and print show the slide
+at once.
+
 ## Accessibility
 
 The root is a `section` with `aria-roledescription="slide"` and an

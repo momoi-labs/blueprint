@@ -5647,7 +5647,28 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   color: var(--color-link); font-family: var(--font-mono); font-size: var(--type-size-label); font-weight: var(--type-weight-medium);
 }
 .slide .steps-state { display: none; }
+.slide [data-step] {
+  transition: opacity var(--motion-duration-normal) var(--motion-easing-standard), translate var(--motion-duration-normal) var(--motion-easing-standard),
+    visibility var(--motion-duration-normal) var(--motion-easing-standard);
+}
+@keyframes slide-enter { from { opacity: 0; translate: 0 6px; } }
 @media print { .slide { break-inside: avoid; } }
+@media not print {
+  .slide-canvas > :is(.site-heading, .slide-body) { animation: slide-enter var(--motion-duration-normal) var(--motion-easing-standard) both; }
+  .slide[data-step-current="0"] [data-step],
+  .slide[data-step-current="1"] [data-step]:not([data-step="1"]),
+  .slide[data-step-current="2"] [data-step]:not([data-step="1"], [data-step="2"]),
+  .slide[data-step-current="3"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"]),
+  .slide[data-step-current="4"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]),
+  .slide[data-step-current="5"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]),
+  .slide[data-step-current="6"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"]),
+  .slide[data-step-current="7"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"]),
+  .slide[data-step-current="8"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"]),
+  .slide[data-step-current="9"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"]),
+  .slide[data-step-current="10"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"], [data-step="10"]),
+  .slide[data-step-current="11"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"], [data-step="10"], [data-step="11"]),
+  .slide[data-step-current="12"] [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"], [data-step="10"], [data-step="11"], [data-step="12"]) { opacity: 0; visibility: hidden; translate: 0 .25em; }
+}
 
 /* CodeBlock prompt: a marker before each line that Copy leaves out. */
 .code-block-prompt { color: var(--color-link); user-select: none; margin-inline-end: 1ch; }
