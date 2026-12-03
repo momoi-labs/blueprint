@@ -766,6 +766,23 @@ Its descendants inherit the local choice. PageHeader's explicit `variant`
 still overrides its heading treatment. The earlier `data-page-header`
 attribute remains supported for heading-only compositions.
 
+### Slide tokens
+
+The `--slide-*` tokens size text and space on a [Slide](components/slide.md)
+canvas, in canvas pixels of a 1920 by 1080 slide. The canvas scales as one
+picture, so they stay fixed at every viewport. They are separate from the
+presentation tokens, which size application screens.
+
+| Token | Value |
+| --- | --- |
+| `--slide-display-size` | 112px |
+| `--slide-title-size` | 72px |
+| `--slide-body-size` | 32px |
+| `--slide-code-size` | 24px |
+| `--slide-meta-size` | 22px |
+| `--slide-padding` | 96px |
+| `--slide-gap` | 48px |
+
 ### Page width
 
 `data-page-width` and `data-page-align` choose how wide a `.page` is and

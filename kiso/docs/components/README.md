@@ -51,6 +51,10 @@ behavioral reference where one exists.
 - [PerspectiveStack](perspective-stack.md): Pages or cards fanned in depth.
 - [ValidationMessage](validation-message.md): Explains a field-level validation error and how to fix it.
 
+## Presentation
+
+- [Slide](slide.md): A 1920 by 1080 canvas that scales as one picture, with layouts and a stepped reveal.
+
 ## Data
 
 - [Chart](chart.md): Framed lines and stacked areas with synchronized inspection and exact values.

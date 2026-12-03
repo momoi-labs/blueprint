@@ -904,6 +904,20 @@ export const presentationPanelPadding: string;
 export const presentationPanelGap: string;
 /** Space between a heading or metric and its supporting text. */
 export const presentationHeadingGap: string;
+/** Title of a title or section slide, and the sentence of a statement slide. */
+export const slideDisplaySize: string;
+/** Slide title. */
+export const slideTitleSize: string;
+/** Body text and subline. Components in the slide body scale so their body text lands on this size. */
+export const slideBodySize: string;
+/** Code and terminal text, small enough for 16 lines on one slide. */
+export const slideCodeSize: string;
+/** Eyebrow and footer. */
+export const slideMetaSize: string;
+/** Space between the canvas edge and its content. */
+export const slidePadding: string;
+/** Space between the header, the body and the footer, and between body columns. */
+export const slideGap: string;
 /** Canvas. Near-black in dark. */
 export const neutralZincBackground: string;
 export const neutralZincSurface: string;
