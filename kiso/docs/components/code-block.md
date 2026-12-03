@@ -154,8 +154,10 @@ header keeps one `--color-border` divider.
   `--size-touch-min` high.
 - The change tints are lighter than status fills, so muted text such as
   comments and line numbers keeps 4.5:1 on them in every theme and accent.
-- Syntax role colors are gated at 4.5:1 against the code block surface in both
-  themes and every accent.
+- Syntax colors are gated at 4.5:1 against the code block surface in both
+  themes and every accent. A line dimmed by a
+  [stepped code highlight](slide.md#stepped-code-highlight) is the exception
+  on purpose.
 
 ## Terminal
 
