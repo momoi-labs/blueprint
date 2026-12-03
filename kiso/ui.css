@@ -320,19 +320,23 @@ a:hover, .link:hover { text-decoration: underline; }
    per-button chip above, and so do right-to-left tracks, for the reason the
    Tabs underline gives. */
 @supports (anchor-name: --segmented-selected) {
-  .segmented:dir(ltr) { position: relative; isolation: isolate; }
+  :is(.segmented, .radio-group[data-variant="segmented"]):dir(ltr) { position: relative; isolation: isolate; }
   .segmented:dir(ltr) button[aria-selected="true"] {
     anchor-name: --segmented-selected;
     background: transparent;
     box-shadow: none;
   }
-  .segmented:dir(ltr):has(button[aria-selected="true"])::before {
+  .radio-group[data-variant="segmented"]:dir(ltr) > .radio-item[data-state="checked"] {
+    anchor-name: --segmented-selected;
+    --choice-fill: transparent;
+  }
+  :is(.segmented:has(button[aria-selected="true"]), .radio-group[data-variant="segmented"]:has(> .radio-item[data-state="checked"])):dir(ltr)::before {
     content: ""; position: absolute; z-index: -1;
     position-anchor: --segmented-selected;
     inset: anchor(inside);
-    border-radius: var(--radius-md);
-    background: var(--color-card);
-    box-shadow: var(--shadow-xs);
+    border-radius: var(--segmented-thumb-corners, var(--radius-md));
+    background: var(--segmented-thumb, var(--color-card));
+    box-shadow: var(--segmented-thumb-shadow, var(--shadow-xs));
     pointer-events: none;
     transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
   }
@@ -2297,10 +2301,21 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 :where([data-mark-scope="outer"]) .radio-group[data-variant="tiles"] { gap: var(--presentation-grid-gap); }
 :where(.radio-group[data-variant="tiles"]) > .radio-item { padding: var(--spacing-lg); align-items: flex-start; --choice-border: var(--color-border-strong); --choice-fill: var(--color-card); }
 :where(.radio-group[data-variant="tiles"]) > .radio-item[data-state="checked"] { --choice-border: var(--color-link); --choice-fill: var(--color-accent-surface); }
-.radio-group[data-variant="segmented"] { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding: var(--spacing-xs); background: var(--color-muted); border-radius: var(--radius-lg); }
-:where(.radio-group[data-variant="segmented"]) > .radio-item { flex: 1 1 auto; justify-content: center; }
-:where(.radio-group[data-variant="segmented"]) > .radio-item[data-state="checked"] { --choice-fill: var(--color-card); --choice-border: var(--color-border-strong); box-shadow: var(--shadow-xs); }
+.radio-group:where([data-variant="segmented"]) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); justify-self: start; max-width: 100%; gap: 0; padding: var(--spacing-xs); border: 1px solid var(--color-border); border-radius: var(--segmented-thumb-corners); background: var(--color-muted); --segmented-thumb: var(--color-primary); --segmented-thumb-shadow: none; --segmented-thumb-corners: min(var(--radius-full), calc(var(--radius-md) * 1000)); }
+.radio-group[data-variant="segmented"] > .radio-item { justify-content: center; padding-inline: var(--spacing-md); border-radius: var(--segmented-thumb-corners); color: var(--color-muted-foreground); text-align: center; }
+.radio-group[data-variant="segmented"] > .radio-item:not(:disabled, [data-state="checked"]):hover { --choice-fill: transparent; color: var(--color-foreground); }
+.radio-group[data-variant="segmented"] > .radio-item:disabled { color: var(--color-disabled); }
+.radio-group[data-variant="segmented"] > .radio-item:focus-visible { outline-offset: 2px; }
+.radio-group[data-variant="segmented"] > .radio-item > .radio-indicator { display: none; }
+.radio-group[data-variant="segmented"] > .radio-item .choice-label { overflow-wrap: break-word; }
+.radio-group[data-variant="segmented"] > .radio-item[data-state="checked"] { --choice-fill: var(--segmented-thumb); color: var(--color-primary-foreground); }
+.radio-group[data-variant="segmented"] > .radio-item[data-state="checked"] :is(.choice-description, .choice-icon) { color: inherit; }
+.radio-group[data-variant="segmented"]:has(> .radio-item[data-state="checked"]:disabled) { --segmented-thumb: color-mix(in oklab, var(--color-primary) 50%, transparent); }
+.radio-group[data-variant="segmented"] > .radio-item[data-state="checked"]:disabled { color: color-mix(in oklab, var(--color-primary-foreground) 70%, transparent); }
+:where([data-frame-scope="all"][data-border-style="manga"], [data-frame-scope="all"][data-border-style="brush"]) .radio-group:where([data-variant="segmented"]) { --segmented-thumb-corners: 0px; }
 .radio-group[aria-invalid="true"] > .radio-item { --choice-border: var(--color-danger); }
+.radio-group[data-variant="segmented"][aria-invalid="true"] { border-color: var(--color-danger); }
+.radio-group[data-variant="segmented"][aria-invalid="true"] > .radio-item { --choice-border: transparent; }
 
 .file-dropzone-field { display: grid; gap: var(--spacing-sm); min-width: 0; }
 .file-dropzone { position: relative; display: grid; justify-items: center; gap: var(--spacing-sm); padding: var(--spacing-xl); min-width: 0; --choice-fill: var(--color-card); --choice-border: var(--color-border-strong); border: 2px dashed var(--choice-border); border-radius: var(--appearance-control-corners, var(--radius-md)); background-color: var(--choice-fill); color: var(--color-foreground); text-align: center; }
@@ -4234,7 +4249,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
    offsets stay inside the ink. */
 [data-border-style="manga"] { --control-ink-clip: polygon(0 calc(2px * var(--frame-detail, 1)), calc(100% - .8px * var(--frame-detail, 1)) 0, 100% 100%, calc(.8px * var(--frame-detail, 1)) calc(100% - 1.2px * var(--frame-detail, 1))); }
 [data-border-style="brush"] { --control-ink-clip: polygon(0 calc(1.35px * var(--frame-detail, 1)), 18% calc(.68px * var(--frame-detail, 1)), 43% calc(.9px * var(--frame-detail, 1)), 70% calc(.68px * var(--frame-detail, 1)), 100% calc(.95px * var(--frame-detail, 1)), calc(100% - .9px * var(--frame-detail, 1)) 25%, calc(100% - 1.26px * var(--frame-detail, 1)) 50%, calc(100% - .68px * var(--frame-detail, 1)) 75%, calc(100% - 1.35px * var(--frame-detail, 1)) 100%, 70% calc(100% - .68px * var(--frame-detail, 1)), 43% calc(100% - .9px * var(--frame-detail, 1)), 18% calc(100% - .68px * var(--frame-detail, 1)), 0 calc(100% - .95px * var(--frame-detail, 1)), calc(.9px * var(--frame-detail, 1)) 75%, calc(1.26px * var(--frame-detail, 1)) 50%, calc(.68px * var(--frame-detail, 1)) 25%); }
-:where([data-frame-scope="all"][data-border-style="manga"], [data-frame-scope="all"][data-border-style="brush"]) :is(.input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .btn-outline, .btn-primary, .btn-secondary, .btn-danger, .radio-item:not(:where(.radio-group[data-variant="tiles"] > *)), .steps-marker, .switch input, button[data-slot="switch"][data-state], .brand-mark, .badge:where(:not(.badge-pill, .badge-count, .cluster:not(.lifecycle > .cluster-status) > *)), .cluster, .alert:where(:not(.alert-rail)), .chip, .filter-group, .skeleton:where(:not(.skeleton-circle)), .menu, .tooltip, .chart-inspection, .toast, [data-slot="popover-content"], .segmented, .radio-group:where([data-variant="segmented"]), .theme-buttons, .theme-card, .theme-card-preview, .accent-preview) {
+:where([data-frame-scope="all"][data-border-style="manga"], [data-frame-scope="all"][data-border-style="brush"]) :is(.input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .btn-outline, .btn-primary, .btn-secondary, .btn-danger, .radio-item:not(:where(.radio-group:is([data-variant="tiles"], [data-variant="segmented"]) > *)), .steps-marker, .switch input, button[data-slot="switch"][data-state], .brand-mark, .badge:where(:not(.badge-pill, .badge-count, .cluster:not(.lifecycle > .cluster-status) > *)), .cluster, .alert:where(:not(.alert-rail)), .chip, .filter-group, .skeleton:where(:not(.skeleton-circle)), .menu, .tooltip, .chart-inspection, .toast, [data-slot="popover-content"], .segmented, .radio-group:where([data-variant="segmented"]), .theme-buttons, .theme-card, .theme-card-preview, .accent-preview) {
   border-radius: 0;
   border-width: round(calc(3px * var(--frame-detail, 1)), 1px);
   clip-path: var(--control-ink-clip);
@@ -4467,7 +4482,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 :where([data-frame-scope="all"]) :is(.cluster, .filter-group, .skeleton:where(:not(.skeleton-circle)), .tooltip, .chart-inspection) {
   border-radius: var(--radius-md) calc(var(--radius-md) * var(--corner-control-opposite, var(--appearance-control-opposite, 1)));
 }
-:where([data-frame-scope="all"]) :is(.brand-mark, .alert:where(:not(.alert-rail)), .menu, .toast, .segmented, .radio-group:where([data-variant="segmented"])) {
+:where([data-frame-scope="all"]) :is(.brand-mark, .alert:where(:not(.alert-rail)), .menu, .toast, .segmented) {
   border-radius: var(--radius-lg) calc(var(--radius-lg) * var(--corner-control-opposite, var(--appearance-control-opposite, 1)));
 }
 /* Badges, the brand mark, alerts, toasts and other control-sized surfaces keep
