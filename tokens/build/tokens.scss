@@ -693,6 +693,12 @@ $slide-code-size: 24px; // Code and terminal text, small enough for 16 lines on 
 $slide-meta-size: 22px; // Eyebrow and footer.
 $slide-padding: 96px; // Space between the canvas edge and its content.
 $slide-gap: 48px; // Space between the header, the body and the footer, and between body columns.
+$syntax-keyword: #75c4fa; // Keywords, control flow and storage words.
+$syntax-string: #5bd295; // String literals.
+$syntax-comment: #aba9a5; // Comments.
+$syntax-number: #efc05b; // Numbers and language constants.
+$syntax-function: #ded5fb; // Function and macro names.
+$syntax-type: #f5807f; // Type and class names.
 $neutral-zinc-background: #09090b; // Canvas. Near-black in dark.
 $neutral-zinc-surface: #111113;
 $neutral-zinc-elevated-surface: #18181b;

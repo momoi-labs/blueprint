@@ -918,6 +918,18 @@ export const slideMetaSize: string;
 export const slidePadding: string;
 /** Space between the header, the body and the footer, and between body columns. */
 export const slideGap: string;
+/** Keywords, control flow and storage words. */
+export const syntaxKeyword: string;
+/** String literals. */
+export const syntaxString: string;
+/** Comments. */
+export const syntaxComment: string;
+/** Numbers and language constants. */
+export const syntaxNumber: string;
+/** Function and macro names. */
+export const syntaxFunction: string;
+/** Type and class names. */
+export const syntaxType: string;
 /** Canvas. Near-black in dark. */
 export const neutralZincBackground: string;
 export const neutralZincSurface: string;
