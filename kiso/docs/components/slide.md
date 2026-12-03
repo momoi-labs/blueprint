@@ -9,7 +9,7 @@ view and on a phone.
 
 The CSS contract is the API. Plain HTML from a server renderer and the React
 `Slide` produce the same markup. Nothing needs JavaScript: scaling, layouts,
-the stepped reveal and the stepped code highlight are CSS only.
+the stepped reveal, the stepped code highlight and print are CSS only.
 
 ## Anatomy
 
@@ -487,6 +487,14 @@ at once.
 When the deck goes back to an earlier slide, or shows slides as thumbnails
 or an overview grid, set `data-step-current="all"` on those slides, so every
 step shows and no code line dims.
+
+### Print
+
+Each `.slide` prints on its own 13.333 by 7.5 inch landscape page (16:9),
+named `slide`, with no margin, with every step shown and every code line
+crisp. `print-color-adjust: exact` keeps the canvas fill and the syntax
+colours. Print the slides as direct children of the page body, so nothing
+outside them takes a page of its own.
 
 ## Accessibility
 
