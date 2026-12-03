@@ -389,6 +389,13 @@
   --presentation-panel-padding: var(--spacing-lg);
   --presentation-panel-gap: var(--spacing-md);
   --presentation-heading-gap: var(--spacing-2xs);
+  --slide-display-size: 112px;
+  --slide-title-size: 72px;
+  --slide-body-size: 32px;
+  --slide-code-size: 24px;
+  --slide-meta-size: 22px;
+  --slide-padding: 96px;
+  --slide-gap: 48px;
   --font-variant-numeric: tabular-nums;
 }
 

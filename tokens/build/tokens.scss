@@ -686,6 +686,13 @@ $presentation-grid-gap: 16px; // Space between dashboard panels and section cont
 $presentation-panel-padding: 16px; // Padding inside cards and metric blocks.
 $presentation-panel-gap: 12px; // Space between groups inside a panel.
 $presentation-heading-gap: 2px; // Space between a heading or metric and its supporting text.
+$slide-display-size: 112px; // Title of a title or section slide, and the sentence of a statement slide.
+$slide-title-size: 72px; // Slide title.
+$slide-body-size: 32px; // Body text and subline. Components in the slide body scale so their body text lands on this size.
+$slide-code-size: 24px; // Code and terminal text, small enough for 16 lines on one slide.
+$slide-meta-size: 22px; // Eyebrow and footer.
+$slide-padding: 96px; // Space between the canvas edge and its content.
+$slide-gap: 48px; // Space between the header, the body and the footer, and between body columns.
 $neutral-zinc-background: #09090b; // Canvas. Near-black in dark.
 $neutral-zinc-surface: #111113;
 $neutral-zinc-elevated-surface: #18181b;

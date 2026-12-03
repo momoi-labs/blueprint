@@ -86,3 +86,4 @@ export * from "./feature-grid.js";
 export * from "./feature-list.js";
 export * from "./window-frame.js";
 export * from "./perspective-stack.js";
+export * from "./slide.js";
