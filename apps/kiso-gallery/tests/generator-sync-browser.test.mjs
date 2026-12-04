@@ -318,7 +318,7 @@ test("Reset in theme clears both settings and projectConfig across theme and com
     await page.locator(".catalog-preview").waitFor();
     const lookPanel = await openLookPanel(page);
     assert.equal(await lookPanel.locator(".gallery-look-project").count(), 0);
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "snes");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "violet");
   } finally { await page.close(); }
 });
 
@@ -393,7 +393,7 @@ test("v3 project demos restore across reload, cross-tab storage, drift recovery,
 
     await panel.getByRole("button", { name: "Reset", exact: true }).click();
     await panel.locator(".gen-project-bar").waitFor({ state: "detached" });
-    await second.waitForFunction(() => document.documentElement.dataset.accent === "snes" && document.querySelector(".diagram")?.getAttribute("data-direction") === "right");
+    await second.waitForFunction(() => document.documentElement.dataset.accent === "violet" && document.querySelector(".diagram")?.getAttribute("data-direction") === "right");
     assert.equal(await isCurved(second), false);
   } finally { await context.close(); }
 });

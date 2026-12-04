@@ -285,7 +285,7 @@ replaces an accent's own canvas and a primary style replaces its fill.
 
 | Attribute | Values | What changes |
 | --- | --- | --- |
-| `data-neutral` | none (warm), `zinc` | Canvas, surfaces, text, borders and the other neutral roles. `zinc` is cool and deeper: `#09090b` canvas and `#a1a1aa` muted text in dark, `#f4f4f5` canvas in light. |
+| `data-neutral` | none (warm), `zinc`, `snes`, `polygon`, `tinted` | Canvas, surfaces, text, borders and the other neutral roles. `zinc` is cool and deeper: `#09090b` canvas and `#a1a1aa` muted text in dark, `#f4f4f5` canvas in light. `snes` takes the warm gray surfaces of the `snes` accent. `polygon` is a cool blue-gray. `tinted` derives ink, borders and dark surfaces from the hue of the current accent, so one neutral fits any accent. It never changes `primary`, `link`, `selected` or the accent ramp. |
 | `data-primary` | none (accent), `contrast` | The main action. `contrast` paints `--color-primary` in the text color with the canvas color on it: a white button on a dark page. Links and focus keep the accent. |
 | `data-typeface` | none (Inter), `dm-sans` | `--font-heading`, `--font-body` and `--type-weight-heading`. `dm-sans` uses DM Sans with medium headings. Mono stays JetBrains Mono. |
 
@@ -294,6 +294,15 @@ headings read it, so a typeface can lighten every heading at once.
 
 The product loads the font files. `@momoi-labs/kiso-react/styles.css` loads
 Inter, DM Sans and JetBrains Mono.
+
+A neutral wins over the neutral roles of an accent that restates them, so
+`data-accent="snes" data-neutral="polygon"` uses polygon surfaces. Without
+`data-neutral`, `snes`, `nocturne` and `blueprint` keep their own surfaces.
+
+`tinted` computes its colors with CSS relative color syntax in OKLCH, inside
+`@supports (color: oklch(from red l c h))`. Each role keeps a fixed lightness
+and caps its chroma, then takes the hue of `--color-accent-500`. A browser
+without relative color gets the cobalt result.
 
 The [AA gate](#aa-gate) checks every accent with every neutral and primary
 style, in both themes.
@@ -307,7 +316,7 @@ and checks:
 
 - `foreground`, `muted-foreground`, `link`, `accent`, `success`, `warning`,
   `danger`, `info`, and the five `code-*` syntax roles at **4.5:1** or better against `background`, `surface`,
-  and `elevated-surface`. `link` is gated, not `primary`: since the ink/fill
+  `elevated-surface` and `sidebar`. `link` is gated, not `primary`: since the ink/fill
   split, `primary` is the deep fill and is not text-eligible on dark, while
   the ink that links and indicators actually draw with is `link`;
 - `subtle-foreground` at **3:1** or better against those surfaces, restricting
@@ -321,6 +330,12 @@ and checks:
   `popover-foreground` on `popover` — at **4.5:1** or better. This pair is what
   a system without `*-foreground` slots gets wrong, so it is gated rather than
   asserted.
+- the solid chrome ink for every accent: `accent-50` and `accent-200` on
+  `accent-900` and `accent-950` at **4.5:1**, `accent-300` on those fills at
+  **3:1**, and `accent-50` on `accent-700` at **4.5:1**.
+
+The surfaces include `sidebar`. For `tinted`, the gate computes each role from
+the accent the same way the CSS does.
 
 `disabled` and `disabled-surface` are intentionally outside the gate because
 inactive controls are exempt from WCAG 1.4.3. `background`, `surface`,

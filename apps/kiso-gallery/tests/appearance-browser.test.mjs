@@ -172,13 +172,13 @@ for (const theme of ['light', 'dark']) test(`Fresh visits and reset use SNES; a 
     assert.equal(await preset.getAttribute('aria-pressed'), 'false');
     assert.equal(await panel.locator('.appearance-presets').getByRole('button', { name: 'SNES', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(initial.shadowStyle, 'soft');
-    assert.equal(initial.accent, 'snes');
+    assert.equal(initial.neutral, 'snes');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), undefined);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light dark');
     await classic.click();
     const direct = await read();
     assert.equal(direct.appShell, 'default');
-    assert.notEqual(direct.accent, 'snes', 'Kiso classic replaces the fields it does not define');
+    assert.notEqual(direct.neutral, 'snes', 'Kiso classic replaces the fields it does not define');
     assert.equal(await classic.getAttribute('aria-pressed'), 'true');
     await page.reload();
     assert.equal((await read()).appShell, 'default', 'Saved appearance is not overwritten by the new default');
@@ -575,7 +575,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1440, 'dark']]) te
     await pickTheme(panel, theme === 'dark' ? 'Dark' : 'Light');
     await panel.getByLabel('Presets').getByRole('button', { name: 'Blueprint', exact: true }).click();
     const saved = await page.evaluate(() => window.kisoAppearance.read());
-    for (const [key, value] of Object.entries({ theme, accent: 'blueprint', paperTone: 'theme', backgroundStyle: 'construction', backgroundPlacement: 'both', backgroundStrength: 'quiet', outerBorderStyle: 'solid', borderStyle: 'solid', cornerStyle: 'square', cornerMarks: 'ticks', frameScope: 'all', markScope: 'panels', markClearance: 'sheet', shadowStyle: 'none', technicalText: 'mono', controlStyle: 'tactile', progressStyle: 'segmented', panelLabels: 'numbered', chartPalette: 'mono' })) assert.equal(saved[key], value, key);
+    for (const [key, value] of Object.entries({ theme, accent: 'cobalt', neutral: 'tinted', paperTone: 'theme', backgroundStyle: 'construction', backgroundPlacement: 'both', backgroundStrength: 'quiet', outerBorderStyle: 'solid', borderStyle: 'solid', cornerStyle: 'square', cornerMarks: 'ticks', frameScope: 'all', markScope: 'panels', markClearance: 'sheet', shadowStyle: 'none', technicalText: 'mono', controlStyle: 'tactile', progressStyle: 'segmented', panelLabels: 'numbered', chartPalette: 'mono' })) assert.equal(saved[key], value, key);
     await tab(panel, 'Presets');
     assert(await panel.getByLabel('Presets').getByRole('button', { name: 'Blueprint', exact: true }).getAttribute('aria-pressed') === 'true');
     assert(await (await field(panel, 'Canvas background')).getByRole('radio', { name: 'Construction lines', exact: true }).isEnabled(), 'The module grid remains available');

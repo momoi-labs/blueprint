@@ -534,6 +534,14 @@ extra wrapper, or gallery stylesheet is required.
 
 `data-paper-tone="accent"` tints the canvas, cards and application rails with the current accent
 surface. `data-background-placement` selects `inside`, `outside` or `both`.
+
+`data-chrome-tone="solid"` paints the sidebar, the top bar and the navigation
+drawer with the accent's 900 step in light and its 950 step in dark. The
+chrome uses dark color scheme and light accent ink: `accent-50` text,
+`accent-200` muted text, `accent-700` selection and hover, `accent-800` muted fills
+and borders. Main keeps the page theme. On the sidebar, solid wins over
+`data-paper-tone="accent"`. The default is `surface`, which keeps the theme
+surfaces.
 Translucent panel fill works with every background; text and native fields
 remain opaque. Outside patterns keep an opaque main backing, except for the
 Momoi signature that can extend behind translucent content.
