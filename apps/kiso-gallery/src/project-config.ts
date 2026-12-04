@@ -40,6 +40,7 @@ export const fieldClass: Record<keyof AppearanceSettings, FieldClass> = {
   diagramBackgroundStrength: "appearance",
   frameDetail: "appearance",
   paperTone: "appearance",
+  chromeTone: "appearance",
   panelFill: "appearance",
   phoneBackgroundStyle: "appearance",
   phoneShadowStyle: "appearance",

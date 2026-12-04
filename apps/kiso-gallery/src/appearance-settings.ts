@@ -9,7 +9,7 @@ export type MarkSize = Exclude<Size, "off">;
 export interface AppearanceSettings {
   theme: string;
   accent: Accent;
-  neutral: "warm" | "zinc";
+  neutral: "warm" | "zinc" | "snes" | "polygon" | "tinted";
   primary: "accent" | "contrast";
   typeface: "inter" | "dm-sans";
   technicalText: "sans" | "mono";
@@ -54,6 +54,7 @@ export interface AppearanceSettings {
   diagramBackgroundStrength: "inherit" | AppearanceSettings["backgroundStrength"];
   frameDetail: MarkSize;
   paperTone: "theme" | "accent";
+  chromeTone: "surface" | "solid";
   panelFill: "solid" | "translucent" | "glass";
   landingBands: "inside" | "full";
   phoneBackgroundStyle: "inherit" | AppearanceSettings["backgroundStyle"];
@@ -67,7 +68,7 @@ export interface AppearanceSettings {
 const mainOptions = {
   theme: ["system", "light", "dark"],
   accent: ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint"],
-  neutral: ["warm", "zinc"],
+  neutral: ["warm", "zinc", "snes", "polygon", "tinted"],
   primary: ["accent", "contrast"],
   typeface: ["inter", "dm-sans"],
   technicalText: ["sans", "mono"],
@@ -108,6 +109,7 @@ const mainOptions = {
   diagramBackgroundStrength: ["inherit", "quiet", "visible"],
   frameDetail: ["medium", "small", "large"],
   paperTone: ["theme", "accent"],
+  chromeTone: ["surface", "solid"],
   panelFill: ["solid", "translucent", "glass"],
   landingBands: ["inside", "full"],
 };
@@ -128,7 +130,7 @@ export const presetDefaults = {
 
 export const appearanceDefaults = {
   ...presetDefaults,
-  theme: "system", accent: "snes", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", frameDetail: "medium", paperTone: "theme", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full",
+  theme: "system", accent: "violet", neutral: "snes", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", frameDetail: "medium", paperTone: "theme", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full",
 } as unknown as AppearanceSettings;
 
 declare global {
