@@ -4025,6 +4025,19 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   --color-muted-foreground: var(--color-foreground);
   --color-subtle-foreground: var(--color-foreground);
 }
+@supports (color: color-mix(in oklch, oklch(from light-dark(red, blue) l c none), red 0%)) {
+  [data-paper-tone="accent"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) {
+    --paper-panel-border: color-mix(in oklch, oklch(from var(--color-border) l c none), var(--color-accent-500) 0%);
+  }
+  [data-paper-tone="accent"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"]) {
+    --color-border: color-mix(in oklch, oklch(from var(--color-border-strong) l c none), var(--color-accent-500) 0%);
+    --color-input: var(--color-border);
+  }
+  :where([data-paper-tone="accent"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"])):where(:is([data-shadow-style="none"], [data-shadow-style="hard"], [data-shadow-style="soft"]) *) {
+    --panel-shadow-border: var(--paper-panel-border);
+    --inner-panel-shadow-border: var(--paper-panel-border);
+  }
+}
 [data-background-style="fibers"],
 :where([data-diagram-background-style="fibers"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
   --canvas-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80'%3E%3Cpath d='m8 12 5 1m54 8 4-2M30 64l6 1m48-17 3 2' stroke='black' stroke-width='.7'/%3E%3C/svg%3E");
