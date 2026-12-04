@@ -47,6 +47,15 @@ const fillPairs = [
   ['info-solid-foreground', 'info-solid', 4.5],
   ['success-solid-foreground', 'success-solid', 4.5],
 ];
+const chromePairs = [
+  ['50', '900', 4.5],
+  ['50', '950', 4.5],
+  ['200', '900', 4.5],
+  ['200', '950', 4.5],
+  ['300', '900', 3],
+  ['300', '950', 3],
+  ['50', '700', 4.5],
+];
 
 function tokenAt(tokens, path) {
   const token = path.split('.').reduce((node, segment) => node?.[segment], tokens);
@@ -213,6 +222,19 @@ async function main() {
     }
   }
 
+  for (const accent of accents) for (const [step, fill, minimum] of chromePairs) {
+    const context = { accent };
+    const ratio = contrast(
+      resolveToken(tokens, `color.accent.${step}`, 'light', context),
+      resolveToken(tokens, `color.accent.${fill}`, 'light', context),
+    );
+    if (ratio < minimum) {
+      failures.push(
+        `chrome=solid${accent ? ` accent=${accent}` : ''} accent-${step} on=accent-${fill} ratio=${ratio.toFixed(2)}:1 (need ${minimum}:1)`,
+      );
+    }
+  }
+
   if (failures.length > 0) {
     console.error(`AA contrast check failed (${failures.length} combinations):`);
     for (const failure of failures) console.error(`- ${failure}`);
@@ -223,7 +245,8 @@ async function main() {
   console.log(
     `AA contrast check passed: ${textRoles.size * backgrounds.length * 2} text, `
     + `${nonTextRoles.size * backgrounds.length * 2} non-text, ${fillPairs.length * 2} on-fill `
-    + `and 2 focus combinations across dark and light themes, for ${contexts.length} accent, neutral and primary combinations.`,
+    + `and 2 focus combinations across dark and light themes, for ${contexts.length} accent, neutral and primary combinations; `
+    + `${chromePairs.length * accents.length} solid chrome combinations.`,
   );
 }
 
