@@ -24,6 +24,9 @@ const varName = (path) => {
   if (AXIS.has(path[0])) return '--' + [AXIS.get(path[0]).prefix, ...path.slice(2)].filter(Boolean).join('-');
   return '--' + path.join('-');
 };
+const TINT_REFERENCE_CHROMA = 0.1;
+const tintCss = ([lightness, chroma]) =>
+  'oklch(from var(--color-accent-500) ' + lightness + ' min(' + chroma + ', calc(c * ' + +(chroma / TINT_REFERENCE_CHROMA).toFixed(4) + ')) h)';
 const isRef = (v) => typeof v === 'string' && v.trim().startsWith('{');
 const refVar = (ref) => 'var(' + varName(ref.replace(/[{}]/g, '').trim().split('.')) + ')';
 const fail = (msg) => { throw new Error(msg); };
@@ -138,7 +141,7 @@ StyleDictionary.registerFormat({
         // DTCG has no angle type, so hatch.angle is a number carrying its CSS
         // unit in the namespaced extension.
         const unit = src.$extensions?.[NAMESPACE]?.unit ?? '';
-        expanded.push({ path, value: (mode) => render(valueForMode(src, mode), type) + unit });
+        expanded.push({ path, value: (mode) => render(valueForMode(src, mode), type) + unit, tint: src.$extensions?.[NAMESPACE]?.tint });
       }
     }
 
@@ -186,6 +189,13 @@ StyleDictionary.registerFormat({
       }
     }
 
+    const tinted = new Map();
+    for (const entry of expanded.filter(({ tint }) => tint)) {
+      const selector = '[' + AXIS.get(entry.path[0]).attribute + '="' + entry.path[1] + '"]';
+      if (!tinted.has(selector)) tinted.set(selector, []);
+      tinted.get(selector).push(declare({ path: entry.path, value: (mode) => entry.tint[mode] ? tintCss(entry.tint[mode]) : entry.value(mode) }));
+    }
+
     const reducedMotion = tokens
       .filter(({ path }) => path[0] === 'motion' && path[1] === 'duration')
       .map(({ path }) => [varName(path), '0s']);
@@ -195,7 +205,8 @@ StyleDictionary.registerFormat({
       block(':root', [['color-scheme', 'light dark'], ...rendered]),
       block('[data-theme="light"]', [['color-scheme', 'light']]),
       block('[data-theme="dark"]', [['color-scheme', 'dark']]),
-      ...[...accents].map(([selector, entries]) => block(selector, entries))
+      ...[...accents].map(([selector, entries]) => block(selector, entries)),
+      ...[...tinted].map(([selector, entries]) => '@supports (color: oklch(from red l c h)) {\n' + block(selector, entries).split('\n').map((l) => '  ' + l).join('\n') + '\n}')
     ];
     if (reducedMotion.length) {
       const mediaBody = block(':root', reducedMotion).split('\n').map((l) => '  ' + l).join('\n');

@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 
 const tokensPath = process.argv[2] ?? 'tokens/tokens.json';
-const backgrounds = ['background', 'surface', 'elevated-surface'];
+const backgrounds = ['background', 'surface', 'elevated-surface', 'sidebar'];
 const textRoles = new Map([
   ['foreground', 4.5],
   ['muted-foreground', 4.5],
@@ -88,6 +88,8 @@ function resolveToken(tokens, path, theme, accent, chain = []) {
 
   path = overridePath(tokens, path, accent);
   const token = tokenAt(tokens, path);
+  const tint = token.$extensions?.['com.momoi-labs.kiso']?.tint?.[theme];
+  if (tint) return tinted(resolveToken(tokens, 'color.accent.500', theme, accent, [...chain, path]), tint);
   const value = token.$extensions?.mode?.[theme] ?? token.$value;
   if (typeof value === 'string') {
     const reference = value.match(/^\{([^{}]+)\}$/);
@@ -101,6 +103,37 @@ function resolveToken(tokens, path, theme, accent, chain = []) {
   throw new Error(`unsupported color value for {${path}} in theme=${theme}`);
 }
 
+const TINT_REFERENCE_CHROMA = 0.1;
+
+function tinted(accentHex, [lightness, chroma]) {
+  const [r, g, b] = rgb(accentHex).map(linear);
+  const [l, m, s] = [
+    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+  ].map(Math.cbrt);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const hue = Math.atan2(bb, a);
+  const c = Math.min(chroma, Math.hypot(a, bb) * chroma / TINT_REFERENCE_CHROMA);
+  const [la, ma, sa] = [
+    lightness + 0.3963377774 * c * Math.cos(hue) + 0.2158037573 * c * Math.sin(hue),
+    lightness - 0.1055613458 * c * Math.cos(hue) - 0.0638541728 * c * Math.sin(hue),
+    lightness - 0.0894841775 * c * Math.cos(hue) - 1.291485548 * c * Math.sin(hue),
+  ].map((value) => value ** 3);
+  const channels = [
+    4.0767416621 * la - 3.3077115913 * ma + 0.2309699292 * sa,
+    -1.2684380046 * la + 2.6097574011 * ma - 0.3413193965 * sa,
+    -0.0041960863 * la - 0.7034186147 * ma + 1.707614701 * sa,
+  ];
+  return '#' + channels
+    .map((value) => Math.round(Math.min(1, Math.max(0, gamma(value))) * 255).toString(16).padStart(2, '0'))
+    .join('');
+}
+
+const linear = (channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+const gamma = (channel) => (channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055);
+
 function rgb(hex) {
   const digits = hex.slice(1);
   const expanded = digits.length === 3
@@ -110,11 +143,7 @@ function rgb(hex) {
 }
 
 function luminance(hex) {
-  const channels = rgb(hex).map((channel) => (
-    channel <= 0.04045
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4
-  ));
+  const channels = rgb(hex).map(linear);
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
