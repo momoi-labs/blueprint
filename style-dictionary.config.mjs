@@ -175,14 +175,22 @@ StyleDictionary.registerFormat({
     // :root's --color-link keeps the default ink under a nested [data-accent].
     // Restate every root property that reads, directly or through another,
     // one the accent remaps, so a container takes the accent as <html> does.
-    for (const entries of accents.values()) {
+    const restated = new Map();
+    const axis = (selector) => selector.slice(1, selector.indexOf('='));
+    const owned = new Map();
+    for (const [selector, entries] of accents) {
+      if (!owned.has(axis(selector))) owned.set(axis(selector), new Set());
+      for (const [name] of entries) owned.get(axis(selector)).add(name);
+    }
+    for (const [selector, entries] of accents) {
       const remapped = new Set(entries.map(([name]) => name));
+      restated.set(selector, []);
       let grew = true;
       while (grew) {
         grew = false;
         for (const [name, value] of rendered) {
           if (remapped.has(name) || ![...value.matchAll(/var\((--[\w-]+)\)/g)].some(([, ref]) => remapped.has(ref))) continue;
-          entries.push([name, value]);
+          (owned.get(axis(selector)).has(name) ? entries : restated.get(selector)).push([name, value]);
           remapped.add(name);
           grew = true;
         }
@@ -205,6 +213,7 @@ StyleDictionary.registerFormat({
       block(':root', [['color-scheme', 'light dark'], ...rendered]),
       block('[data-theme="light"]', [['color-scheme', 'light']]),
       block('[data-theme="dark"]', [['color-scheme', 'dark']]),
+      ...[...restated].filter(([, entries]) => entries.length).map(([selector, entries]) => block(selector, entries)),
       ...[...accents].map(([selector, entries]) => block(selector, entries)),
       ...[...tinted].map(([selector, entries]) => '@supports (color: oklch(from red l c h)) {\n' + block(selector, entries).split('\n').map((l) => '  ' + l).join('\n') + '\n}')
     ];
