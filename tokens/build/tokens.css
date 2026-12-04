@@ -720,9 +720,9 @@
   --color-primary: light-dark(var(--color-red-600), #d12b10);
   --color-primary-hover: light-dark(#ab220b, #e6391c);
   --color-primary-foreground: var(--color-white);
-  --color-accent-surface: light-dark(#f7ece8, #2b140e);
-  --color-accent-surface-hover: light-dark(#efe0da, #381a12);
-  --color-selected: light-dark(#f2dfd8, #451e14);
+  --color-accent-surface: light-dark(#f5ede6, #2b140e);
+  --color-accent-surface-hover: light-dark(#ece1d7, #381a12);
+  --color-selected: light-dark(#f1dfd2, #451e14);
   --color-selected-foreground: light-dark(#5c1104, #ffe4dc);
   --color-ring: light-dark(var(--color-red-600), #f26444);
   --color-link: light-dark(#ad220a, #ff8a70);
