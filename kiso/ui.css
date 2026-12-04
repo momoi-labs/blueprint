@@ -4797,6 +4797,37 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 )::before { content: none; }
 .topbar { --panel-fill-pixel: 0; }
 .topbar > .panel-shadow { display: none; }
+@property --chrome-solid-fill { syntax: "<color>"; inherits: true; initial-value: transparent; }
+[data-chrome-tone="solid"] { --chrome-solid-fill: light-dark(var(--color-accent-900), var(--color-accent-950)); }
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(.sidebar, .app-shell-panel),
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"]) > .topbar,
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > .topbar,
+[data-chrome-tone="solid"] .app-shell-drawer {
+  color-scheme: dark;
+  --header-fill: var(--chrome-solid-fill);
+  --frame-fill: var(--chrome-solid-fill);
+  --color-background: var(--chrome-solid-fill);
+  --color-surface: var(--chrome-solid-fill);
+  --color-elevated-surface: var(--chrome-solid-fill);
+  --color-card: var(--chrome-solid-fill);
+  --color-sidebar: var(--chrome-solid-fill);
+  --color-accent-surface: var(--color-accent-800);
+  --color-accent-surface-hover: var(--color-accent-700);
+  --color-muted: var(--color-accent-800);
+  --color-selected: var(--color-accent-700);
+  --color-foreground: var(--color-accent-50);
+  --color-card-foreground: var(--color-accent-50);
+  --color-selected-foreground: var(--color-accent-50);
+  --color-muted-foreground: var(--color-accent-200);
+  --color-subtle-foreground: var(--color-accent-300);
+  --color-border: var(--color-accent-800);
+  --color-sidebar-border: var(--color-accent-800);
+  --color-border-strong: var(--color-accent-400);
+  color: var(--color-foreground);
+}
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(.sidebar, .app-shell-panel),
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"]) > .topbar,
+[data-chrome-tone="solid"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > .topbar { background-color: var(--chrome-solid-fill); }
 :is(
   .app-shell > :is(main, [data-slot="app-shell-main"]) > .topbar[data-variant="floating"],
   .topbar[data-variant="floating"],
