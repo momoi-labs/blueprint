@@ -3,7 +3,7 @@ import { clsx as cn } from "clsx";
 
 export type SlideLayout =
   | "title" | "section" | "statement" | "bullets" | "code" | "terminal"
-  | "split" | "cards" | "steps" | "stats" | "lab" | "recap";
+  | "split" | "cards" | "steps" | "stats" | "lab" | "recap" | "image" | "media" | "gallery";
 
 export type SlideProps = Omit<React.ComponentProps<"section">, "title"> & {
   layout?: SlideLayout;

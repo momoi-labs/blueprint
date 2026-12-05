@@ -15,7 +15,14 @@ const layoutExamples = (slideDoc.split("## Layouts")[1] ?? "").split("## Sizes")
   .split("```html\n").slice(1).map(block => block.split("\n```")[0]!);
 const highlightExample = { __html: (slideDoc.split("### Stepped code highlight")[1] ?? "").split("```html\n")[1]?.split("\n```")[0] ?? "" };
 
-const reactSlides: (SlideProps & { layout: SlideLayout; body?: ReactNode })[] = [
+function picture(from: string, to: string, hill: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 160 100"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="160" height="100" fill="url(#g)"/><circle cx="118" cy="34" r="12" fill="#fff8e0"/><path d="M0 78Q40 58 80 74T160 70V100H0Z" fill="${hill}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+const pictures = [picture("#5fa8d3", "#f6d6a8", "#1b4965"), picture("#f6a6b2", "#7b5ea7", "#3b2f5c"),
+  picture("#9ad1a3", "#f3e9c6", "#2f6b4f"), picture("#e8b07a", "#fbe3c4", "#7a3e1d")];
+
+const reactSlides: (SlideProps & { layout: SlideLayout; body?: ReactNode; [data: `data-${string}`]: string })[] = [
   { layout: "title", "aria-label": "Functions and procedures", titleAs: "h1", eyebrow: "PostgreSQL for developers · P01",
     title: "Functions and procedures", subline: "Logic that runs next to the data, and when to keep it there.", number: 1 },
   { layout: "section", "aria-label": "Functions", eyebrow: "Part 02", title: "Functions", number: 4 },
@@ -79,6 +86,21 @@ const reactSlides: (SlideProps & { layout: SlideLayout; body?: ReactNode })[] = 
       <FeatureGridItem title="Grants">On the function, not the table.</FeatureGridItem>
       <FeatureGridItem title="Tests">pgTAP, in the migration.</FeatureGridItem>
     </FeatureGrid> },
+  { layout: "image", "data-image-fit": "contain", "aria-label": "The plan, whole", eyebrow: "02 · Functions", title: "The plan, whole", number: 14,
+    body: <p><img src={pictures[0]} alt="A hill under a clear sky" /></p> },
+  { layout: "media", "data-side": "right", "aria-label": "Where the function runs", eyebrow: "02 · Functions", title: "Where the function runs", number: 15,
+    body: <>
+      <p><img src={pictures[1]} alt="Hills at dusk" /></p>
+      <FeatureList>
+        <FeatureListItem title="In the server">next to the rows it reads.</FeatureListItem>
+        <FeatureListItem title="In one transaction">with the caller.</FeatureListItem>
+      </FeatureList>
+    </> },
+  { layout: "gallery", "aria-label": "Four places to run logic", eyebrow: "02 · Functions", title: "Four places to run logic", number: 16,
+    body: <>
+      {["In the client", "In a service", "In a worker", "In the database"].map((caption, index) =>
+        <figure key={caption}><img src={pictures[index]} alt="" /><figcaption>{caption}</figcaption></figure>)}
+    </> },
 ];
 
 function DeckSlide({ body, ...props }: (typeof reactSlides)[number]) {

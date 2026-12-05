@@ -81,7 +81,8 @@ None.
 Wide, the current slide takes two thirds and the next slide and the notes
 share the last third, under a bar with the clocks and the controls. Under
 640px of container width, the regions stack: current slide, bar, notes, next
-slide. The clocks use `--font-mono` at `--type-size-h1` with tabular
+slide. There the position takes its own line above the controls, and the two
+buttons share the row under it. The clocks use `--font-mono` at `--type-size-h1` with tabular
 figures; labels use `--type-size-metadata` in capitals; notes use
 `--type-size-body-large`.
 
