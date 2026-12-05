@@ -1,5 +1,35 @@
 # @momoi-labs/kiso
 
+## 1.17.0
+
+### Minor Changes
+
+- f127529: Add `data-brand-stripe="accent|none"` to turn off the primary stripe under the sidebar brand header. With `none`, a full-row brand bar in an inset frame shares one 1px border line with the topbar, so both bottoms still line up.
+- 10223e1: Add three neutrals and a solid chrome tone, and recalibrate red.
+  
+  - `data-neutral` now takes `snes`, `polygon` and `tinted`. `tinted` derives ink, borders and dark surfaces from the hue of the current accent, so one neutral fits any accent. A neutral now overrides the surfaces of an accent that restates them. Without `data-neutral`, `data-accent="snes"`, `"nocturne"` and `"blueprint"` keep their own surfaces.
+  - `data-chrome-tone="solid"` paints the app shell sidebar, top bar and navigation drawer with the accent's 900 step in light and 950 in dark. Main keeps the page theme.
+  - The `red` ramp and accent roles move to a warm vermillion. Every step keeps red above green above blue, so light and dark surfaces no longer lean pink or salmon. The light accent surfaces and selection rotate toward clay, so accent paper reads sand, not pink. On accent paper, card and control borders inside main take the accent hue at their usual lightness. In light mode the `momoi-repeat` marks on accent paper are an opaque, darker tone of the paper hue, not a translucent accent that reads peach. Red now sets its own selected foreground, ring and link.
+- 32b712d: Add slide and presenter primitives for decks, ready for projectors and print.
+  
+  - `.slide` draws a 1920 by 1080 canvas that scales as one picture across fifteen `data-layout` values: `title`, `section`, `statement`, `bullets`, `code`, `terminal`, `split`, `cards`, `steps`, `stats`, `lab`, `recap`, `image`, `media` and `gallery` (with `data-image-fit="contain"`, `data-side="right"` and `data-caption="off"`).
+  - Items with `data-step` reveal in CSS as `data-step-current` rises, and `.code-block-line[data-highlight]` marks active lines with a link band, bar and line number while muting inactive lines at 4.5:1 or higher. `data-step-current="all"` and print show every step, and each slide prints on its own 16:9 landscape page with colors preserved.
+  - New `--slide-*` tokens (`--slide-display-size` through `--slide-padding-inline`, `--slide-surface`, `--slide-panel`, `--slide-recessed`) size and paint the canvas with a 28px body floor, and `--syntax-*` tokens provide paired light and dark palettes for syntect scopes, gated at 4.5:1 across all accents and neutrals (with light `string`, `number` and `function` 10% darker than `pine-700`, `tangerine-700` and `cobalt-700`).
+  - `.presenter-view` lays out the speaker's screen and stacks cleanly below 640px. `@momoi-labs/kiso-react` exports `Slide` and `PresenterView`.
+- 28099bc: Add `thumb="flush"` to `RadioGroup variant="segmented"` (`data-thumb="flush"`
+  in HTML). The track drops its padding, and the checked segment fills to the
+  track border with the track's outer corners. Hover on an unchecked segment
+  shows `--color-accent-surface-hover`. The inset thumb stays the default.
+- 2709e40: Draw `RadioGroup variant="segmented"` as a multi-state toggle: one track with
+  the control corners, a filled primary thumb under the checked option that
+  slides on change, plain labels for the other options, and no radio dots. The
+  thumb corners follow the track's curve, inset by the track padding. Manga and
+  Brush keep their contour.
+
+### Patch Changes
+
+- e6c9941: Keep `.splitter` at 1px of layout width on every pointer with a 12px invisible grab area (44px on coarse pointers), highlight on drag and only where hover is supported, and pad adjacent `.pane` divider edges to `--pane-clearance` (22px) on touch so controls never sit under the grab area.
+
 ## 1.16.0
 
 ### Minor Changes
