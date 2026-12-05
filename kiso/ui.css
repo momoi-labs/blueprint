@@ -4059,6 +4059,11 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   --canvas-mask-color: light-dark(color-mix(in srgb, var(--color-accent-600) 57%, transparent), var(--color-accent-400));
   --canvas-size: calc(18 * var(--spacing-2xl)) calc(18 * var(--spacing-2xl));
 }
+@supports (color: light-dark(oklch(from light-dark(red, blue) calc(l - 0.19) calc(c + 0.04) h), blue)) {
+  [data-background-style="momoi-repeat"]:is([data-paper-tone="accent"], [data-paper-tone="accent"] *) {
+    --canvas-mask-color: light-dark(oklch(from var(--color-accent-surface) calc(l - 0.19) calc(c + 0.04) h), var(--color-accent-400));
+  }
+}
 
 /* The approved Kiso enso, centered once on the canvas. */
 [data-background-style="enso"] {
