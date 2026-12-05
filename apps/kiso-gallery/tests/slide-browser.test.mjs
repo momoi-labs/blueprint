@@ -41,8 +41,8 @@ test("slides keep one 16:9 layout from 390 to 1280 wide", async () => {
   const narrow = await open("components/slide", 390);
   const wide = await open("components/slide", 1280);
   const [a, b] = await Promise.all([narrow.evaluate(canvasBoxes), wide.evaluate(canvasBoxes)]);
-  assert.equal(a.length, 26);
-  assert.deepEqual(new Set(a.map(slide => slide.layout)), new Set(["title", "section", "statement", "bullets", "code", "terminal", "split", "cards", "steps", "stats", "lab", "recap"]));
+  assert.equal(a.length, 32);
+  assert.deepEqual(new Set(a.map(slide => slide.layout)), new Set(["title", "section", "statement", "bullets", "code", "terminal", "split", "cards", "steps", "stats", "lab", "recap", "image", "media", "gallery"]));
   a.forEach((slide, i) => {
     assert(Math.abs(slide.aspect - 16 / 9) < 0.01, `${slide.layout} is ${slide.aspect}`);
     assert.equal(slide.boxes.length, b[i].boxes.length, slide.layout);
@@ -69,19 +69,19 @@ test("stepped reveal hides later steps in place and print shows them", async () 
   await page.close();
 });
 
-test("stepped code highlight dims the other lines and print keeps them crisp", async () => {
+test("stepped code highlight marks the active lines and print keeps them plain", async () => {
   const page = await open("components/slide", 1280);
   const demo = page.locator("[data-demo=highlight]");
-  const lines = () => demo.locator(".code-block-line").evaluateAll(items => items.map(el => [el.dataset.highlight ?? "", getComputedStyle(el).opacity]));
-  const dimmed = step => (lines().then(all => all.filter(([marks, opacity]) => marks.split(" ").includes(step) === (opacity === "1")).length === all.length));
-  assert(await dimmed("1"));
+  const lines = () => demo.locator(".code-block-line").evaluateAll(items => items.map(el => [el.dataset.highlight ?? "", getComputedStyle(el).boxShadow !== "none"]));
+  const marked = step => (lines().then(all => all.every(([marks, active]) => marks.split(" ").includes(step) === active)));
+  assert(await marked("1"));
   await demo.getByRole("button", { name: "Next step" }).click();
-  assert(await dimmed("2"));
+  assert(await marked("2"));
   await page.emulateMedia({ media: "print" });
-  assert((await lines()).every(([, opacity]) => opacity === "1"));
+  assert((await lines()).every(([, active]) => !active));
   await page.emulateMedia({ media: "screen" });
   await demo.getByRole("button", { name: "Show all" }).click();
-  assert((await lines()).every(([, opacity]) => opacity === "1"));
+  assert((await lines()).every(([, active]) => !active));
   await page.close();
 });
 

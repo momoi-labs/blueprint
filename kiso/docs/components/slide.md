@@ -65,10 +65,13 @@ complete HTML that renders with `ui.css` and the token stylesheet.
 | `stats` | Stat cards, in one row | 2 to 4 |
 | `lab` | Card with a Badge | One task |
 | `recap` | FeatureGrid, numbered | 6 items |
+| `image` | One `img` | One image |
+| `media` | One `img`, then a FeatureList or prose | 3 items |
+| `gallery` | `figure` items, each an `img` and a `figcaption` | 2 to 4 images. 1 renders like `media`, 5 to 9 wrap in 3 columns |
 
-The body starts under the header. In `split`, `cards`, `steps`, `stats` and
-`lab`, it is centered in the height that is left. Code and terminal frames end
-at their last line.
+The body is centered in the height under the header in every layout. When it
+is taller than that height, it starts under the header instead. Code and
+terminal frames end at their last line.
 A slide over its limit does not shrink to fit. Split it into two slides.
 
 ### title
@@ -196,13 +199,13 @@ A WindowFrame in its `terminal` variant, with `--slide-code-size` text. Up to
       <figure class="window-frame" data-variant="terminal">
         <div class="card">
           <div class="window-frame-bar"><span class="window-frame-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-frame-title">psql shop</span></div>
-          <div class="window-frame-body">shop=# SELECT open_total(42);
+          <div class="window-frame-body"><span class="terminal-dim">shop=#</span> <span class="terminal-strong">SELECT open_total(42);</span>
  open_total
 ------------
      318.40
 (1 row)
 
-shop=# <span class="terminal-cursor"></span></div>
+<span class="terminal-dim">shop=#</span> <span class="terminal-cursor"></span></div>
         </div>
       </figure>
     </div>
@@ -213,7 +216,11 @@ shop=# <span class="terminal-cursor"></span></div>
 
 ### split
 
-Two children side by side, in equal columns.
+Two children side by side, in equal columns. When both are panels, such as
+code and a preview slide, they share one height. A column that holds only an
+image, as `p > img` on its own or in a `.stack`, becomes a panel too, with the
+image centered in it. That panel takes the same shadow as a code block, so
+both panels sit at one elevation.
 
 ```html
 <section class="slide" data-layout="split" aria-roledescription="slide" aria-label="Function or procedure">
@@ -239,8 +246,8 @@ Two children side by side, in equal columns.
 ### cards
 
 A FeatureGrid with its cells in one row, 2 to 4 of them, centered in the
-body. Each cell holds one group: a large number in `--color-link`, then the
-title and the text. The cells in the row share one height.
+body. Each cell holds one group: a small number in `--color-muted-foreground`,
+then the title and the text. The cells in the row share one height.
 
 ```html
 <section class="slide" data-layout="cards" aria-roledescription="slide" aria-label="Three languages">
@@ -265,7 +272,9 @@ title and the text. The cells in the row share one height.
 
 ### steps
 
-Steps, up to 6. The step state text is hidden on a slide.
+Steps, up to 6. The step state text is hidden on a slide. Each step label is
+36px semibold, above a 32px description. A description balances its lines,
+so no line ends on one lone word.
 
 ```html
 <section class="slide" data-layout="steps" aria-roledescription="slide" aria-label="From draft to production">
@@ -292,7 +301,11 @@ Steps, up to 6. The step state text is hidden on a slide.
 ### stats
 
 Stat cards in one row, 2 to 4 of them, with the value at
-`--slide-display-size`.
+`--slide-display-size` for 2 cards and `--slide-title-size` for 3 or 4. A
+value never wraps, and every value sits on one baseline, even when a label
+takes two lines. Keep a value to about 12 characters with 2 or 3 cards and 8
+with 4, so it fits its card. Each card centers its label and value, so no
+card has an empty half.
 
 ```html
 <section class="slide" data-layout="stats" aria-roledescription="slide" aria-label="What inlining saves">
@@ -313,7 +326,9 @@ Stat cards in one row, 2 to 4 of them, with the value at
 
 ### lab
 
-One task for the class: a Card with a Badge for the time box.
+One task for the class: a Card with a Badge for the time box. A Badge above
+a card title sits 16px above it, the same gap as the eyebrow above a slide
+title.
 
 ```html
 <section class="slide" data-layout="lab" aria-roledescription="slide" aria-label="Lab: write open_total">
@@ -324,7 +339,7 @@ One task for the class: a Card with a Badge for the time box.
     </div>
     <div class="slide-body">
       <div class="card">
-        <div class="card-header"><span class="badge badge-info">15 minutes</span></div>
+        <div class="card-header"><span class="badge badge-neutral">15 minutes</span></div>
         <div class="card-body">
           <ul class="feature-list">
             <li>Create <code>open_total(customer_id)</code> in SQL.</li>
@@ -342,8 +357,7 @@ One task for the class: a Card with a Badge for the time box.
 ### recap
 
 A FeatureGrid with numbered cells, up to 6, three to a row. Two or four cells
-sit two to a row. With five, the last two share the second row. The title is
-display size, as on a `title` slide.
+sit two to a row. With five, the last two share the second row.
 
 ```html
 <section class="slide" data-layout="recap" aria-roledescription="slide" aria-label="Recap">
@@ -369,6 +383,127 @@ display size, as on a `title` slide.
 </section>
 ```
 
+### image
+
+One image fills the canvas from edge to edge. The header and the footer sit
+in a caption band at the bottom, on a scrim of `--slide-surface` at 96%, so
+the eyebrow, the title and the footer keep 4.5:1 over any image, white or
+black. The body holds one `img`, on its own or in a `p`, with an `alt`.
+
+| Attribute on `.slide` | Values | Behavior |
+| --- | --- | --- |
+| `data-image-fit` | `cover` (default, or no attribute), `contain` | `cover` crops the image to fill the canvas. `contain` shows the whole image above the band, centered on the canvas fill, with the panel edge, radius and shadow on the image itself. Use it for a screenshot or a diagram. |
+| `data-caption` | `off` | Hides the band. The title stays in the accessibility tree, and the footer is not shown. |
+
+With `data-caption="off"`, set `aria-label` on the slide, since nothing on
+the canvas names it.
+
+```html
+<section class="slide" data-layout="image" aria-roledescription="slide" aria-label="Close to the data">
+  <div class="slide-canvas">
+    <div class="site-heading">
+      <p class="site-heading-eyebrow">02 · Functions</p>
+      <h2 class="site-heading-title">Close to the data</h2>
+    </div>
+    <div class="slide-body">
+      <p><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%235fa8d3'/%3E%3Cstop offset='1' stop-color='%23f6d6a8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='100' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='34' r='12' fill='%23fff8e0'/%3E%3Cpath d='M0 78Q40 58 80 74T160 70V100H0Z' fill='%231b4965'/%3E%3C/svg%3E" alt="A hill under a clear sky"></p>
+    </div>
+    <footer class="slide-footer"><span>P01 · Functions and procedures</span><span>14 / 17</span></footer>
+  </div>
+</section>
+```
+
+### media
+
+One image fills one half of the canvas, from the side edge to the middle and
+from the top edge down to the footer. The other half holds the header and the
+body text, with the normal slide padding. The text starts at the top: the body
+sits one 48px gap below the header, as on a content slide. The footer runs the
+full width of the canvas, at the same place as on every other layout, so it
+does not move from slide to slide. Put the `img` first in the body, on its own
+or in a `p`, then a FeatureList or a short paragraph.
+
+| Attribute on `.slide` | Values | Behavior |
+| --- | --- | --- |
+| `data-side` | `left` (default, or no attribute), `right` | The half that holds the image. |
+| `data-image-fit` | `cover` (default, or no attribute), `contain` | `cover` crops the image to fill its half. `contain` shows the whole image centered in its half, inside the slide padding and above the footer, with the panel edge, radius and shadow on the image itself. |
+
+```html
+<section class="slide" data-layout="media" aria-roledescription="slide" aria-label="Where the function runs">
+  <div class="slide-canvas">
+    <div class="site-heading">
+      <p class="site-heading-eyebrow">02 · Functions</p>
+      <h2 class="site-heading-title">Where the function runs</h2>
+    </div>
+    <div class="slide-body">
+      <p><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f6a6b2'/%3E%3Cstop offset='1' stop-color='%237b5ea7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='100' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='34' r='12' fill='%23fff8e0'/%3E%3Cpath d='M0 78Q40 58 80 74T160 70V100H0Z' fill='%233b2f5c'/%3E%3C/svg%3E" alt="Hills at dusk"></p>
+      <ul class="feature-list">
+        <li><span class="feature-list-title">In the server</span>, next to the rows it reads.</li>
+        <li><span class="feature-list-title">In one transaction</span> with the caller.</li>
+      </ul>
+    </div>
+    <footer class="slide-footer"><span>P01 · Functions and procedures</span><span>15 / 17</span></footer>
+  </div>
+</section>
+```
+
+### gallery
+
+Two to four images under the header, each in a `figure` with a short
+`figcaption`. Every image is 16:10, the shape of an app screenshot, with the
+panel radius, edge and shadow. Two, three or four images sit in one row, and
+two or three share the full body width in equal columns. Each image takes its
+column width or the body height, whichever is smaller, and the row centers in
+the body. At 1920, three images are 528 by 330 each and four are 384 by 240,
+larger than the 369 by 231 of a 2 by 2 grid. Captions are body text, centered
+under their image, at most two lines, and wrap so that no line ends on one
+short word.
+
+`data-image-fit="contain"` keeps each image whole at its own ratio, with the
+panel edge on the image itself, so a 16:9 or a portrait screenshot is never
+cropped. The image takes at most its column width and the row height, and
+never grows above its natural size. At 1920, three 3:4 phone screenshots of
+780 by 1040 are 395 by 525 each. Use `contain` for portrait images: `cover`
+crops them to 16:10.
+
+Other counts render as a fallback:
+
+| Images | Layout |
+| --- | --- |
+| 1 | Like `media`: the image takes one half, and `data-side` and `data-image-fit` work the same way. The caption sits in the text half. |
+| 5 or 6 | 3 columns and 2 rows. The last row starts at the left. |
+| 7 to 9 | 3 columns and 3 rows, with small images. |
+| 10 or more | Not supported. Split the images over two slides. |
+
+```html
+<section class="slide" data-layout="gallery" aria-roledescription="slide" aria-label="Three places to run logic">
+  <div class="slide-canvas">
+    <div class="site-heading">
+      <p class="site-heading-eyebrow">02 · Functions</p>
+      <h2 class="site-heading-title">Three places to run logic</h2>
+    </div>
+    <div class="slide-body">
+      <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%235fa8d3'/%3E%3Cstop offset='1' stop-color='%23f6d6a8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='100' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='34' r='12' fill='%23fff8e0'/%3E%3Cpath d='M0 78Q40 58 80 74T160 70V100H0Z' fill='%231b4965'/%3E%3C/svg%3E" alt=""><figcaption>In the client</figcaption></figure>
+      <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%239ad1a3'/%3E%3Cstop offset='1' stop-color='%23f3e9c6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='100' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='34' r='12' fill='%23fff8e0'/%3E%3Cpath d='M0 78Q40 58 80 74T160 70V100H0Z' fill='%232f6b4f'/%3E%3C/svg%3E" alt=""><figcaption>In a service</figcaption></figure>
+      <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e8b07a'/%3E%3Cstop offset='1' stop-color='%23fbe3c4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='160' height='100' fill='url(%23g)'/%3E%3Ccircle cx='118' cy='34' r='12' fill='%23fff8e0'/%3E%3Cpath d='M0 78Q40 58 80 74T160 70V100H0Z' fill='%237a3e1d'/%3E%3C/svg%3E" alt=""><figcaption>In the database</figcaption></figure>
+    </div>
+    <footer class="slide-footer"><span>P01 · Functions and procedures</span><span>16 / 17</span></footer>
+  </div>
+</section>
+```
+
+### Images from a renderer
+
+The body markup above is the whole contract, and the layouts find their
+images with descendant selectors. A renderer may wrap the body content in an
+element with `display: contents`, as keiko's `.slide-html` does. Each layout
+overrides `max-block-size`, `block-size` and `object-fit` on its images, so a
+generic `.slide-body img` rule in the app does not change them. With
+`contain`, an image never grows above its natural size, so give a screenshot
+at least the size it takes on the canvas. The `image`
+and `media` bodies fade in without the 6px rise, so the image never leaves
+the canvas edge.
+
 ## Sizes
 
 The canvas is 1920 by 1080 canvas pixels. The slide tokens are canvas
@@ -376,16 +511,27 @@ pixels and do not change with the viewport.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--slide-display-size` | 112px | Title of a `title`, `section` or `recap` slide, and a statement. |
-| `--slide-title-size` | 72px | Slide title, and the number on a `cards` cell. |
+| `--slide-display-size` | 112px | Title of a `title` or `section` slide, and a statement. |
+| `--slide-title-size` | 72px | Slide title, in `--type-weight-bold`. |
 | `--slide-body-size` | 32px | Body text, subline and card text. |
-| `--slide-code-size` | 24px | CodeBlock and terminal text, at line height 1.5. |
-| `--slide-small-size` | 28px | Labels in the body: code and terminal titles, badges, stat labels and footnotes, recap numbers. |
+| `--slide-code-size` | 24px | CodeBlock text over 8 lines, at line height 1.5. |
+| `--slide-small-size` | 28px | Terminal text and CodeBlock text of 8 lines or fewer. Labels in the body: code and terminal titles, badges, stat labels and footnotes, the numbers on `cards` and `recap` cells. |
 | `--slide-meta-size` | 22px | Eyebrow and footer. |
 | `--slide-padding` | 96px | Space between the top and bottom canvas edges and the content. |
-| `--slide-padding-inline` | 160px | Space between the left and right canvas edges and the content. |
+| `--slide-padding-inline` | 120px | Space between the left and right canvas edges and the content. |
 | `--slide-gap` | 48px | Space between the header, body and footer, and between body columns. |
 | `--slide-surface` | `elevated-surface` in light, `surface` in dark | Canvas fill. |
+| `--slide-panel` | `surface` in light, `elevated-surface` in dark | Fill of cards, stats and recap cells. |
+| `--slide-recessed` | `background` | Fill of code and terminal frames. |
+
+Cards, code frames, a preview slide and an image panel in the body have an
+edge mixed half from `--color-muted-foreground` and half from
+`--color-border-strong`, so each panel reads against the canvas at 4.5:1 or
+more. A terminal frame keeps its dark fill, and its edge takes that mix from
+the page's color scheme, so it reads at 4.5:1 on a light canvas too.
+The dividers between the cells of a cards or recap grid take the same mix,
+so they read as clearly as the outer edge. So does the edge of each image in
+a gallery.
 
 No text in the body reads smaller than `--slide-small-size`, so a slide stays
 legible from the back of a room.
@@ -430,13 +576,18 @@ An item fades in and rises a quarter of its font size over
 `--motion-duration-normal` (200ms). With reduced motion the token is 0s, so
 the item appears at once. Print shows every step, whatever
 `data-step-current` says. The reveal fits bullets, steps, cards and recap.
+In Steps, the connector to a hidden step stays hidden with it.
 
 ### Stepped code highlight
 
 Mark each `.code-block-line` with `data-highlight`, a space-separated list of
 the steps where the line is active. While `data-step-current` on an ancestor,
 usually the `.slide`, names one of those steps, the active lines stay crisp
-and every other line of that code block dims to 35% opacity. A deck tool
+on a full-width band of `--color-link` at 8% with a 2px `--color-link` bar
+at their start, their line numbers in `--color-link` and their token colors
+mixed 15% toward `--color-foreground` (comments 40%), so they keep 4.5:1 on
+the band, and every other line of that
+code block turns one gray, `--color-muted-foreground`. A deck tool
 turns `highlight="2-4|6-9"` into `data-highlight="1"` on lines 2 to 4 and
 `data-highlight="2"` on lines 6 to 9. Steps 1 to 12 are supported, and the
 same steps drive any `data-step` reveal on the slide.
@@ -475,13 +626,16 @@ same steps drive any `data-step` reveal on the slide.
 
 A code block without any `data-highlight` line never dims. The dim fades
 over `--motion-duration-normal`, which is 0s with reduced motion. Print shows
-every line crisp. A dimmed line is below 4.5:1 on purpose: it is the context,
-not the text to read.
+every line crisp. A dimmed line reads at 4.5:1 or more on its code surface in
+both themes, so it stays legible on a projector. The active lines keep their
+syntax colors, the bar and link-colored line numbers, so they stand out from
+the one gray in both themes, not by hue alone.
 
 ### Entrance
 
 When a slide enters the page, its header and body fade in and rise 6px over
-`--motion-duration-normal`. The footer stays still. A deck that swaps slides
+`--motion-duration-normal`. The body of an `image` or `media` slide only
+fades in. The footer stays still. A deck that swaps slides
 in place renders each slide as a new element, with a React `key` per slide,
 so the entrance plays on every slide. Reduced motion and print show the slide
 at once.
@@ -505,7 +659,10 @@ The root is a `section` with `aria-roledescription="slide"` and an
 assistive technology reads the text as it is, and browser zoom enlarges the
 slide's container. A hidden step is hidden from assistive technology too,
 because it has `visibility: hidden`. Colours are Kiso's text roles, so text
-keeps 4.5:1 in both themes.
+keeps 4.5:1 in both themes. Buttons on the canvas, such as Copy on a code
+block, keep their slide size on a coarse pointer: the canvas scales as one
+picture, so the 44px floor would move the slide content and still not reach
+44px on screen.
 
 ### Keyboard
 

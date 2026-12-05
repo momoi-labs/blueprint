@@ -693,9 +693,11 @@ $slide-code-size: 24px; // Code and terminal text. 16 code lines or 14 terminal 
 $slide-meta-size: 22px; // Eyebrow and footer.
 $slide-small-size: 28px; // Smallest text in the slide body: labels, captions, badges and code titles. Nothing in the body reads smaller.
 $slide-padding: 96px; // Space between the top and bottom canvas edges and the content.
-$slide-padding-inline: 160px; // Space between the left and right canvas edges and the content.
+$slide-padding-inline: 120px; // Space between the left and right canvas edges and the content.
 $slide-gap: 48px; // Space between the header, the body and the footer, and between body columns.
 $slide-surface: #2d2b28; // Canvas fill, one step above the page background in both themes so the slide edge reads against the page.
+$slide-panel: #3a3834; // Fill of cards, stats and recap cells on the canvas: lighter than the canvas in dark, a tint darker in light.
+$slide-recessed: #211f1c; // Fill of code and terminal frames on the canvas, one step below it in both themes.
 $syntax-keyword: #c4b4f5; // Keywords, control flow and storage words.
 $syntax-string: #a7c97a; // String literals.
 $syntax-comment: #aba9a5; // Comments.

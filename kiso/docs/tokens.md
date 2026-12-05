@@ -157,9 +157,9 @@ elevated surface, in both themes and every accent and neutral.
 | Token | Meaning and use | Dark | Light |
 | --- | --- | --- | --- |
 | `--syntax-keyword` | Keywords, control flow and storage words. | `violet-400` | `violet-700` |
-| `--syntax-string` | String literals. | `pine-400` | `pine-700` |
+| `--syntax-string` | String literals. | `pine-400` | `#1c684f`, `pine-700` 10% darker |
 | `--syntax-comment` | Comments. | `muted-foreground` | `muted-foreground` |
-| `--syntax-number` | Numbers and language constants. | `tangerine-400` | `tangerine-700` |
+| `--syntax-number` | Numbers and language constants. | `tangerine-400` | `#854c01`, `tangerine-700` 10% darker |
 | `--syntax-function` | Function and macro names. | `cobalt-400` | `cobalt-700` |
 | `--syntax-type` | Type and class names. | `plum-400` | `plum-700` |
 | `--syntax-operator` | Operators. | `foreground` | `foreground` |
@@ -801,9 +801,11 @@ presentation tokens, which size application screens.
 | `--slide-meta-size` | 22px |
 | `--slide-small-size` | 28px |
 | `--slide-padding` | 96px |
-| `--slide-padding-inline` | 160px |
+| `--slide-padding-inline` | 120px |
 | `--slide-gap` | 48px |
 | `--slide-surface` | `elevated-surface` in light, `surface` in dark |
+| `--slide-panel` | `surface` in light, `elevated-surface` in dark |
+| `--slide-recessed` | `background` |
 
 ### Page width
 

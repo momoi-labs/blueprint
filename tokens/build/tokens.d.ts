@@ -924,6 +924,10 @@ export const slidePaddingInline: string;
 export const slideGap: string;
 /** Canvas fill, one step above the page background in both themes so the slide edge reads against the page. */
 export const slideSurface: string;
+/** Fill of cards, stats and recap cells on the canvas: lighter than the canvas in dark, a tint darker in light. */
+export const slidePanel: string;
+/** Fill of code and terminal frames on the canvas, one step below it in both themes. */
+export const slideRecessed: string;
 /** Keywords, control flow and storage words. */
 export const syntaxKeyword: string;
 /** String literals. */

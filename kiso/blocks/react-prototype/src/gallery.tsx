@@ -334,7 +334,7 @@ const catalog = [
   ["feature-list", "FeatureList", "Site", "Facts as a list, each with a lead."],
   ["window-frame", "WindowFrame", "Site", "Window or terminal chrome around an example."],
   ["perspective-stack", "PerspectiveStack", "Site", "Pages or cards fanned in depth."],
-  ["slide", "Slide", "Presentation", "A 16:9 slide that scales as one canvas, in twelve layouts, with a stepped reveal."],
+  ["slide", "Slide", "Presentation", "A 16:9 slide that scales as one canvas, in fifteen layouts, with a stepped reveal."],
   ["presenter-view", "PresenterView", "Presentation", "The speaker's screen: current and next slide, notes and clocks."],
   ["alert", "Alert", "Feedback", "Persistent information, success and errors."],
   ["spinner", "Spinner", "Feedback", "An operation in progress."],
