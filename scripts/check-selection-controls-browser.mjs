@@ -139,6 +139,21 @@ for (const width of [320, 390, 1280]) for (const hasTouch of [true, false]) {
           return element.contains(document.elementFromPoint(box.x + box.width / 2 + dx, box.y + 20));
         }, dx), `Divider misses target at ${dx}px`);
       }
+      if (hasTouch) {
+        const covered = await splitter.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          const hit = parseFloat(getComputedStyle(element, '::after').width);
+          const left = box.x + box.width / 2 - hit / 2;
+          const hits = [];
+          for (let x = left + 0.5; x < left + hit; x += 1) for (let y = box.y + 0.5; y < box.bottom; y += 4) {
+            const under = document.elementsFromPoint(x, y).find(node => node !== element && node.matches('button, a[href], input, select, textarea, [tabindex], [role="button"]'));
+            if (under) hits.push(`${under.textContent.trim() || under.tagName} at ${Math.round(x - box.x)}`);
+          }
+          return { hit, hits: [...new Set(hits)] };
+        });
+        assert.equal(covered.hit, 44, 'Touch grab area is 44px');
+        assert.deepEqual(covered.hits, [], 'No control may sit under the touch grab area');
+      }
       for (const name of ['Left', 'Right']) {
         const button = page.getByRole('button', { name, exact: true });
         const bounds = await button.boundingBox();

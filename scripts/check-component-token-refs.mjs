@@ -14,6 +14,7 @@ const layoutProperties = new Set([
   '--app-shell-brand-stripe',
   '--shell-bottom-inset',
   '--code-block-digits',
+  '--pane-clearance',
 ]);
 
 async function main() {

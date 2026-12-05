@@ -43,15 +43,26 @@ bounds. `defaultSize` initializes internal state and is not a controlled size
 prop. `onSizeChange(size)` reports changed percentages for optional product
 persistence; the product can restore a saved value as `defaultSize` on mount.
 
-The divider is 1px wide with an expanded pointer area. It consumes
-`--color-border`, changing to `--color-ring` on hover or drag.
+The divider is a 1px `--color-border` line that takes 1px of layout width on
+every pointer. An invisible grab area is centered on it: 12px on a fine
+pointer and 44px (`--size-touch-min`) on a coarse pointer. While dragging, and
+on hover where the device can hover, the line turns `--color-ring` with a 1px
+ring around it. On a device without hover, a touch shows no highlight before
+the drag.
+
+On a coarse pointer, the 44px grab area reaches 22px into each pane. Each
+Pane next to a divider therefore sets its inline padding on the divider side
+to `--pane-clearance`, half of `--size-touch-min`, so a control at the pane
+edge is never under the grab area. This padding replaces the pane's own
+padding on that side. To keep a larger gutter, set `--pane-clearance` on the
+Pane to that value. Do not set it lower than 22px.
 
 ## States
 
 | State | Behavior |
 | --- | --- |
 | default | The preceding Pane uses the current percentage. |
-| hover | The divider highlights and shows the column-resize cursor. |
+| hover | On a device that can hover, the divider turns `--color-ring` and shows the column-resize cursor. |
 | dragging | Pointer capture keeps resizing active outside the divider until release or cancellation. |
 | focus | The divider remains keyboard operable and must have a visible focus indicator. |
 | at a bound | Further movement toward that bound leaves the size unchanged. |

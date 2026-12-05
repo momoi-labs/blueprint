@@ -3508,16 +3508,23 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
    =========================================================================== */
 .split { display: flex; min-width: 0; }
 .split > .pane { min-width: 0; overflow: auto; }
-.splitter { flex: none; width: 1px; background: var(--color-border); cursor: col-resize; position: relative; }
-.splitter::after { content: ""; position: absolute; inset-block: 0; inset-inline: -3px; }
-.splitter:hover, .splitter.dragging { background: var(--color-ring); }
+.splitter {
+  --splitter-hit: calc(var(--spacing-sm) + var(--spacing-xs));
+  flex: none; width: 1px; background: var(--color-border); cursor: col-resize; position: relative; z-index: 2;
+}
+.splitter::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc((1px - var(--splitter-hit)) / 2); }
+.splitter.dragging { background: var(--color-ring); box-shadow: 0 0 0 1px var(--color-ring); }
+@media (hover: hover) {
+  .splitter:hover { background: var(--color-ring); box-shadow: 0 0 0 1px var(--color-ring); }
+}
 @media (pointer: coarse) {
-  /* Reserve the hit area so it cannot cover controls at either pane's edge. */
   .splitter {
-    margin-inline: calc((var(--size-touch-min) - 1px) / 2);
+    --splitter-hit: var(--size-touch-min);
     touch-action: none;
   }
-  .splitter::after { inset-inline: calc((1px - var(--size-touch-min)) / 2); }
+  :where(.split > .pane) { --pane-clearance: calc(var(--size-touch-min) / 2); }
+  .split > .pane:has(+ .splitter) { padding-inline-end: var(--pane-clearance); }
+  .split > .splitter + .pane { padding-inline-start: var(--pane-clearance); }
 }
 
 /* ===========================================================================
