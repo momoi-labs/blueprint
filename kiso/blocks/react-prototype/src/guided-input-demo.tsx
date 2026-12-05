@@ -90,10 +90,10 @@ export function RadioGroupDemo() {
           <RadioGroupItem value="dark" label="dark" />
         </RadioGroup>
         <RadioGroup label="Range" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="week">
-          <RadioGroupItem value="day" label="Day" />
-          <RadioGroupItem value="week" label="Week" />
-          <RadioGroupItem value="month" label="Month" />
-          <RadioGroupItem value="year" label="Year" disabled />
+          <RadioGroupItem value="day" label="1d" />
+          <RadioGroupItem value="week" label="1w" />
+          <RadioGroupItem value="month" label="1m" />
+          <RadioGroupItem value="year" label="1y" disabled />
         </RadioGroup>
         <RadioGroup label="Sync" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} defaultValue="auto" disabled>
           <RadioGroupItem value="off" label="Off" />
