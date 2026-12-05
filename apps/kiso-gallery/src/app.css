@@ -16,7 +16,7 @@
 .catalog-layouts .catalog-heading { gap: var(--spacing-xs); margin-bottom: var(--spacing-md); }
 @media (pointer: fine) {
   .radio-group:is(.layout-device, .layout-files, .layout-scene) { gap: var(--spacing-2xs); padding: var(--spacing-2xs); }
-  .radio-group:is(.layout-device, .layout-files, .layout-scene) > .radio-item { min-height: var(--size-control-sm); padding-block: 0; }
+  .radio-group:is(.layout-device, .layout-files, .layout-scene) > .radio-item { min-height: var(--size-control-sm); padding-block: 0; padding-inline: var(--spacing-sm); }
 }
 /* The icons show the choice; the checked segment shows which one. */
 .radio-group:is(.layout-device, .layout-files) .radio-indicator { display: none; }
