@@ -405,7 +405,7 @@
   --syntax-string: light-dark(#1c684f, var(--color-pine-400));
   --syntax-comment: var(--color-muted-foreground);
   --syntax-number: light-dark(#854c01, var(--color-tangerine-400));
-  --syntax-function: light-dark(var(--color-cobalt-700), var(--color-cobalt-400));
+  --syntax-function: light-dark(#2059aa, var(--color-cobalt-400));
   --syntax-type: light-dark(var(--color-plum-700), var(--color-plum-400));
   --syntax-operator: var(--color-foreground);
   --syntax-punctuation: var(--color-muted-foreground);
