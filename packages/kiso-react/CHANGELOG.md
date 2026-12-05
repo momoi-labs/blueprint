@@ -1,5 +1,30 @@
 # @momoi-labs/kiso-react
 
+## 0.39.0
+
+### Minor Changes
+
+- 32b712d: Add slide and presenter primitives for decks, ready for projectors and print.
+  
+  - `.slide` draws a 1920 by 1080 canvas that scales as one picture across fifteen `data-layout` values: `title`, `section`, `statement`, `bullets`, `code`, `terminal`, `split`, `cards`, `steps`, `stats`, `lab`, `recap`, `image`, `media` and `gallery` (with `data-image-fit="contain"`, `data-side="right"` and `data-caption="off"`).
+  - Items with `data-step` reveal in CSS as `data-step-current` rises, and `.code-block-line[data-highlight]` marks active lines with a link band, bar and line number while muting inactive lines at 4.5:1 or higher. `data-step-current="all"` and print show every step, and each slide prints on its own 16:9 landscape page with colors preserved.
+  - New `--slide-*` tokens (`--slide-display-size` through `--slide-padding-inline`, `--slide-surface`, `--slide-panel`, `--slide-recessed`) size and paint the canvas with a 28px body floor, and `--syntax-*` tokens provide paired light and dark palettes for syntect scopes, gated at 4.5:1 across all accents and neutrals (with light `string`, `number` and `function` 10% darker than `pine-700`, `tangerine-700` and `cobalt-700`).
+  - `.presenter-view` lays out the speaker's screen and stacks cleanly below 640px. `@momoi-labs/kiso-react` exports `Slide` and `PresenterView`.
+- 28099bc: Add `thumb="flush"` to `RadioGroup variant="segmented"` (`data-thumb="flush"`
+  in HTML). The track drops its padding, and the checked segment fills to the
+  track border with the track's outer corners. Hover on an unchecked segment
+  shows `--color-accent-surface-hover`. The inset thumb stays the default.
+
+### Patch Changes
+
+- Updated dependencies [f127529]
+- Updated dependencies [10223e1]
+- Updated dependencies [32b712d]
+- Updated dependencies [28099bc]
+- Updated dependencies [2709e40]
+- Updated dependencies [e6c9941]
+  - @momoi-labs/kiso@1.17.0
+
 ## 0.38.0
 
 ### Minor Changes
