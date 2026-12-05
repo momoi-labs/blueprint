@@ -151,8 +151,8 @@ it follows the theme and, for `code-name`, the accent. Unmarked code keeps
 The `--syntax-*` tokens color a highlighter's scope classes inside a
 CodeBlock; see [CodeBlock](components/code-block.md#highlighter-classes).
 They are one fixed palette per theme and do not follow the accent.
-`scripts/check-contrast.mjs` gates each at 4.5:1 on background, surface and
-elevated surface, in both themes and every accent and neutral.
+`scripts/check-contrast.mjs` gates each at 4.5:1 on background, surface,
+elevated surface and sidebar, in both themes and every accent and neutral.
 
 | Token | Meaning and use | Dark | Light |
 | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ elevated surface, in both themes and every accent and neutral.
 | `--syntax-string` | String literals. | `pine-400` | `#1c684f`, `pine-700` 10% darker |
 | `--syntax-comment` | Comments. | `muted-foreground` | `muted-foreground` |
 | `--syntax-number` | Numbers and language constants. | `tangerine-400` | `#854c01`, `tangerine-700` 10% darker |
-| `--syntax-function` | Function and macro names. | `cobalt-400` | `cobalt-700` |
+| `--syntax-function` | Function and macro names. | `cobalt-400` | `#2059aa`, `cobalt-700` 10% darker |
 | `--syntax-type` | Type and class names. | `plum-400` | `plum-700` |
 | `--syntax-operator` | Operators. | `foreground` | `foreground` |
 | `--syntax-punctuation` | Brackets, separators and terminators. | `muted-foreground` | `muted-foreground` |
