@@ -2629,8 +2629,6 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 [data-mark-size="small"] { --corner-mark-tick: 2px; --corner-mark-gap: 2px; }
 [data-mark-size="medium"] { --corner-mark-tick: 4px; --corner-mark-gap: 2px; }
 [data-mark-size="large"] { --corner-mark-tick: 8px; --corner-mark-gap: 2px; }
-[data-corner-marks="dots"][data-mark-size="small"] { --corner-mark-tick: 1px; }
-[data-corner-marks="dots"][data-mark-size="large"] { --corner-mark-tick: 4px; --corner-mark-gap: 4px; }
 [data-corner-marks],
 :where([data-outer-corner-marks]:not([data-outer-corner-marks="inherit"])) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
   --corner-mark: 1;
@@ -2770,7 +2768,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 :where([data-outer-corner-marks="dots"]) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
   --appearance-mark-images: none;
   --appearance-mark-bg: var(--color-corner-mark);
-  --appearance-mark-inset: calc(-1 * (var(--corner-mark-gap) + 1px));
+  --appearance-mark-inset: calc(-1 * (var(--corner-mark-tick) / 2 + 1px));
   --appearance-mark-anchor-tick: .5;
   --appearance-mark-anchor-gap: 0;
   --appearance-mark-rule: 0;
