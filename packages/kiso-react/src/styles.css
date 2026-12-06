@@ -23,7 +23,7 @@
   color: var(--color-foreground);
   box-shadow: var(--shadow-xs);
 }
-/* The same sliding chip as the Segmented track in ui.css. Its corners follow
+/* The same chip as the Segmented track in ui.css. Its corners follow
    the control corners, which the appearance settings can make asymmetric. */
 @supports (anchor-name: --theme-selected) {
   .theme-buttons:dir(ltr) { position: relative; isolation: isolate; }
@@ -40,7 +40,6 @@
     background: var(--color-card);
     box-shadow: var(--shadow-xs);
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 .theme-selector-cards { display: grid; gap: var(--spacing-md); min-width: 0; }

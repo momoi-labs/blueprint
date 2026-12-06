@@ -633,9 +633,9 @@ the one gray in both themes, not by hue alone.
 
 ### Entrance
 
-When a slide enters the page, its header and body fade in and rise 6px over
-`--motion-duration-normal`. The body of an `image` or `media` slide only
-fades in. The footer stays still. A deck that swaps slides
+When a slide enters the page, its body fades in and rises 6px over
+`--motion-duration-fast`. The body of an `image` or `media` slide only
+fades in. The header and footer stay still. A deck that swaps slides
 in place renders each slide as a new element, with a React `key` per slide,
 so the entrance plays on every slide. Reduced motion and print show the slide
 at once.

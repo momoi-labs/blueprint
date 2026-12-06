@@ -28,8 +28,7 @@ Sidebar
 Surface uses `--color-surface`, divider `--color-border`, primary text
 `--color-foreground`, and current items `--color-primary`. Layout uses
 `--spacing-sm` between items, `--spacing-md` section gaps, and the five
-property-qualified label typography tokens. The current marker moves on
-`--motion-duration-fast` and `--motion-easing-standard`.
+property-qualified label typography tokens.
 
 ## Variants
 
@@ -63,10 +62,9 @@ same place as in the open sidebar.
 A rule in `--color-sidebar-border` separates navigation groups, in the
 sidebar and in the drawer.
 
-When the current destination changes without a page load, its marker slides
-along the gutter to the new Link, across sections too. Each navigation landmark
-keeps its own marker. The marker moves without the slide in browsers without
-CSS anchor positioning, in right-to-left layouts, and under reduced motion.
+When the current destination changes without a page load, its marker moves at
+once to the new Link, across sections too. Each navigation landmark keeps its
+own marker.
 
 Collapse applies to desktop widths of 1024px and above. At narrower widths,
 navigation stacks above the page with labels visible and the toggle hidden.

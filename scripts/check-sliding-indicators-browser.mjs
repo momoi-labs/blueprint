@@ -71,34 +71,19 @@ function assertBox(actual, expected, message) {
   assert(actual, `${message}: no marker is drawn`);
   for (const key of ['x', 'y', 'w', 'h']) assert(Math.abs(actual[key] - expected[key]) <= 0.5, `${message}: ${key} is ${actual[key]}, expected ${expected[key]}`);
 }
-const between = (box, from, to) => box && ['x', 'y'].some(key =>
-  Math.min(from[key], to[key]) + 0.5 < box[key] && box[key] < Math.max(from[key], to[key]) - 0.5);
 
 // A long duration keeps a transition alive until the page can pause it.
 const slow = page => page.addStyleTag({ content: ':root { --motion-duration-fast: 60s; }' });
 
-// Pauses the marker's transitions halfway, measures it, then finishes them.
-const midway = (page, group) => page.evaluate(({ container, pseudo }) => {
-  const transitions = transitionsOf(container, pseudo);
-  for (const transition of transitions) { transition.pause(); transition.currentTime = 30000; }
-  const box = transitions.length ? markerBox(container, pseudo) : null;
-  for (const transition of transitions) transition.finish();
-  return box;
-}, target(group));
-
 for (const group of groups) {
-  test(`${group.name} marker rests on the current item and follows a change`, async () => {
+  test(`${group.name} marker rests on the current item and moves at once`, async () => {
     const page = await open();
     try {
-      const from = await markerOf(page, group);
-      assertBox(from, await expectedOf(page, group), `${group.name} at rest`);
+      assertBox(await markerOf(page, group), await expectedOf(page, group), `${group.name} at rest`);
       await slow(page);
       await group.next(page).click();
-      const mid = await midway(page, group);
-      const to = await markerOf(page, group);
-      assertBox(to, await expectedOf(page, group), `${group.name} after the change`);
-      // Chromium animates anchor changes; other engines may move the marker at once.
-      if (engine === 'chromium') assert(between(mid, from, to), `${group.name} slides through intermediate positions`);
+      assert.equal(await page.evaluate(({ container, pseudo }) => transitionsOf(container, pseudo).length, target(group)), 0, `${group.name} runs no layout transition`);
+      assertBox(await markerOf(page, group), await expectedOf(page, group), `${group.name} after the change`);
     } finally { await page.close(); }
   });
 }
