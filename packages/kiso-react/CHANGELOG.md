@@ -1,5 +1,27 @@
 # @momoi-labs/kiso-react
 
+## 0.40.0
+
+### Minor Changes
+
+- 9a31ffc: Keep Kiso motion on the compositor. The Tabs underline, Segmented and
+  ThemeSelector chip, Sidebar rail, and navigation row marker now move at once
+  instead of animating `inset`, which forced a layout on every frame. The
+  running StepList pulse animates `scale` and `opacity` on a pseudo-element
+  instead of `box-shadow`. A slide body enters on `--motion-duration-fast`, and
+  the heading no longer animates, so a slide change starts one animation. Button
+  color transitions run only on hover, so a theme change or a dialog does not
+  start one per button. The patterned app-shell canvas contains its layout and
+  paint.
+- 0179fd3: `@momoi-labs/kiso-react` styles no longer `@import` Google Fonts. Load the
+  fonts with a `<link>` in the page head if you rely on Inter, DM Sans, or
+  JetBrains Mono.
+
+### Patch Changes
+
+- Updated dependencies [9a31ffc]
+  - @momoi-labs/kiso@1.18.0
+
 ## 0.39.0
 
 ### Minor Changes
