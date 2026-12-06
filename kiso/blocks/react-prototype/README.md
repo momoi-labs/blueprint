@@ -14,7 +14,7 @@ npm run prototype
 
 Open <http://127.0.0.1:5173/#components>. Every component has its own route,
 for example `#components/select`. State is in memory and no request leaves the
-page. The Kiso stylesheet loads Google Fonts.
+page. The page head loads Google Fonts.
 Usage examples stay inside each component's preview panel and use CodeBlock
 with syntax colors and a copy action. Diagram options apply to Basic, Groups
 and Interactive. Explicit node overrides still take precedence.
