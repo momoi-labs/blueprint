@@ -24,8 +24,8 @@ optional `description` and decorative `icon`.
 - `segmented`: a multi-state toggle for 2 to 4 short options. One track holds
   equal segments in a single row. The checked option sits on a filled thumb
   in `--color-primary` with `--color-primary-foreground` text. Other options
-  show plain labels. Radio dots are hidden. The thumb slides to the new
-  option on change, where the browser supports CSS anchor positioning.
+  show plain labels. Radio dots are hidden. The thumb moves at once to
+  the new option on change.
 
 `thumb` sets how the segmented thumb sits in the track. It applies only to
 `segmented`.

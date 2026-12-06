@@ -205,6 +205,8 @@ a:hover, .link:hover { text-decoration: underline; }
   cursor: pointer;
   user-select: none;
   text-decoration: none;
+}
+.btn:hover {
   transition:
     background var(--motion-duration-fast) var(--motion-easing-standard),
     border-color var(--motion-duration-fast) var(--motion-easing-standard),
@@ -314,8 +316,7 @@ a:hover, .link:hover { text-decoration: underline; }
   box-shadow: var(--shadow-xs);
 }
 /* With anchor positioning the track draws one raised chip that follows the
-   selected option, so a change slides it along the track instead of
-   repainting two buttons. The chip keeps the selected button's box, and
+   selected option. The chip keeps the selected button's box, and
    exists only while an option is selected. Browsers without support keep the
    per-button chip above, and so do right-to-left tracks, for the reason the
    Tabs underline gives. */
@@ -338,7 +339,6 @@ a:hover, .link:hover { text-decoration: underline; }
     background: var(--segmented-thumb, var(--color-card));
     box-shadow: var(--segmented-thumb-shadow, var(--shadow-xs));
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard), border-radius var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 
@@ -951,8 +951,7 @@ table.table {
   border-radius: var(--radius-full);
 }
 /* With anchor positioning the strip draws one underline that follows the
-   selected tab, so a change of tab slides it across instead of redrawing it.
-   It keeps the per-tab underline's box. Each strip is the containing block of
+   selected tab. It keeps the per-tab underline's box. Each strip is the containing block of
    its own underline, so two strips on a page never share one. Browsers
    without support keep the per-tab underline above, and so do right-to-left
    strips: Firefox draws an anchored box in a right-to-left scroller away
@@ -969,7 +968,6 @@ table.table {
     background: var(--color-primary);
     border-radius: var(--radius-full);
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 
@@ -1730,8 +1728,7 @@ table.table {
 .nav-item[aria-current="page"] .icon, .nav-item.active .icon { color: currentColor; }
 .nav-item .badge { margin-inline-start: auto; }
 /* With anchor positioning each navigation landmark in a Sidebar draws one
-   rail that follows its current item, so a change of destination without a
-   page load slides the rail along the gutter, across groups too. It keeps the
+   rail that follows its current item, across groups too. It keeps the
    per-item rail's box. A landmark laid out as a row keeps the row's marker
    below. Browsers without support keep the per-item rail above, and so do
    right-to-left sidebars, for the reason the Tabs underline gives. */
@@ -1748,7 +1745,6 @@ table.table {
     border-radius: var(--radius-full);
     background: var(--color-link);
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 
@@ -1776,8 +1772,7 @@ table.table {
   height: 2px;
 }
 /* With anchor positioning the row draws one marker that follows its current
-   item, so a change of destination without a page load slides the marker
-   along the shared edge. It keeps the per-item marker's box. Browsers without
+   item. It keeps the per-item marker's box. Browsers without
    support keep the per-item marker above, and so do right-to-left rows, for
    the reason the Tabs underline gives. */
 @supports (anchor-name: --nav-row-current) {
@@ -1792,7 +1787,6 @@ table.table {
     border-radius: var(--radius-full);
     background: var(--color-link);
     pointer-events: none;
-    transition: inset var(--motion-duration-fast) var(--motion-easing-standard);
   }
 }
 
@@ -3877,10 +3871,11 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
 .step-mark { position: relative; z-index: 1; width: 12px; height: 12px; margin-top: 6px; border-radius: var(--radius-full); background: var(--color-card); border: 3px solid var(--color-border-strong); }
 .step[data-state="done"] .step-mark { background: var(--color-success); border-color: var(--color-success); }
 .step[data-state="skipped"] .step-mark { border-color: var(--color-success); }
-.step[data-state="running"] .step-mark { border-color: var(--color-success); box-shadow: 0 0 0 4px var(--color-success-surface); animation: step-pulse 1.4s var(--motion-easing-standard) infinite; }
+.step[data-state="running"] .step-mark { border-color: var(--color-success); }
+.step[data-state="running"] .step-mark::before { content: ""; position: absolute; inset: -9px; border-radius: var(--radius-full); background: radial-gradient(circle closest-side, transparent 7.2px, var(--color-success-surface) 7.2px); scale: calc(10 / 12); animation: step-pulse 1.4s var(--motion-easing-standard) infinite; pointer-events: none; }
 .step[data-state="failed"] .step-mark { background: var(--color-danger); border-color: var(--color-danger); }
 /* 12px dot plus 6px of glow fits the 24px rail column, which a Pane clips at its edge. */
-@keyframes step-pulse { 50% { box-shadow: 0 0 0 6px transparent; } }
+@keyframes step-pulse { 50% { opacity: 0; scale: 1; } }
 .step-body { min-width: 0; padding-bottom: var(--spacing-sm); }
 .step-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--spacing-md); width: 100%; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 button.step-row { cursor: pointer; }
@@ -3897,7 +3892,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   button.step-row { min-height: var(--size-touch-min); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .step[data-state="running"] .step-mark { animation: none; }
+  .step[data-state="running"] .step-mark::before { animation: none; }
 }
 
 .step-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--spacing-2xs); height: var(--spacing-xs); min-width: 0; }
@@ -4203,6 +4198,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   background-repeat: var(--canvas-repeat);
   opacity: var(--canvas-opacity, .14);
   z-index: 0;
+  contain: layout paint;
 }
 /* An inset shell paints its surround with the sidebar color. Main is clear so the
    pattern shows. Paint the whole shell with the canvas paper instead, so the
@@ -5816,7 +5812,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   .slide:not(.slide .slide)::after { content: none; }
 }
 @media not print {
-  .slide-canvas > :is(.site-heading, .slide-body) { animation: slide-enter var(--motion-duration-normal) var(--motion-easing-standard) both; }
+  .slide-canvas > .slide-body { animation: slide-enter var(--motion-duration-fast) var(--motion-easing-standard) both; }
   .slide:is([data-layout="image"], [data-layout="media"], [data-layout="gallery"]:not(:has(> .slide-canvas > .slide-body figure:nth-of-type(2)))) > .slide-canvas > .slide-body { animation-name: slide-fade; }
   .slide[data-step-current="0"] [data-step],
   .slide[data-step-current="1"] [data-step]:not([data-step="1"]),
