@@ -2626,9 +2626,11 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   border-radius: var(--appearance-control-corners);
 }
 
-[data-mark-size="small"] { --corner-mark-tick: 2px; --corner-mark-gap: 1px; }
+[data-mark-size="small"] { --corner-mark-tick: 2px; --corner-mark-gap: 2px; }
 [data-mark-size="medium"] { --corner-mark-tick: 4px; --corner-mark-gap: 2px; }
-[data-mark-size="large"] { --corner-mark-tick: 8px; --corner-mark-gap: 4px; }
+[data-mark-size="large"] { --corner-mark-tick: 8px; --corner-mark-gap: 2px; }
+[data-corner-marks="dots"][data-mark-size="small"] { --corner-mark-tick: 1px; }
+[data-corner-marks="dots"][data-mark-size="large"] { --corner-mark-tick: 4px; --corner-mark-gap: 4px; }
 [data-corner-marks],
 :where([data-outer-corner-marks]:not([data-outer-corner-marks="inherit"])) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
   --corner-mark: 1;
@@ -2661,7 +2663,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   /* Ticks sit off the corner and extend the frame's edges; brackets set the
      offset to 0 so each corner's two lines meet in an L. */
   --mark-sheet: calc(var(--appearance-sheet, 0) * var(--appearance-mark-sheet, 1));
-  --mark-rule: calc(var(--mark-sheet) * var(--appearance-mark-rule, 1) * var(--marks-visible));
+  --mark-rule: calc(var(--mark-sheet) * var(--appearance-mark-rule, 1) * (1 - var(--appearance-mark-offset-scale, 1)) * var(--marks-visible));
   --mark-length: calc((1 - var(--mark-rule)) * (var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)));
   --mark-offset: calc((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--appearance-mark-offset-scale, 1));
   background-size:
@@ -2691,7 +2693,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px);
   --mark-reach-end: calc(var(--marks-visible, 1) * min(var(--mark-reach), var(--mark-reach-limit, 100vw)));
   --mark-reach-near: calc(var(--marks-visible, 1) * min(var(--mark-reach-start), var(--mark-reach-limit, 100vw)));
-  /* Sheet ticks and brackets are the outline, cut to arms by the mask. A
+  /* Sheet brackets are the outline, cut to arms by the mask. A
      browser snaps an outline, a border and a mask tile to device pixels, but
      not a gradient line or an inset. So the far edges come from the near edge
      plus a size that holds one snapped border, and the lines of two neighbours
@@ -2861,16 +2863,12 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --appearance-mark-images: none;
   --appearance-mark-bg: var(--color-corner-mark);
   --appearance-mark-inset: calc(-1 * (var(--corner-mark-gap) + var(--corner-mark-tick)));
-  --appearance-mark-anchor-tick: 0;
-  --appearance-mark-anchor-gap: 0;
-  --appearance-mark-sheet: 0;
   --appearance-mark-rule: 0;
   --appearance-mark-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2010%2010%22%3E%3Cpath%20d%3D%22M0%200L10%2010%22%20stroke%3D%22black%22%20stroke-width%3D%221%22/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2010%2010%22%3E%3Cpath%20d%3D%22M10%200L0%2010%22%20stroke%3D%22black%22%20stroke-width%3D%221%22/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2010%2010%22%3E%3Cpath%20d%3D%22M10%200L0%2010%22%20stroke%3D%22black%22%20stroke-width%3D%221%22/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2010%2010%22%3E%3Cpath%20d%3D%22M0%200L10%2010%22%20stroke%3D%22black%22%20stroke-width%3D%221%22/%3E%3C/svg%3E");
 }
 [data-corner-marks="arcs"],
 :where([data-outer-corner-marks="arcs"]) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
   --appearance-mark-curve: 1;
-  --appearance-mark-sheet: 0;
   --appearance-mark-rule: 0;
 }
 

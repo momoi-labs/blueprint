@@ -568,8 +568,10 @@ scopes. A nested border scope can restore an outline inside a frameless region.
 The earlier corner values `soft` and `round` also retain their original radii.
 The gallery uses a single Rounded choice with a separate size control.
 
-Mark sizes set `--corner-mark-tick` and `--corner-mark-gap` to 2px/1px,
-4px/2px, or 8px/4px. Border styles override the existing radius tokens.
+Mark sizes set `--corner-mark-tick` to 2px, 4px, or 8px. `--corner-mark-gap`
+stays 2px at every size, so a mark grows in length without moving away from
+the corner. Legacy `dots` keep their earlier sizes: a 1px, 4px, or 4px tick,
+with a 4px gap at `large`. Border styles override the existing radius tokens.
 The generated token defaults remain unchanged.
 
 ```html
@@ -658,15 +660,14 @@ fields, framed buttons and, with frame scope `all`, Steps markers. These interna
 `none` hides marks, and Border None suppresses them without discarding the saved
 selection. Incompatible curved marks on Pixel, Manga or Brush, and brackets on Brush,
 stay saved but are hidden until the frame supports them.
-`sheet` puts ticks, brackets and dots on the center of the grid gap
-(`--presentation-grid-gap`), so the marks of neighbouring panels share one
-line. Brackets form a cross where four panels meet and a tee on an edge.
-Ticks are crop marks: each arm runs along a side of its panel and stops one
-gap short of the crossing, so every panel sits inside its own four corners.
-Dots merge into one dot. Ticks and brackets are drawn on whole device pixels,
-so every mark has the same stroke at a fractional display scale. Arcs and
-diagonals do not join into one shape, so they stay at their own panel as in
-`normal`. Panels laid out with another gap do not join, so
+`sheet` keeps each mark's `normal` shape and moves it out to the center of
+the grid gap (`--presentation-grid-gap`), so the marks of neighbouring panels
+share one line. Brackets form a cross where four panels meet and a tee on an
+edge. Ticks keep their cross: the lines they extend meet on the gap center.
+Arcs and diagonals move out by the same clearance. Dots merge into one dot.
+Brackets are drawn on whole device pixels, so every bracket has the same
+stroke at a fractional display scale. Panels laid out with another gap do not
+join, so
 `.page` stacks its blocks at the grid gap in `sheet`. Offset
 and expressive borders reserve space for their stroke in `normal` only; in
 `sheet`, a Manga stroke can touch the marks. Curved brackets follow the selected radius, including

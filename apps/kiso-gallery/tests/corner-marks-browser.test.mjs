@@ -114,6 +114,7 @@ const apart = {
   "Curved brackets do not pair with Pixel": look => look.cornerMarks === "arcs" && look.cornerStyle === "pixel",
   "Asymmetric corners give curved brackets two radii": look => look.cornerMarks === "arcs" && look.cornerStyle === "asym",
   "Large marks of frameless neighbours touch across the gutter": look => look.markSize === "large" && look.frameScope === "outer" && (look.cornerMarks === "diagonal" || look.cornerMarks === "ticks" && look.markClearance === "normal"),
+  "Curved brackets of neighbours meet on the gap center under Drawing sheet": look => look.cornerMarks === "arcs" && look.markClearance === "sheet",
   "Legacy corner dots overlap at shared corners and blur on asymmetric corners": look => look.cornerMarks === "dots" && (look.markClearance === "sheet" || look.cornerStyle === "asym"),
 };
 const pairs = look => !Object.values(apart).some(applies => applies(look));
@@ -132,9 +133,9 @@ for (const scale of [1, 2]) test(`Corner marks of one setting match on every sid
   assert.deepEqual(rows.filter(row => row.stroke > 0.5 || row.arm > 0.5 || row.tone > 8).map(row => name(row.look)), [], "Stroke width and arm length stay within 0.5px, colour within 8 levels");
 });
 
-test("Sheet ticks and brackets keep one stroke at a fractional display scale", async () => {
+test("Sheet brackets keep one stroke at a fractional display scale", async () => {
   const scale = 1.6;
-  const looks = combos({ ...sample, cornerMarks: ["ticks", "brackets"], markSize: fullSweep ? every.markSize : sample.markSize });
+  const looks = combos({ ...sample, cornerMarks: ["brackets"], markSize: fullSweep ? every.markSize : sample.markSize });
   const view = await open(scale, looks[0]);
   const rows = [];
   try {
@@ -144,4 +145,82 @@ test("Sheet ticks and brackets keep one stroke at a fractional display scale", a
   assert.deepEqual(rows.filter(row => row.marks < 8).map(row => name(row.look)), [], "Every setting draws marks to measure");
   assert.deepEqual(rows.filter(row => row.stroke > 0.5 || row.tone > 8).map(row => name(row.look)), [], "Stroke width stays within 0.5px, colour within 8 levels");
   assert.deepEqual(rows.filter(row => row.arm > 1 / scale + 0.01).map(row => name(row.look)), [], "Arm length stays within one device pixel");
+});
+
+async function corner({ page, lab }, look, scale) {
+  await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
+  await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), { cornerMarks: look.cornerMarks, markSize: look.markSize, markClearance: look.markClearance });
+  const panel = await page.evaluate(() => {
+    const el = document.querySelector(".card.layout-stats");
+    el.dataset.probe = "";
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top };
+  });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const pad = 24, clip = { x: panel.x - pad, y: panel.y - pad, width: 2 * pad, height: 2 * pad };
+  const on = (await page.screenshot({ clip, type: "png" })).toString("base64");
+  const hide = await page.addStyleTag({ content: "[data-probe]::after { --color-corner-mark: transparent !important; background-color: transparent !important; outline-color: transparent !important; }" });
+  const off = (await page.screenshot({ clip, type: "png" })).toString("base64");
+  await hide.evaluate(node => node.remove());
+  return lab.evaluate(async ({ on, off, scale, edge }) => {
+    const load = async data => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const a = await load(on), b = await load(off), w = a.width;
+    const ink = [];
+    for (let i = 0; i < w * a.height; i++) ink.push(Math.max(...[0, 1, 2].map(c => Math.abs(a.data[i * 4 + c] - b.data[i * 4 + c]))));
+    const strong = Math.max(...ink);
+    const points = ink.flatMap((value, i) => value * 3 >= strong && strong > 0 ? [[i % w - edge, Math.floor(i / w) - edge]] : []);
+    if (!points.length) return null;
+    const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+    const run = (key, other) => {
+      const counts = new Map();
+      for (const p of points) counts.set(p[other], (counts.get(p[other]) ?? 0) + 1);
+      const [at, length] = [...counts].sort((p, q) => q[1] - p[1])[0];
+      const along = points.filter(p => p[other] === at).map(p => p[key]);
+      return { length: length / scale, at: at / scale, to: (Math.max(...along) + 1) / scale };
+    };
+    return {
+      outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
+      box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
+      gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1, 0))) / scale,
+      across: run(0, 1),
+      down: run(1, 0),
+    };
+  }, { on, off, scale, edge: pad * scale });
+}
+
+test("Drawing sheet moves each mark out without changing its shape", async () => {
+  const scale = 2, pixel = 1 / scale + 0.01;
+  const looks = combos({ markSize: every.markSize, cornerMarks: ["ticks", "brackets", "arcs", "diagonal"], markClearance: ["normal", "sheet"], cornerStyle: ["square"], frameScope: ["panels"] });
+  const view = await open(scale, looks[0]);
+  const marks = {};
+  try {
+    for (const look of looks) marks[name(look)] = await corner(view, look, scale);
+  } finally { await view.close(); }
+  const at = (look, markClearance) => marks[name({ ...look, markClearance })];
+  const arm = (look, mark) => look.cornerMarks === "ticks" ? Math.max(mark.across.length, mark.down.length) : Math.max(...mark.box) - 1;
+  const rows = looks.filter(look => look.markClearance === "normal").map(look => {
+    const normal = at(look, "normal"), sheet = at(look, "sheet"), model = at({ ...look, cornerMarks: "brackets" }, "sheet");
+    const shift = normal && sheet ? [sheet.outer[0] - normal.outer[0], sheet.outer[1] - normal.outer[1]] : [0, 0];
+    const modelShift = [model.outer[0] - at({ ...look, cornerMarks: "brackets" }, "normal").outer[0], model.outer[1] - at({ ...look, cornerMarks: "brackets" }, "normal").outer[1]];
+    const crosses = mark => look.cornerMarks !== "ticks" || mark.across.to <= mark.down.at + pixel && mark.down.to <= mark.across.at + pixel;
+    return { look, normal, sheet, shift, arm: normal && arm(look, normal), problems: [
+      !normal || !sheet ? "no mark" : null,
+      sheet && normal && (Math.abs(sheet.box[0] - normal.box[0]) > pixel || Math.abs(sheet.box[1] - normal.box[1]) > pixel) ? `sheet box ${sheet.box} differs from normal ${normal.box}` : null,
+      shift.some((value, axis) => value < modelShift[axis] - pixel) ? `sheet shift ${shift} is less than the brackets shift ${modelShift}` : null,
+      normal && sheet && sheet.gap - normal.gap < Math.min(...modelShift) - 1 ? `sheet adds ${sheet.gap - normal.gap}px of clearance, brackets move ${modelShift}` : null,
+      normal && sheet && !(crosses(normal) && crosses(sheet)) ? "tick arms do not cross at one point" : null,
+    ].filter(Boolean) };
+  });
+  console.log(["marks size | normal gap | arm | sheet shift | problems", ...rows.map(row => `${row.look.cornerMarks} ${row.look.markSize} | ${row.normal?.gap} | ${row.arm} | ${row.shift.join("/")} | ${row.problems.join("; ")}`)].join("\n"));
+  assert.deepEqual(rows.filter(row => row.problems.length).map(row => `${name(row.look)}: ${row.problems.join("; ")}`), [], "Under sheet every mark keeps its normal shape and moves out at least as far as brackets do");
+  const spread = values => Math.max(...values) - Math.min(...values);
+  for (const style of ["ticks", "brackets", "arcs", "diagonal"]) assert.ok(spread(rows.filter(row => row.look.cornerMarks === style).map(row => row.normal.gap)) <= 1 + pixel, `${style}: mark size changes only the length, not the distance from the corner`);
+  for (const size of every.markSize) assert.ok(spread(rows.filter(row => row.look.markSize === size).map(row => row.arm)) <= 1 + pixel, `${size}: every mark style has one arm length`);
 });
