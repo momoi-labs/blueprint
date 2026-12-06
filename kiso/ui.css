@@ -3,8 +3,7 @@
    Every value here resolves to a token in tokens.css. No raw hex, no raw px
    for anything a token covers.
    Fonts are not loaded here: a nested @import after tokens.css is illegal once
-   bundlers flatten the sheet. Load Inter and JetBrains Mono from the app, or
-   via @momoi-labs/kiso-react/styles.css which places the @import first.
+   bundlers flatten the sheet. Load Inter and JetBrains Mono from the app.
    =========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }

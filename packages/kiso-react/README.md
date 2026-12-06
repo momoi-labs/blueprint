@@ -32,11 +32,13 @@ field uses another input, and add `error` for wired validation feedback:
 </FormField>
 ```
 
-`@momoi-labs/kiso` is a regular dependency. The stylesheet imports Google Fonts
-first, then Kiso tokens and the component layer; consumers do not need to import
-those again. React and React DOM are peer dependencies supplied by the
-application. No Tailwind setup is required. The stylesheet includes global
-styles and Google Fonts.
+`@momoi-labs/kiso` is a regular dependency. The stylesheet imports Kiso tokens
+and the component layer; consumers do not need to import those again. React and
+React DOM are peer dependencies supplied by the application. No Tailwind setup
+is required. The stylesheet includes global styles. It does not load fonts, so
+a blocking `@import` never delays first paint: load Inter, DM Sans, and
+JetBrains Mono from the app with a `<link>` in the page head, `next/font`, or
+similar.
 
 ## Appearance
 

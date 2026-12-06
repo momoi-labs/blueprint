@@ -58,8 +58,8 @@ try {
   assert.match(css, /\.app-shell\[data-layout=["']topbar["']\]\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   const reactStyles = await readFile(
     path.join(fixture, 'node_modules/@momoi-labs/kiso-react/dist/styles.css'), 'utf8');
-  assert.match(reactStyles,
-    /^@import url\("https:\/\/fonts\.googleapis\.com\/css2\?family=Inter:wght@400;500;600;700&family=DM\+Sans:opsz,wght@9\.\.40,400;9\.\.40,500;9\.\.40,600&family=JetBrains\+Mono:wght@400;500&display=swap"\);/);
+  assert(!/fonts\.googleapis\.com/.test(reactStyles),
+    'kiso-react styles.css must not @import Google Fonts; a blocking @import delays first paint');
   for (const rule of ['.list-filters {', '.lifecycle {', '.cluster-verbs {', '.detail-tabs {', '.form-page {', '[data-fill="false"]']) {
     assert(css.includes(rule), `ui.css is missing ${rule}`);
   }
