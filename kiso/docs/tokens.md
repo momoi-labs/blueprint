@@ -665,8 +665,9 @@ stay saved but are hidden until the frame supports them.
 (`--presentation-grid-gap`), so the marks of neighbouring panels share one
 line. Brackets form a cross where four panels meet and a tee on an edge.
 Ticks join their two arms where the lines they extend cross, so the top-left
-tick reads ┘ and the others mirror it. Arcs and diagonals keep their `normal`
-shape and move out by the same clearance. Dots merge into one dot.
+tick reads ┘ and the others mirror it. Arcs keep their `normal` shape and
+move out by the same clearance. Diagonals start where the gap center lines
+cross and point at their own panel, so four panels form one X. Dots merge into one dot.
 Brackets are drawn on whole device pixels, so every bracket has the same
 stroke at a fractional display scale. Panels laid out with another gap do not
 join, so
