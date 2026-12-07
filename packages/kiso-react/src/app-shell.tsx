@@ -42,13 +42,14 @@ function AppShell({
 function AppShellMain({ className, children, ref, ...props }: React.ComponentProps<"main">) {
   const main = React.useRef<HTMLElement | null>(null)
   useSheetMarks(main)
+  const setRef = React.useCallback((element: HTMLElement | null) => {
+    main.current = element
+    if (typeof ref === "function") return ref(element)
+    if (ref) ref.current = element
+  }, [ref])
   return (
     <main
-      ref={element => {
-        main.current = element
-        if (typeof ref === "function") return ref(element)
-        if (ref) ref.current = element
-      }}
+      ref={setRef}
       data-slot="app-shell-main"
       className={cn("grow", className)}
       {...props}
