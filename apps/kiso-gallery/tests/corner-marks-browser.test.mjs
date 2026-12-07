@@ -163,7 +163,7 @@ async function corner({ page, lab }, look, scale) {
   const hide = await page.addStyleTag({ content: "[data-probe]::after { --color-corner-mark: transparent !important; background-color: transparent !important; outline-color: transparent !important; }" });
   const off = (await page.screenshot({ clip, type: "png" })).toString("base64");
   await hide.evaluate(node => node.remove());
-  return lab.evaluate(async ({ on, off, scale, edge }) => {
+  return lab.evaluate(async ({ on, off, scale, edge, slant }) => {
     const load = async data => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -188,11 +188,17 @@ async function corner({ page, lab }, look, scale) {
     return {
       outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
       box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
-      gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1, 0))) / scale,
+      gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1))) / scale,
       across: run(0, 1),
       down: run(1, 0),
+      stroke: Math.min(...[0, 1].flatMap(axis => {
+        const sums = new Map();
+        ink.forEach((value, i) => { const at = axis ? Math.floor(i / w) : i % w; if (value) sums.set(at, (sums.get(at) ?? 0) + value / strong); });
+        const keys = [...sums.keys()];
+        return [...sums].filter(([at]) => at !== Math.min(...keys) && at !== Math.max(...keys)).map(([, sum]) => sum);
+      })) / slant / scale,
     };
-  }, { on, off, scale, edge: pad * scale });
+  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1 });
 }
 
 test("Drawing sheet moves each mark out without changing its shape", async () => {
@@ -223,4 +229,22 @@ test("Drawing sheet moves each mark out without changing its shape", async () =>
   const spread = values => Math.max(...values) - Math.min(...values);
   for (const style of ["ticks", "brackets", "arcs", "diagonal"]) assert.ok(spread(rows.filter(row => row.look.cornerMarks === style).map(row => row.normal.gap)) <= 1 + pixel, `${style}: mark size changes only the length, not the distance from the corner`);
   for (const size of every.markSize) assert.ok(spread(rows.filter(row => row.look.markSize === size).map(row => row.arm)) <= 1 + pixel, `${size}: every mark style has one arm length`);
+});
+
+test("Every mark style draws one stroke width at each size", async () => {
+  const scale = 2;
+  const looks = [
+    ...combos({ markSize: every.markSize, cornerMarks: ["ticks", "brackets", "arcs", "diagonal"], markClearance: ["normal"], cornerStyle: ["square"], frameScope: ["panels"] }),
+    ...combos({ markSize: every.markSize, cornerMarks: ["arcs"], markClearance: ["normal"], cornerStyle: ["rounded"], frameScope: ["panels"] }),
+  ];
+  const view = await open(scale, looks[0]);
+  const rows = [];
+  try {
+    for (const look of looks) rows.push({ look, stroke: (await corner(view, look, scale))?.stroke });
+  } finally { await view.close(); }
+  console.log(["marks size corner | stroke", ...rows.map(row => `${row.look.cornerMarks} ${row.look.markSize} ${row.look.cornerStyle} | ${row.stroke?.toFixed(2)}`)].join("\n"));
+  for (const size of every.markSize) {
+    const strokes = rows.filter(row => row.look.markSize === size).map(row => row.stroke);
+    assert.ok(strokes.every(Number.isFinite) && Math.max(...strokes) - Math.min(...strokes) <= 0.5 / scale, `${size}: every mark style keeps the 1px line`);
+  }
 });
