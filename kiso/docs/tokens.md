@@ -570,8 +570,9 @@ The gallery uses a single Rounded choice with a separate size control.
 
 Mark sizes set `--corner-mark-tick` to 2px, 4px, or 8px. `--corner-mark-gap`
 stays 2px at every size, so a mark grows in length without moving away from
-the corner. Legacy `dots` keep their earlier place on the corner. Border styles
-override the existing radius tokens.
+the corner. Every style draws a 1px line at every size, so curved brackets
+and diagonals do not thicken as they grow. Legacy `dots` keep their earlier
+place on the corner. Border styles override the existing radius tokens.
 The generated token defaults remain unchanged.
 
 ```html
