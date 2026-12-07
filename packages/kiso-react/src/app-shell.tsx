@@ -12,6 +12,7 @@ import { BottomNav, BottomNavBadge, BottomNavLink } from "./bottom-nav.js"
 import { Button } from "./button.js"
 import { Header } from "./header.js"
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
+import { useSheetMarks } from "./sheet-marks.js"
 import {
   Navigation,
   NavigationGroup,
@@ -38,9 +39,16 @@ function AppShell({
 
 /* `grow` carries the `min-width: 0` the main column needs so a wide table or
    log line cannot push the sidebar off the screen. */
-function AppShellMain({ className, children, ...props }: React.ComponentProps<"main">) {
+function AppShellMain({ className, children, ref, ...props }: React.ComponentProps<"main">) {
+  const main = React.useRef<HTMLElement | null>(null)
+  useSheetMarks(main)
   return (
     <main
+      ref={element => {
+        main.current = element
+        if (typeof ref === "function") return ref(element)
+        if (ref) ref.current = element
+      }}
       data-slot="app-shell-main"
       className={cn("grow", className)}
       {...props}

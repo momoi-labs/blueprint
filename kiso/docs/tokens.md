@@ -623,6 +623,13 @@ choices from `data-border-style`, `data-corner-style`, `data-corner-marks`
 and `data-shadow-style`.
 A nested attribute can override its inherited inner choice.
 
+With `data-corner-marks="ticks"` and `data-mark-clearance="sheet"`,
+`AppShellMain` from `@momoi-labs/kiso-react` marks only the outer edge of each
+panel group. Each group corner gets one corner tick, and each gutter gets one
+short tick where it meets that edge. Gutters inside the group get no mark. A
+`data-frame="none"` block counts as one panel. Without `AppShellMain`, every
+panel keeps its four corner ticks.
+
 Frame scope `outer` removes inner panel decoration and uses standard control
 corners. `panels` styles the outer frame and inner panels, with standard
 controls. `all` also styles controls: fields, including ChipInput and
