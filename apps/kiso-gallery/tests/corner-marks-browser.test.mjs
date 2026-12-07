@@ -319,6 +319,28 @@ async function sheetGroup({ page, lab }, look, scale) {
   return { ...geo, shapes };
 }
 
+function outerEdge(problems, label, { box, blocks, attention, table, gap, tick, shapes }) {
+  const reach = gap / 2 + tick + 4, near = 1.5, center = s => [(s.left + s.right) / 2, (s.top + s.bottom) / 2];
+  const inside = shapes.filter(s => s.right > box.left + 0.5 && s.left < box.right - 0.5 && s.bottom > box.top + 0.5 && s.top < box.bottom - 0.5);
+  if (inside.length) problems.push(`${label}: ${inside.length} marks inside the group`);
+  for (const [x, y, name] of [[box.left, box.top, "top left"], [box.right, box.top, "top right"], [box.left, box.bottom, "bottom left"], [box.right, box.bottom, "bottom right"]]) {
+    const found = shapes.filter(s => Math.abs(center(s)[0] - x) <= reach && Math.abs(center(s)[1] - y) <= reach);
+    if (found.length !== 1 || found[0].right - found[0].left < tick || found[0].bottom - found[0].top < tick) problems.push(`${label}: ${name} group corner draws ${found.length} shapes, not one corner tick`);
+  }
+  if (!attention) return;
+  for (const side of ["left", "right"]) {
+    const touching = blocks.filter(b => Math.abs(b[side] - box[side]) <= 2);
+    const expected = touching.flatMap(b => [b.top > box.top + 1 && b.top - gap / 2, b.bottom < box.bottom - 1 && b.bottom + gap / 2].filter(y => y !== false))
+      .sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > near);
+    const found = shapes.filter(s => (side === "left" ? s.right <= box.left : s.left >= box.right) && s.top > box.top + 1 && s.bottom < box.bottom - 1);
+    if (found.length !== expected.length || !expected.every(y => found.some(s => Math.abs(center(s)[1] - y) <= near && s.bottom - s.top <= 1.01 && Math.abs(s.right - s.left - tick) <= 1.01)))
+      problems.push(`${label}: ${side} edge has ticks at ${found.map(s => center(s)[1])}, expected one short tick at each gutter ${expected}`);
+    const previous = blocks.filter(b => b.bottom <= attention.top + 1).sort((a, b) => b.bottom - a.bottom)[0];
+    const between = found.filter(s => s.top >= previous.bottom && s.bottom <= table.top);
+    if (between.length !== 1 || Math.abs(center(between[0])[1] - (previous.bottom + attention.top) / 2) > near) problems.push(`${label}: ${side} of Needs attention has ${between.length} ticks, expected one above the heading`);
+  }
+}
+
 test("Drawing sheet with Original ticks marks only the outer edge of a panel group", async () => {
   const scale = 2;
   const base = { cornerMarks: "ticks", markClearance: "sheet", markSize: "medium", cornerStyle: "square", frameScope: "panels" };
@@ -327,29 +349,12 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
   try {
     const session = await view.page.context().newCDPSession(view.page);
     const { windowId } = await session.send("Browser.getWindowForTarget");
-    const height = await view.page.evaluate(() => Math.ceil(Math.max(...[...document.querySelectorAll("main")].map(main => main.getBoundingClientRect().top + main.scrollHeight + 80))));
-    await session.send("Browser.setWindowBounds", { windowId, bounds: { width: 1440, height: Math.max(1300, height) } });
-    for (const markSize of every.markSize) {
-      const look = { ...base, markSize };
-      const { box, blocks, attention, table, gap, tick, shapes } = await sheetGroup(view, look, scale);
-      const reach = gap / 2 + tick + 4, near = 1.5, center = s => [(s.left + s.right) / 2, (s.top + s.bottom) / 2];
-      const inside = shapes.filter(s => s.right > box.left + 0.5 && s.left < box.right - 0.5 && s.bottom > box.top + 0.5 && s.top < box.bottom - 0.5);
-      if (inside.length) problems.push(`${markSize}: ${inside.length} marks inside the group`);
-      for (const [x, y, name] of [[box.left, box.top, "top left"], [box.right, box.top, "top right"], [box.left, box.bottom, "bottom left"], [box.right, box.bottom, "bottom right"]]) {
-        const found = shapes.filter(s => Math.abs(center(s)[0] - x) <= reach && Math.abs(center(s)[1] - y) <= reach);
-        if (found.length !== 1 || found[0].right - found[0].left < tick || found[0].bottom - found[0].top < tick) problems.push(`${markSize}: ${name} group corner draws ${found.length} shapes, not one corner tick`);
-      }
-      for (const side of ["left", "right"]) {
-        const touching = blocks.filter(b => Math.abs(b[side] - box[side]) <= 2).sort((a, b) => a.top - b.top);
-        const expected = touching.slice(1).map((b, i) => (touching[i].bottom + b.top) / 2);
-        const found = shapes.filter(s => (side === "left" ? s.right <= box.left : s.left >= box.right) && s.top > box.top + 1 && s.bottom < box.bottom - 1);
-        if (found.length !== expected.length || !expected.every(y => found.some(s => Math.abs(center(s)[1] - y) <= near && s.bottom - s.top <= 1.01 && Math.abs(s.right - s.left - tick) <= 1.01)))
-          problems.push(`${markSize}: ${side} edge has ticks at ${found.map(s => center(s)[1])}, expected one short tick at each gutter ${expected}`);
-        const previous = blocks.filter(b => b.bottom <= attention.top + 1).sort((a, b) => b.bottom - a.bottom)[0];
-        const between = found.filter(s => s.top >= previous.bottom && s.bottom <= table.top);
-        if (between.length !== 1 || Math.abs(center(between[0])[1] - (previous.bottom + attention.top) / 2) > near) problems.push(`${markSize}: ${side} of Needs attention has ${between.length} ticks, expected one above the heading`);
-      }
-    }
+    const fit = async () => {
+      const height = await view.page.evaluate(() => Math.ceil(Math.max(...[...document.querySelectorAll("main")].map(main => main.getBoundingClientRect().top + main.scrollHeight + 80))));
+      await session.send("Browser.setWindowBounds", { windowId, bounds: { width: 1440, height: Math.max(1300, height) } });
+    };
+    await fit();
+    for (const markSize of every.markSize) outerEdge(problems, markSize, await sheetGroup(view, { ...base, markSize }, scale));
     for (const look of [{ ...base, markClearance: "normal" }, { ...base, cornerMarks: "brackets" }, { ...base, cornerMarks: "arcs" }, { ...base, cornerMarks: "diagonal" }]) {
       const { blocks, gap, tick, styled, shapes } = await sheetGroup(view, look, scale);
       const reach = gap / 2 + tick + 4;
@@ -357,6 +362,31 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
       if (styled) problems.push(`${name(look)}: ${styled} elements keep outer edge variables`);
       if (bare.length) problems.push(`${name(look)}: ${bare.length} panel corners lost their mark`);
     }
+    const width = () => view.page.evaluate(() => document.querySelector("[data-pane-id='activity']").getBoundingClientRect().width);
+    const wide = await width();
+    await view.page.getByRole("separator", { name: "Resize Orders per day" }).press("Home");
+    await view.page.waitForFunction(wide => document.querySelector("[data-pane-id='activity']").getBoundingClientRect().width < wide - 10, wide);
+    await fit();
+    const resized = await sheetGroup(view, base, scale);
+    if (Math.max(...resized.blocks.slice(1, -1).map(b => b.right)) > resized.box.right - 10) problems.push("resized: the Orders row still reaches the right edge");
+    outerEdge(problems, "resized", resized);
+    await view.page.evaluate(() => {
+      const heading = document.createElement("h2");
+      heading.textContent = "Archive";
+      const grid = document.createElement("div");
+      grid.dataset.testGroup = "";
+      grid.style.cssText = "display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap); width: 50%";
+      grid.innerHTML = '<div class="card" style="height: 80px"></div><div class="card" style="height: 80px"></div>';
+      document.querySelector("[data-slot='dashboard-grid']").after(heading, grid);
+    });
+    await fit();
+    const split = await sheetGroup(view, base, scale);
+    const second = await view.page.evaluate(() => {
+      const cards = [...document.querySelectorAll("[data-test-group] .card")].map(card => card.getBoundingClientRect());
+      return { left: Math.min(...cards.map(r => r.left)), top: Math.min(...cards.map(r => r.top)), right: Math.max(...cards.map(r => r.right)), bottom: Math.max(...cards.map(r => r.bottom)) };
+    });
+    outerEdge(problems, "first of two groups", split);
+    outerEdge(problems, "second of two groups", { ...split, box: second, attention: null });
   } finally { await view.close(); }
   assert.deepEqual(problems, [], "Group corners draw one tick, each gutter one short tick on the outer edge, nothing inside, and one tick above an unframed block; other styles keep every mark");
 });
