@@ -114,7 +114,7 @@ const apart = {
   "Curved brackets do not pair with Pixel": look => look.cornerMarks === "arcs" && look.cornerStyle === "pixel",
   "Asymmetric corners give curved brackets two radii": look => look.cornerMarks === "arcs" && look.cornerStyle === "asym",
   "Large marks of frameless neighbours touch across the gutter": look => look.markSize === "large" && look.frameScope === "outer" && (look.cornerMarks === "diagonal" || look.cornerMarks === "ticks" && look.markClearance === "normal"),
-  "Curved brackets of neighbours meet on the gap center under Drawing sheet": look => look.cornerMarks === "arcs" && look.markClearance === "sheet",
+  "Curved brackets and diagonals of neighbours meet on the gap center under Drawing sheet": look => (look.cornerMarks === "arcs" || look.cornerMarks === "diagonal") && look.markClearance === "sheet",
   "Legacy corner dots overlap at shared corners and blur on asymmetric corners": look => look.cornerMarks === "dots" && (look.markClearance === "sheet" || look.cornerStyle === "asym"),
 };
 const pairs = look => !Object.values(apart).some(applies => applies(look));
@@ -163,7 +163,7 @@ async function corner({ page, lab }, look, scale) {
   const hide = await page.addStyleTag({ content: "[data-probe]::after { --color-corner-mark: transparent !important; background-color: transparent !important; outline-color: transparent !important; }" });
   const off = (await page.screenshot({ clip, type: "png" })).toString("base64");
   await hide.evaluate(node => node.remove());
-  return lab.evaluate(async ({ on, off, scale, edge, slant, gap }) => {
+  return lab.evaluate(async ({ on, off, scale, edge, slant, gap, ticks }) => {
     const load = async data => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -189,7 +189,7 @@ async function corner({ page, lab }, look, scale) {
       outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
       box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
       gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1))) / scale,
-      past: points.filter(([x, y]) => (x < -(gap / 2 + 1) * scale && y < -(gap / 2 + 1) * scale) || x < -gap * scale || y < -gap * scale).length,
+      past: points.filter(([x, y]) => (ticks ? x < -(gap / 2 + 1) * scale && y < -(gap / 2 + 1) * scale : x < -(gap / 2 + 1) * scale || y < -(gap / 2 + 1) * scale) || x < -gap * scale || y < -gap * scale).length,
       strong,
       across: run(0, 1),
       down: run(1, 0),
@@ -200,7 +200,7 @@ async function corner({ page, lab }, look, scale) {
         return [...sums].filter(([at]) => at !== Math.min(...keys) && at !== Math.max(...keys)).map(([, sum]) => sum);
       })) / slant / scale,
     };
-  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1, gap: panel.gap });
+  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1, gap: panel.gap, ticks: look.cornerMarks === "ticks" });
 }
 
 test("Drawing sheet moves each mark out and joins tick arms at the corner", async () => {
