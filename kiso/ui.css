@@ -2669,15 +2669,16 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
     var(--mark-length) 1px, 1px var(--mark-length),
     var(--mark-length) 1px, 1px var(--mark-length),
     var(--mark-length) 1px, 1px var(--mark-length);
+  --mark-join: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * (var(--corner-mark-gap) + 1px));
   background-position:
-    left 0 top var(--mark-offset),
-    left var(--mark-offset) top 0,
-    right 0 top var(--mark-offset),
-    right var(--mark-offset) top 0,
-    left 0 bottom var(--mark-offset),
-    left var(--mark-offset) bottom 0,
-    right 0 bottom var(--mark-offset),
-    right var(--mark-offset) bottom 0;
+    left var(--mark-join) top var(--mark-offset),
+    left var(--mark-offset) top var(--mark-join),
+    right var(--mark-join) top var(--mark-offset),
+    right var(--mark-offset) top var(--mark-join),
+    left var(--mark-join) bottom var(--mark-offset),
+    left var(--mark-offset) bottom var(--mark-join),
+    right var(--mark-join) bottom var(--mark-offset),
+    right var(--mark-offset) bottom var(--mark-join);
   /* Marks that are off (`--corner-mark: 0`) also collapse the inset to 0, so
      the pseudo-element stops reaching outside the frame and a scroll container
      around the panel does not scroll for marks nobody sees. Sheet clearance
