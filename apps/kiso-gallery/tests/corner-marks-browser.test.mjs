@@ -371,22 +371,28 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
     if (Math.max(...resized.blocks.slice(1, -1).map(b => b.right)) > resized.box.right - 10) problems.push("resized: the Orders row still reaches the right edge");
     outerEdge(problems, "resized", resized);
     await view.page.evaluate(() => {
-      const heading = document.createElement("h2");
-      heading.textContent = "Archive";
-      const grid = document.createElement("div");
-      grid.dataset.testGroup = "";
-      grid.style.cssText = "display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap); width: 50%";
-      grid.innerHTML = '<div class="card" style="height: 80px"></div><div class="card" style="height: 80px"></div>';
-      document.querySelector("[data-slot='dashboard-grid']").after(heading, grid);
+      const card = '<div class="card" style="height: 80px"></div>';
+      const block = document.createElement("div");
+      block.style.cssText = "margin-top: calc(2 * var(--presentation-grid-gap))";
+      block.innerHTML = `<div data-test-group="above" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap)">${card}${card}</div>`
+        + '<h2 style="margin: 0; height: var(--presentation-grid-gap); font-size: 12px; line-height: 1; overflow: hidden">Archive</h2>'
+        + `<div data-test-group="below" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap); width: 30%">${card}${card}</div>`;
+      document.querySelector("[data-slot='dashboard-grid']").after(block);
     });
     await fit();
     const split = await sheetGroup(view, base, scale);
-    const second = await view.page.evaluate(() => {
-      const cards = [...document.querySelectorAll("[data-test-group] .card")].map(card => card.getBoundingClientRect());
-      return { left: Math.min(...cards.map(r => r.left)), top: Math.min(...cards.map(r => r.top)), right: Math.max(...cards.map(r => r.right)), bottom: Math.max(...cards.map(r => r.bottom)) };
+    const grids = await view.page.evaluate(() => {
+      const box = group => {
+        const cards = [...document.querySelectorAll(`[data-test-group='${group}'] .card`)].map(card => card.getBoundingClientRect());
+        return { left: Math.min(...cards.map(r => r.left)), top: Math.min(...cards.map(r => r.top)), right: Math.max(...cards.map(r => r.right)), bottom: Math.max(...cards.map(r => r.bottom)) };
+      };
+      const above = box("above"), below = box("below");
+      return { above, below, gap: parseFloat(getComputedStyle(document.querySelector("[data-test-group]")).getPropertyValue("--presentation-grid-gap")) };
     });
-    outerEdge(problems, "first of two groups", split);
-    outerEdge(problems, "second of two groups", { ...split, box: second, attention: null });
+    if (Math.abs(grids.below.top - grids.above.bottom - grids.gap) > 0.5) problems.push(`two groups: grids sit ${grids.below.top - grids.above.bottom}px apart, expected one grid gap of ${grids.gap}px`);
+    outerEdge(problems, "dashboard before two groups", split);
+    outerEdge(problems, "grid above the heading", { ...split, box: grids.above, attention: null });
+    outerEdge(problems, "grid below the heading", { ...split, box: grids.below, attention: null });
   } finally { await view.close(); }
   assert.deepEqual(problems, [], "Group corners draw one tick, each gutter one short tick on the outer edge, nothing inside, and one tick above an unframed block; other styles keep every mark");
 });
