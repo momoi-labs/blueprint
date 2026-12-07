@@ -14,6 +14,22 @@ const near = (a: number, b: number) => Math.abs(a - b) <= tolerance
 
 const apart = (a: Box, b: Box) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)
 
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+const divided = (a: Placed, b: Placed, members: Set<HTMLElement>) => {
+  let top = a.element.parentElement
+  while (top && !top.contains(b.element)) top = top.parentElement
+  if (!top) return false
+  const children = [...top.children]
+  const from = children.findIndex(child => child.contains(a.element)), to = children.findIndex(child => child.contains(b.element))
+  const span = { top: Math.min(a.box.top, b.box.top), right: Math.max(a.box.right, b.box.right), bottom: Math.max(a.box.bottom, b.box.bottom), left: Math.min(a.box.left, b.box.left) }
+  return children.slice(Math.min(from, to) + 1, Math.max(from, to)).some(child => {
+    if (child.getAttribute("aria-hidden") === "true" || [...members].some(member => child.contains(member))) return false
+    const rect = child.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0 && overlaps(rect, span)
+  })
+}
+
 const sheetTicks = (element: Element) =>
   element.closest<HTMLElement>("[data-corner-marks]")?.dataset.cornerMarks === "ticks" &&
   element.closest<HTMLElement>("[data-mark-clearance]")?.dataset.markClearance === "sheet"
@@ -32,12 +48,12 @@ const write = (element: HTMLElement, values: Values | null) => {
   }
 }
 
-function clusters(items: Placed[]) {
+function clusters(items: Placed[], members: Set<HTMLElement>) {
   const root = items.map((_, index) => index)
   const find = (index: number): number => root[index] === index ? index : (root[index] = find(root[index]))
   const shown = (item: Placed) => item.own.right > item.own.left && item.own.bottom > item.own.top
   for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
-    if (shown(items[a]) && shown(items[b]) && apart(items[a].box, items[b].box) <= Math.max(items[a].gap, items[b].gap) + tolerance) root[find(b)] = find(a)
+    if (shown(items[a]) && shown(items[b]) && apart(items[a].box, items[b].box) <= Math.max(items[a].gap, items[b].gap) + tolerance && !divided(items[a], items[b], members)) root[find(b)] = find(a)
   }
   const found = new Map<number, Placed[]>()
   items.forEach((item, index) => found.set(find(index), [...found.get(find(index)) ?? [], item]))
@@ -64,7 +80,7 @@ function edges(container: HTMLElement) {
       const gap = parseFloat(getComputedStyle(element).getPropertyValue("--presentation-grid-gap")) || 0
       return { element, own: element.getBoundingClientRect(), box: block.getBoundingClientRect(), gap }
     })
-    for (const group of clusters(placed)) {
+    for (const group of clusters(placed, members)) {
       const bounds = {
         top: Math.min(...group.map(({ box }) => box.top)),
         right: Math.max(...group.map(({ box }) => box.right)),
@@ -109,6 +125,9 @@ export function useSheetMarks(ref: React.RefObject<HTMLElement | null>) {
     look.observe(container.ownerDocument.documentElement, { subtree: true, attributes: true, attributeFilter: appearance })
     content.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-frame"] })
     for (let up = container.parentElement; up; up = up.parentElement) moved.observe(up, { attributes: true, attributeFilter: ["class", "style"] })
+    const settled = container.ownerDocument
+    settled.addEventListener("transitionend", schedule)
+    settled.addEventListener("animationend", schedule)
     resize.observe(container)
     schedule()
     return () => {
@@ -117,6 +136,8 @@ export function useSheetMarks(ref: React.RefObject<HTMLElement | null>) {
       content.disconnect()
       moved.disconnect()
       resize.disconnect()
+      settled.removeEventListener("transitionend", schedule)
+      settled.removeEventListener("animationend", schedule)
       for (const element of styled.keys()) write(element, null)
     }
   }, [ref])
