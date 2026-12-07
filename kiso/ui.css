@@ -2719,9 +2719,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --mark-drawn: var(--appearance-mark-rule, 1);
   --mark-plain: calc(var(--mark-drawn) - var(--mark-rule));
   --mark-shape: calc(1 - var(--mark-drawn));
-  --mark-cut: calc(var(--mark-rule) * (var(--appearance-mark-offset-scale, 1) * (var(--corner-mark-gap) + 2px) - 2px));
+  --mark-cut: calc(var(--mark-rule) * -2px);
   --mark-cut-edge: calc(var(--mark-rule) * -3px);
-  --mark-cut-arm: calc(var(--mark-rule) * (var(--corner-mark-tick) + (1 - var(--appearance-mark-offset-scale, 1)) * 2px));
+  --mark-cut-arm: calc(var(--mark-rule) * (var(--corner-mark-tick) + 2px));
   --mark-cut-band: calc(var(--mark-rule) * 5px);
   --mark-cut-image: linear-gradient(#000 0 0);
   mask-image: var(--appearance-mark-mask, var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image), var(--mark-cut-image));
