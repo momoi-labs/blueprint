@@ -661,11 +661,12 @@ fields, framed buttons and, with frame scope `all`, Steps markers. These interna
 `none` hides marks, and Border None suppresses them without discarding the saved
 selection. Incompatible curved marks on Pixel, Manga or Brush, and brackets on Brush,
 stay saved but are hidden until the frame supports them.
-`sheet` keeps each mark's `normal` shape and moves it out to the center of
-the grid gap (`--presentation-grid-gap`), so the marks of neighbouring panels
-share one line. Brackets form a cross where four panels meet and a tee on an
-edge. Ticks keep their cross: the lines they extend meet on the gap center.
-Arcs and diagonals move out by the same clearance. Dots merge into one dot.
+`sheet` moves each mark out to the center of the grid gap
+(`--presentation-grid-gap`), so the marks of neighbouring panels share one
+line. Brackets form a cross where four panels meet and a tee on an edge.
+Ticks join their two arms where the lines they extend cross, so the top-left
+tick reads ┘ and the others mirror it. Arcs and diagonals keep their `normal`
+shape and move out by the same clearance. Dots merge into one dot.
 Brackets are drawn on whole device pixels, so every bracket has the same
 stroke at a fractional display scale. Panels laid out with another gap do not
 join, so
