@@ -149,13 +149,13 @@ test("Sheet brackets keep one stroke at a fractional display scale", async () =>
 
 async function corner({ page, lab }, look, scale) {
   await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
-  await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), { cornerMarks: look.cornerMarks, markSize: look.markSize, markClearance: look.markClearance });
+  await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), look);
   const panel = await page.evaluate(() => {
     const el = document.querySelector(".card.layout-stats");
     el.dataset.probe = "";
     el.scrollIntoView({ block: "center" });
     const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top };
+    return { x: r.left, y: r.top, gap: parseFloat(getComputedStyle(el).getPropertyValue("--presentation-grid-gap")) };
   });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const pad = 24, clip = { x: panel.x - pad, y: panel.y - pad, width: 2 * pad, height: 2 * pad };
@@ -163,7 +163,7 @@ async function corner({ page, lab }, look, scale) {
   const hide = await page.addStyleTag({ content: "[data-probe]::after { --color-corner-mark: transparent !important; background-color: transparent !important; outline-color: transparent !important; }" });
   const off = (await page.screenshot({ clip, type: "png" })).toString("base64");
   await hide.evaluate(node => node.remove());
-  return lab.evaluate(async ({ on, off, scale, edge, slant }) => {
+  return lab.evaluate(async ({ on, off, scale, edge, slant, gap }) => {
     const load = async data => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -189,6 +189,8 @@ async function corner({ page, lab }, look, scale) {
       outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
       box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
       gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1))) / scale,
+      past: points.filter(([x, y]) => (x < -(gap / 2 + 1) * scale && y < -(gap / 2 + 1) * scale) || x < -gap * scale || y < -gap * scale).length,
+      strong,
       across: run(0, 1),
       down: run(1, 0),
       stroke: Math.min(...[0, 1].flatMap(axis => {
@@ -198,7 +200,7 @@ async function corner({ page, lab }, look, scale) {
         return [...sums].filter(([at]) => at !== Math.min(...keys) && at !== Math.max(...keys)).map(([, sum]) => sum);
       })) / slant / scale,
     };
-  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1 });
+  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1, gap: panel.gap });
 }
 
 test("Drawing sheet moves each mark out and joins tick arms at the corner", async () => {
@@ -215,21 +217,23 @@ test("Drawing sheet moves each mark out and joins tick arms at the corner", asyn
     const normal = at(look, "normal"), sheet = at(look, "sheet"), model = at({ ...look, cornerMarks: "brackets" }, "sheet");
     const shift = normal && sheet ? [sheet.outer[0] - normal.outer[0], sheet.outer[1] - normal.outer[1]] : [0, 0];
     const modelShift = [model.outer[0] - at({ ...look, cornerMarks: "brackets" }, "normal").outer[0], model.outer[1] - at({ ...look, cornerMarks: "brackets" }, "normal").outer[1]];
-    const tick = { small: 2, medium: 4, large: 8 }[look.markSize], ticks = look.cornerMarks === "ticks";
+    const tick = { small: 2, medium: 4, large: 8 }[look.markSize], ticks = look.cornerMarks === "ticks", diagonal = look.cornerMarks === "diagonal";
     const apart = mark => mark.down.at - mark.across.to >= 2 - pixel && mark.across.at - mark.down.to >= 2 - pixel;
     const joined = mark => Math.abs(mark.across.to - mark.down.at - 1) <= 0.5 / scale && Math.abs(mark.down.to - mark.across.at - 1) <= 0.5 / scale;
     return { look, normal, sheet, shift, arm: normal && arm(look, normal), problems: [
       !normal || !sheet ? "no mark" : null,
       sheet && normal && !ticks && (Math.abs(sheet.box[0] - normal.box[0]) > pixel || Math.abs(sheet.box[1] - normal.box[1]) > pixel) ? `sheet box ${sheet.box} differs from normal ${normal.box}` : null,
       sheet && ticks && (Math.abs(sheet.box[0] - tick) > pixel || Math.abs(sheet.box[1] - tick) > pixel) ? `sheet tick box ${sheet.box} is not ${tick}px square` : null,
-      shift.some((value, axis) => value < modelShift[axis] - pixel) ? `sheet shift ${shift} is less than the brackets shift ${modelShift}` : null,
-      normal && sheet && sheet.gap - normal.gap < Math.min(...modelShift) - 1 ? `sheet adds ${sheet.gap - normal.gap}px of clearance, brackets move ${modelShift}` : null,
+      sheet && diagonal && sheet.outer.some((value, axis) => Math.abs(value - model.outer[axis]) > pixel) ? `sheet diagonal starts at ${sheet.outer}, not at the gap center crossing ${model.outer}` : null,
+      !diagonal && shift.some((value, axis) => value < modelShift[axis] - pixel) ? `sheet shift ${shift} is less than the brackets shift ${modelShift}` : null,
+      normal && sheet && !diagonal && sheet.gap - normal.gap < Math.min(...modelShift) - 1 ? `sheet adds ${sheet.gap - normal.gap}px of clearance, brackets move ${modelShift}` : null,
       normal && ticks && !apart(normal) ? "normal tick arms lose the gap at the corner" : null,
+      sheet && sheet.past ? `${sheet.past} sheet ink pixels pass the gap center or enter another panel` : null,
       sheet && ticks && !joined(sheet) ? `sheet tick arms do not meet at the corner (across ${JSON.stringify(sheet.across)}, down ${JSON.stringify(sheet.down)})` : null,
     ].filter(Boolean) };
   });
   console.log(["marks size | normal gap | arm | sheet shift | problems", ...rows.map(row => `${row.look.cornerMarks} ${row.look.markSize} | ${row.normal?.gap} | ${row.arm} | ${row.shift.join("/")} | ${row.problems.join("; ")}`)].join("\n"));
-  assert.deepEqual(rows.filter(row => row.problems.length).map(row => `${name(row.look)}: ${row.problems.join("; ")}`), [], "Under sheet every mark moves out at least as far as brackets do, keeps its normal shape, and ticks join at the corner");
+  assert.deepEqual(rows.filter(row => row.problems.length).map(row => `${name(row.look)}: ${row.problems.join("; ")}`), [], "Under sheet every mark keeps its normal shape and stays inside the gap, diagonals start where brackets do, others move out at least as far, and ticks join at the corner");
   const spread = values => Math.max(...values) - Math.min(...values);
   for (const style of ["ticks", "brackets", "arcs", "diagonal"]) assert.ok(spread(rows.filter(row => row.look.cornerMarks === style).map(row => row.normal.gap)) <= 1 + pixel, `${style}: mark size changes only the length, not the distance from the corner`);
   for (const size of every.markSize) assert.ok(spread(rows.filter(row => row.look.markSize === size).map(row => row.arm)) <= 1 + pixel, `${size}: every mark style has one arm length`);
@@ -244,8 +248,9 @@ test("Every mark style draws one stroke width at each size", async () => {
   const view = await open(scale, looks[0]);
   const rows = [];
   try {
-    for (const look of looks) rows.push({ look, stroke: (await corner(view, look, scale))?.stroke });
+    for (const look of looks) rows.push({ look, ...await corner(view, look, scale) });
   } finally { await view.close(); }
+  for (const row of rows) row.stroke *= row.strong / rows.find(other => other.look.cornerMarks === "ticks" && other.look.markSize === row.look.markSize).strong;
   console.log(["marks size corner | stroke", ...rows.map(row => `${row.look.cornerMarks} ${row.look.markSize} ${row.look.cornerStyle} | ${row.stroke?.toFixed(2)}`)].join("\n"));
   for (const size of every.markSize) {
     const strokes = rows.filter(row => row.look.markSize === size).map(row => row.stroke);
