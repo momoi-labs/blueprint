@@ -115,6 +115,7 @@ const apart = {
   "Asymmetric corners give curved brackets two radii": look => look.cornerMarks === "arcs" && look.cornerStyle === "asym",
   "Large marks of frameless neighbours touch across the gutter": look => look.markSize === "large" && look.frameScope === "outer" && (look.cornerMarks === "diagonal" || look.cornerMarks === "ticks" && look.markClearance === "normal"),
   "Curved brackets and diagonals of neighbours meet on the gap center under Drawing sheet": look => (look.cornerMarks === "arcs" || look.cornerMarks === "diagonal") && look.markClearance === "sheet",
+  "Original ticks under Drawing sheet join at outer group corners and stand alone at gutters": look => look.cornerMarks === "ticks" && look.markClearance === "sheet",
   "Legacy corner dots overlap at shared corners and blur on asymmetric corners": look => look.cornerMarks === "dots" && (look.markClearance === "sheet" || look.cornerStyle === "asym"),
 };
 const pairs = look => !Object.values(apart).some(applies => applies(look));
@@ -256,4 +257,106 @@ test("Every mark style draws one stroke width at each size", async () => {
     const strokes = rows.filter(row => row.look.markSize === size).map(row => row.stroke);
     assert.ok(strokes.every(Number.isFinite) && Math.max(...strokes) - Math.min(...strokes) <= 0.5 / scale, `${size}: every mark style keeps the 1px line`);
   }
+});
+
+async function sheetGroup({ page, lab }, look, scale) {
+  await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
+  await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), look);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  const geo = await page.evaluate(() => {
+    const rect = element => { const r = element.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+    const stats = document.querySelector(".card.layout-stats");
+    const blocks = [stats, ...document.querySelectorAll("[data-pane-id]")].map(rect);
+    const box = { left: Math.min(...blocks.map(b => b.left)), top: Math.min(...blocks.map(b => b.top)), right: Math.max(...blocks.map(b => b.right)), bottom: Math.max(...blocks.map(b => b.bottom)) };
+    const style = getComputedStyle(stats);
+    return {
+      blocks, box,
+      attention: rect(document.querySelector("[data-pane-id='attention']")),
+      table: rect(document.querySelector("[data-pane-id='attention'] .table-wrap")),
+      gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
+      tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
+      styled: [...document.querySelectorAll("*")].filter(element => [...element.style].some(name => name.startsWith("--mark-edge-") || name.startsWith("--mark-line-"))).length,
+    };
+  });
+  const on = (await page.screenshot({ type: "png" })).toString("base64");
+  const hide = await page.addStyleTag({ content: "*, *::after { --color-corner-mark: transparent !important; }" });
+  const off = (await page.screenshot({ type: "png" })).toString("base64");
+  await hide.evaluate(node => node.remove());
+  const shapes = await lab.evaluate(async ({ on, off, scale }) => {
+    const load = async data => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const a = await load(on), b = await load(off), w = a.width, h = a.height;
+    const ink = new Uint8Array(w * h);
+    let strong = 0;
+    for (let i = 0; i < w * h; i++) {
+      ink[i] = Math.max(Math.abs(a.data[i * 4] - b.data[i * 4]), Math.abs(a.data[i * 4 + 1] - b.data[i * 4 + 1]), Math.abs(a.data[i * 4 + 2] - b.data[i * 4 + 2]));
+      strong = Math.max(strong, ink[i]);
+    }
+    const lit = i => strong > 0 && ink[i] * 2 >= strong;
+    const seen = new Uint8Array(w * h), shapes = [];
+    for (let start = 0; start < w * h; start++) {
+      if (!lit(start) || seen[start]) continue;
+      const queue = [start];
+      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      seen[start] = 1;
+      while (queue.length) {
+        const i = queue.pop(), x = i % w, y = (i - x) / w;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
+          const n = ny * w + nx;
+          if (lit(n) && !seen[n]) { seen[n] = 1; queue.push(n); }
+        }
+      }
+      shapes.push({ left: x0 / scale, top: y0 / scale, right: (x1 + 1) / scale, bottom: (y1 + 1) / scale });
+    }
+    return shapes;
+  }, { on, off, scale });
+  return { ...geo, shapes };
+}
+
+test("Drawing sheet with Original ticks marks only the outer edge of a panel group", async () => {
+  const scale = 2;
+  const base = { cornerMarks: "ticks", markClearance: "sheet", markSize: "medium", cornerStyle: "square", frameScope: "panels" };
+  const view = await open(scale, base);
+  const problems = [];
+  try {
+    const session = await view.page.context().newCDPSession(view.page);
+    const { windowId } = await session.send("Browser.getWindowForTarget");
+    const height = await view.page.evaluate(() => Math.ceil(Math.max(...[...document.querySelectorAll("main")].map(main => main.getBoundingClientRect().top + main.scrollHeight + 80))));
+    await session.send("Browser.setWindowBounds", { windowId, bounds: { width: 1440, height: Math.max(1300, height) } });
+    for (const markSize of every.markSize) {
+      const look = { ...base, markSize };
+      const { box, blocks, attention, table, gap, tick, shapes } = await sheetGroup(view, look, scale);
+      const reach = gap / 2 + tick + 4, near = 1.5, center = s => [(s.left + s.right) / 2, (s.top + s.bottom) / 2];
+      const inside = shapes.filter(s => s.right > box.left + 0.5 && s.left < box.right - 0.5 && s.bottom > box.top + 0.5 && s.top < box.bottom - 0.5);
+      if (inside.length) problems.push(`${markSize}: ${inside.length} marks inside the group`);
+      for (const [x, y, name] of [[box.left, box.top, "top left"], [box.right, box.top, "top right"], [box.left, box.bottom, "bottom left"], [box.right, box.bottom, "bottom right"]]) {
+        const found = shapes.filter(s => Math.abs(center(s)[0] - x) <= reach && Math.abs(center(s)[1] - y) <= reach);
+        if (found.length !== 1 || found[0].right - found[0].left < tick || found[0].bottom - found[0].top < tick) problems.push(`${markSize}: ${name} group corner draws ${found.length} shapes, not one corner tick`);
+      }
+      for (const side of ["left", "right"]) {
+        const touching = blocks.filter(b => Math.abs(b[side] - box[side]) <= 2).sort((a, b) => a.top - b.top);
+        const expected = touching.slice(1).map((b, i) => (touching[i].bottom + b.top) / 2);
+        const found = shapes.filter(s => (side === "left" ? s.right <= box.left : s.left >= box.right) && s.top > box.top + 1 && s.bottom < box.bottom - 1);
+        if (found.length !== expected.length || !expected.every(y => found.some(s => Math.abs(center(s)[1] - y) <= near && s.bottom - s.top <= 1.01 && Math.abs(s.right - s.left - tick) <= 1.01)))
+          problems.push(`${markSize}: ${side} edge has ticks at ${found.map(s => center(s)[1])}, expected one short tick at each gutter ${expected}`);
+        const previous = blocks.filter(b => b.bottom <= attention.top + 1).sort((a, b) => b.bottom - a.bottom)[0];
+        const between = found.filter(s => s.top >= previous.bottom && s.bottom <= table.top);
+        if (between.length !== 1 || Math.abs(center(between[0])[1] - (previous.bottom + attention.top) / 2) > near) problems.push(`${markSize}: ${side} of Needs attention has ${between.length} ticks, expected one above the heading`);
+      }
+    }
+    for (const look of [{ ...base, markClearance: "normal" }, { ...base, cornerMarks: "brackets" }, { ...base, cornerMarks: "arcs" }, { ...base, cornerMarks: "diagonal" }]) {
+      const { blocks, gap, tick, styled, shapes } = await sheetGroup(view, look, scale);
+      const reach = gap / 2 + tick + 4;
+      const bare = blocks.flatMap(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]]).filter(([x, y]) => !shapes.some(s => s.left - reach <= x && x <= s.right + reach && s.top - reach <= y && y <= s.bottom + reach));
+      if (styled) problems.push(`${name(look)}: ${styled} elements keep outer edge variables`);
+      if (bare.length) problems.push(`${name(look)}: ${bare.length} panel corners lost their mark`);
+    }
+  } finally { await view.close(); }
+  assert.deepEqual(problems, [], "Group corners draw one tick, each gutter one short tick on the outer edge, nothing inside, and one tick above an unframed block; other styles keep every mark");
 });

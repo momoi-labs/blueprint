@@ -2664,11 +2664,16 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --mark-rule: calc(var(--mark-sheet) * var(--appearance-mark-rule, 1) * (1 - var(--appearance-mark-offset-scale, 1)) * var(--marks-visible));
   --mark-length: calc((1 - var(--mark-rule)) * (var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)));
   --mark-offset: calc((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--appearance-mark-offset-scale, 1));
+  --mark-edges: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1));
   background-size:
-    var(--mark-length) 1px, 1px var(--mark-length),
-    var(--mark-length) 1px, 1px var(--mark-length),
-    var(--mark-length) 1px, 1px var(--mark-length),
-    var(--mark-length) 1px, 1px var(--mark-length);
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1) * var(--mark-line-top, 1)))) 1px,
+    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1) * var(--mark-line-left, 1)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1) * var(--mark-line-top, 1)))) 1px,
+    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1) * var(--mark-line-right, 1)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1) * var(--mark-line-bottom, 1)))) 1px,
+    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1) * var(--mark-line-left, 1)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1) * var(--mark-line-bottom, 1)))) 1px,
+    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1) * var(--mark-line-right, 1))));
   --mark-join: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * (var(--corner-mark-gap) + 1px));
   background-position:
     left var(--mark-join) top var(--mark-offset),
