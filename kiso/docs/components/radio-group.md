@@ -66,6 +66,10 @@ turns the track border red. A disabled checked option keeps its thumb at half
 strength. A segment grows past its equal share only when a word would not
 fit, so words do not break.
 
+At narrow phone widths (around 320px), three `xl` segments with long words
+can overflow, so use shorter labels, fewer options, `controlSize="md"`,
+or a tile or stacked presentation.
+
 ## Accessibility
 
 The visible label names the group. Each item has its own name and optional
