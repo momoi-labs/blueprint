@@ -100,9 +100,9 @@ export function RadioGroupDemo() {
           <RadioGroupItem value="auto" label="Auto" />
         </RadioGroup>
         <RadioGroup label="Duration" variant="segmented" thumb={thumb} controlSize={large ? "xl" : "md"} error="Choose how long the timer runs.">
-          <RadioGroupItem value="session" label="Session" />
-          <RadioGroupItem value="slide" label="This slide only" />
-          <RadioGroupItem value="time" label="Time" />
+          <RadioGroupItem value="session" label="Deck" />
+          <RadioGroupItem value="slide" label="Slide" />
+          <RadioGroupItem value="off" label="Off" />
         </RadioGroup>
       </div>)}
     </div>
