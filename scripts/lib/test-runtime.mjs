@@ -37,6 +37,39 @@ function loadDirIntoMap(dir, map, prefix = '') {
   }
 }
 
+async function closeAllResources(resources) {
+  const results = await Promise.allSettled(
+    resources
+      .filter(Boolean)
+      .map(resource => Promise.resolve().then(() => resource.close?.())),
+  );
+  return results.find(r => r.status === 'rejected')?.reason ?? null;
+}
+
+function listenServer(server) {
+  return new Promise((resolveListen, rejectListen) => {
+    const onError = err => {
+      server.off('listening', onListening);
+      rejectListen(err);
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      resolveListen();
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(0, '127.0.0.1');
+  });
+}
+
+function closeHttpServer(server) {
+  if (!server) return Promise.resolve();
+  server.closeAllConnections?.();
+  return new Promise((resolveClose, rejectClose) => {
+    server.close(err => (err ? rejectClose(err) : resolveClose()));
+  });
+}
+
 export async function startStaticServer(kind = 'all') {
   const files = new Map();
   const galleryFiles = new Map();
@@ -83,30 +116,38 @@ export async function startStaticServer(kind = 'all') {
   let fixturesPort = null;
   let galleryPort = null;
 
-  if (kind === 'fixtures' || kind === 'all') {
-    fixturesServer = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      if (!serveFromMap(files, urlPath, res, true)) {
-        res.writeHead(404);
-        res.end('Not found');
-      }
-    });
-    await new Promise(resolve => fixturesServer.listen(0, '127.0.0.1', resolve));
-    fixturesPort = fixturesServer.address().port;
-    fixturesUrl = `http://127.0.0.1:${fixturesPort}`;
-  }
+  try {
+    if (kind === 'fixtures' || kind === 'all') {
+      fixturesServer = http.createServer((req, res) => {
+        const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+        if (!serveFromMap(files, urlPath, res, true)) {
+          res.writeHead(404);
+          res.end('Not found');
+        }
+      });
+      await listenServer(fixturesServer);
+      fixturesPort = fixturesServer.address().port;
+      fixturesUrl = `http://127.0.0.1:${fixturesPort}`;
+    }
 
-  if (kind === 'gallery' || kind === 'all') {
-    galleryServer = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      if (!serveFromMap(galleryFiles, urlPath, res, false)) {
-        res.writeHead(404);
-        res.end('Not found');
-      }
-    });
-    await new Promise(resolve => galleryServer.listen(0, '127.0.0.1', resolve));
-    galleryPort = galleryServer.address().port;
-    galleryUrl = `http://127.0.0.1:${galleryPort}/`;
+    if (kind === 'gallery' || kind === 'all') {
+      galleryServer = http.createServer((req, res) => {
+        const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+        if (!serveFromMap(galleryFiles, urlPath, res, false)) {
+          res.writeHead(404);
+          res.end('Not found');
+        }
+      });
+      await listenServer(galleryServer);
+      galleryPort = galleryServer.address().port;
+      galleryUrl = `http://127.0.0.1:${galleryPort}/`;
+    }
+  } catch (err) {
+    await Promise.allSettled([
+      fixturesServer?.listening ? closeHttpServer(fixturesServer) : Promise.resolve(),
+      galleryServer?.listening ? closeHttpServer(galleryServer) : Promise.resolve(),
+    ]);
+    throw err;
   }
 
   return {
@@ -115,16 +156,12 @@ export async function startStaticServer(kind = 'all') {
     fixturesPort,
     galleryPort,
     close: async () => {
-      const closers = [];
-      if (fixturesServer) {
-        fixturesServer.closeAllConnections?.();
-        closers.push(new Promise(r => fixturesServer.close(r)));
-      }
-      if (galleryServer) {
-        galleryServer.closeAllConnections?.();
-        closers.push(new Promise(r => galleryServer.close(r)));
-      }
-      await Promise.all(closers);
+      const results = await Promise.allSettled([
+        fixturesServer ? closeHttpServer(fixturesServer) : Promise.resolve(),
+        galleryServer ? closeHttpServer(galleryServer) : Promise.resolve(),
+      ]);
+      const rejected = results.find(r => r.status === 'rejected');
+      if (rejected) throw rejected.reason;
     },
   };
 }
@@ -136,6 +173,7 @@ export async function createSharedRuntime({
   scale16Browsers = 1,
   vulkan = false,
   engine,
+  startServer = startStaticServer,
 } = {}) {
   const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const engineName = resolveBrowserEngine(engine);
@@ -163,28 +201,33 @@ export async function createSharedRuntime({
   const effectiveScale2 = engineName === 'chromium' ? scale2Browsers : 0;
   const effectiveScale16 = engineName === 'chromium' ? scale16Browsers : 0;
 
-  let server = null;
-  const launched = [];
-  const trackLaunch = promise => promise.then(browser => {
-    launched.push(browser);
-    return browser;
-  });
+  const launchOne = options => Promise.resolve().then(() => browserType.launch(options));
+  const serverPromise = Promise.resolve().then(() => startServer(kind));
+  const pool1Promises = Array.from({ length: browsers }, () => launchOne(baseArgs.length ? { args: baseArgs } : undefined));
+  const pool2Promises = Array.from({ length: effectiveScale2 }, () => launchOne({ args: [...scaleArgs, '--force-device-scale-factor=2'] }));
+  const pool16Promises = Array.from({ length: effectiveScale16 }, () => launchOne({ args: [...scaleArgs, '--force-device-scale-factor=1.6'] }));
 
-  let pool1, pool2, pool16;
-  try {
-    [server, pool1, pool2, pool16] = await Promise.all([
-      startStaticServer(kind),
-      Promise.all(Array.from({ length: browsers }, () => trackLaunch(browserType.launch(baseArgs.length ? { args: baseArgs } : undefined)))),
-      Promise.all(Array.from({ length: effectiveScale2 }, () => trackLaunch(browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=2'] })))),
-      Promise.all(Array.from({ length: effectiveScale16 }, () => trackLaunch(browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=1.6'] })))),
-    ]);
-  } catch (err) {
-    await Promise.all([
-      ...launched.map(b => b.close().catch(() => {})),
-      server?.close?.().catch(() => {}),
-    ]);
-    throw err;
+  const [serverResult, pool1Results, pool2Results, pool16Results] = await Promise.all([
+    Promise.allSettled([serverPromise]).then(results => results[0]),
+    Promise.allSettled(pool1Promises),
+    Promise.allSettled(pool2Promises),
+    Promise.allSettled(pool16Promises),
+  ]);
+
+  const allResults = [serverResult, ...pool1Results, ...pool2Results, ...pool16Results];
+  const firstFailure = allResults.find(r => r.status === 'rejected');
+  if (firstFailure) {
+    const resources = allResults
+      .filter(r => r.status === 'fulfilled')
+      .map(r => r.value);
+    await closeAllResources(resources);
+    throw firstFailure.reason;
   }
+
+  const server = serverResult.value;
+  const pool1 = pool1Results.map(r => r.value);
+  const pool2 = pool2Results.map(r => r.value);
+  const pool16 = pool16Results.map(r => r.value);
 
   const pools = new Map([
     [1, { list: pool1, next: 0 }],
@@ -223,7 +266,8 @@ export async function createSharedRuntime({
   const close = async () => {
     const all = [...pool1, ...pool2, ...pool16, ...directBrowsers];
     directBrowsers.clear();
-    await Promise.all([...all.map(b => b.close().catch(() => {})), server.close()]);
+    const firstErr = await closeAllResources([...all, server]);
+    if (firstErr) throw firstErr;
   };
 
   return {
@@ -264,8 +308,14 @@ export async function acquireBrowserRuntime({ kind = 'fixtures', scale = 1, engi
   if (kind === 'fixtures' && !existsSync(fixturesDistDir)) {
     const { createServer } = await import('vite');
     const viteServer = await createServer({ root: repoRoot, configFile: false, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
-    await viteServer.listen();
-    const browser = await browserType.launch({ args: launchArgs });
+    let browser = null;
+    try {
+      await viteServer.listen();
+      browser = await browserType.launch({ args: launchArgs });
+    } catch (err) {
+      await closeAllResources([browser, viteServer]);
+      throw err;
+    }
     const fixturesUrl = `http://127.0.0.1:${viteServer.httpServer.address().port}`;
     return {
       shared: false,
@@ -275,14 +325,27 @@ export async function acquireBrowserRuntime({ kind = 'fixtures', scale = 1, engi
       poolFor: () => [browser],
       fixturesUrl,
       galleryUrl: null,
-      close: async () => { await browser.close(); await viteServer.close(); },
+      close: async () => {
+        const firstErr = await closeAllResources([browser, viteServer]);
+        if (firstErr) throw firstErr;
+      },
     };
   }
 
-  const [server, browser] = await Promise.all([
-    startStaticServer(kind),
-    browserType.launch({ args: launchArgs }),
+  const [serverResult, browserResult] = await Promise.allSettled([
+    Promise.resolve().then(() => startStaticServer(kind)),
+    Promise.resolve().then(() => browserType.launch({ args: launchArgs })),
   ]);
+  const firstFailure = [serverResult, browserResult].find(r => r.status === 'rejected');
+  if (firstFailure) {
+    const resources = [serverResult, browserResult]
+      .filter(r => r.status === 'fulfilled')
+      .map(r => r.value);
+    await closeAllResources(resources);
+    throw firstFailure.reason;
+  }
+  const server = serverResult.value;
+  const browser = browserResult.value;
   return {
     shared: false,
     engine: engineName,
@@ -291,6 +354,9 @@ export async function acquireBrowserRuntime({ kind = 'fixtures', scale = 1, engi
     poolFor: () => [browser],
     fixturesUrl: server.fixturesUrl,
     galleryUrl: server.galleryUrl,
-    close: async () => { await browser.close(); await server.close(); },
+    close: async () => {
+      const firstErr = await closeAllResources([browser, server]);
+      if (firstErr) throw firstErr;
+    },
   };
 }

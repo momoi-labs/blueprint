@@ -3,7 +3,7 @@ import { AppShell, AppShellMain, Toasts } from "@momoi-labs/kiso-react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import type { AppearanceSettings } from "./appearance-settings";
-import { ShopApp } from "./templates/shop";
+import { ShopApp, readShopPath, shopPages } from "./templates/shop";
 import "@momoi-labs/kiso-react/styles.css";
 import "./app.css";
 
@@ -61,9 +61,11 @@ function PhoneFrameView({ initialFrameLook }: { initialFrameLook: AppearanceSett
 
   const isLanding = route.split("/")[1] === "landing";
   const path = route.split("/").slice(1).join("/");
+  const at = readShopPath(path);
+  const label = shopPages.find(([value]) => value === at.page)![1];
   const example = isLanding
     ? <section aria-label="Landing page"><div className="layout-preview"><Suspense fallback={null}><Storefront /></Suspense></div></section>
-    : <section data-page-width="full"><div className="layout-preview"><ShopApp path={path} onNavigate={onNavigate} theme={settings.theme} onThemeChange={onThemeChange} /></div></section>;
+    : <section data-page-width="full" aria-label={label}><div className="layout-preview"><ShopApp path={path} onNavigate={onNavigate} theme={settings.theme} onThemeChange={onThemeChange} /></div></section>;
 
   return ownShell(route)
     ? <div className="layout-phone-document">{example}</div>

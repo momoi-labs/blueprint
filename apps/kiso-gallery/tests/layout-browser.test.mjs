@@ -849,3 +849,73 @@ test("Background canvas stays visible across narrow and tall scrolling pages", a
     })(),
   ]);
 });
+
+test("Phone preview keeps route-specific named region semantics across routes and navigation", async () => {
+  const page = await open(1440, "default", "light");
+  try {
+    const routes = [
+      ["login", "Login", ".layout-login"],
+      ["dashboard", "Overview", '[data-slot="chart"]'],
+      ["crud", "Products", "table tbody tr"],
+      ["crud/create", "Products", 'h1:has-text("New product")'],
+      ["charts", "Charts", '[data-slot="chart"]'],
+      ["reports", "Reports", "table tbody tr"],
+      ["report/2026-09", "Monthly report", "h1"],
+      ["landing", "Landing page", "h1"],
+    ];
+    for (const [slug, label, waitSel] of routes) {
+      await page.goto(`${url}?phone-frame#example/${slug}`);
+      await page.locator(waitSel).first().waitFor();
+      const phoneCount = await page.getByRole("region", { name: label, exact: true }).count();
+      const phoneLabel = await page.locator(".layout-phone-document section").first().getAttribute("aria-label");
+
+      await page.goto(`${url}?frame#example/${slug}`);
+      await page.locator(waitSel).first().waitFor();
+      const standaloneCount = await page.getByRole("region", { name: label, exact: true }).count();
+      const standaloneLabel = await page.locator(".layout-standalone section").first().getAttribute("aria-label");
+
+      assert.equal(phoneLabel, label, `phone-frame ${slug} outer section aria-label`);
+      assert.equal(phoneLabel, standaloneLabel, `phone-frame ${slug} matches standalone aria-label`);
+      assert.equal(phoneCount, standaloneCount, `phone-frame ${slug} named region count matches standalone`);
+      assert.ok(phoneCount >= 1, `phone-frame ${slug} exposes named region ${label}`);
+    }
+
+    const shell = page.locator(".app-shell[data-shell-layout]");
+    const assertRegion = async (name, expectedCount = 1) => {
+      await page.getByRole("region", { name, exact: true }).first().waitFor();
+      assert.equal(await page.locator(".layout-phone-document section").first().getAttribute("aria-label"), name);
+      assert.equal(await page.getByRole("region", { name, exact: true }).count(), expectedCount);
+    };
+
+    await page.goto(`${url}?phone-frame#example/login`);
+    await assertRegion("Login");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Overview", exact: true }).waitFor();
+    await assertRegion("Overview");
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Charts", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Charts", exact: true }).waitFor();
+    await assertRegion("Charts", 2);
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Reports", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Reports", exact: true }).waitFor();
+    await assertRegion("Reports");
+
+    await page.getByRole("link", { name: "September 2026", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Tabi & Smoke, September 2026", exact: true }).waitFor();
+    await assertRegion("Monthly report");
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Products", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Products", exact: true }).waitFor();
+    await assertRegion("Products");
+
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "New product", exact: true }).waitFor();
+    await assertRegion("Products");
+
+    await shell.getByRole("button", { name: "Account", exact: true }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.locator(".layout-login").waitFor();
+    await assertRegion("Login");
+  } finally { await page.close(); }
+});
