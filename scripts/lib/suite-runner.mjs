@@ -73,6 +73,7 @@ export async function runTestSuites({
     scale2Browsers,
     scale16Browsers,
   });
+  const hasPrevRuntime = Object.prototype.hasOwnProperty.call(globalThis, '__KISO_RUNTIME__');
   const prevRuntime = globalThis.__KISO_RUNTIME__;
   globalThis.__KISO_RUNTIME__ = runtime;
   const tRuntimeReady = performance.now();
@@ -86,6 +87,8 @@ export async function runTestSuites({
   const skippedTests = [];
   let directPassed = 0;
   let directFailed = 0;
+  let runError = null;
+  let hasRunError = false;
 
   try {
     const directFiles = [];
@@ -287,12 +290,31 @@ export async function runTestSuites({
     });
     await Promise.all(workers);
     tTestsDone = performance.now();
+  } catch (err) {
+    runError = err;
+    hasRunError = true;
   } finally {
-    if (ownsRuntime) {
-      await runtime.close();
-      globalThis.__KISO_RUNTIME__ = prevRuntime ?? null;
-    } else {
-      globalThis.__KISO_RUNTIME__ = prevRuntime;
+    let closeError = null;
+    let hasCloseError = false;
+    try {
+      if (ownsRuntime) {
+        await runtime.close();
+      }
+    } catch (err) {
+      closeError = err;
+      hasCloseError = true;
+    } finally {
+      if (hasPrevRuntime) globalThis.__KISO_RUNTIME__ = prevRuntime;
+      else delete globalThis.__KISO_RUNTIME__;
+    }
+    if (hasRunError) throw runError;
+    if (hasCloseError) {
+      if (!quiet && failures.length) {
+        for (const f of failures) {
+          console.error(`FAIL [${f.file}] ${f.name}\n  ${f.error?.stack || f.error}`);
+        }
+      }
+      throw closeError;
     }
   }
 

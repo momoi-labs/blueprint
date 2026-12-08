@@ -4,14 +4,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   computeFixturesInputHash,
   computeFixturesOutputHash,
   fixturesAreFresh,
 } from '../build-fixtures.mjs';
 import { runTestSuites } from '../lib/suite-runner.mjs';
+import { createSharedRuntime } from '../lib/test-runtime.mjs';
 import pwShim from '../lib/playwright-shim.mjs';
+import { validatePreparedArtifacts } from '../run-all-tests.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const tempDir = mkdtempSync(join(tmpdir(), 'kiso-runner-runtime-'));
@@ -252,4 +254,223 @@ test('run-all-tests includes both kiso-react and scripts/tests aligned with chec
   assert.match(pkg.scripts['check:react'], /scripts\/tests\/\*\.test\.mjs/);
   assert.match(runAll, /packages\/kiso-react\/tests\/\*\.test\.mjs/);
   assert.match(runAll, /scripts\/tests\/\*\.test\.mjs/);
+});
+
+test('createSharedRuntime settles startup launches and closes HTTP server and browsers even if cleanup throws', async () => {
+  const mockPwPath = join(tempDir, 'mock-pw-startup-fault.mjs');
+  writeFileSync(mockPwPath, `
+    export const state = { launched: [], closed: [] };
+    let seq = 0;
+    export const chromium = {
+      async launch() {
+        const id = ++seq;
+        if (id === 1) {
+          state.launched.push(id);
+          return {
+            id,
+            contexts: () => [],
+            close() {
+              state.closed.push(id);
+              throw new Error('sync close failure on browser 1');
+            },
+          };
+        }
+        if (id === 2) {
+          await new Promise(r => setTimeout(r, 15));
+          throw new Error('launch-2 startup fault');
+        }
+        await new Promise(r => setTimeout(r, 70));
+        state.launched.push(id);
+        return {
+          id,
+          contexts: () => [],
+          async close() {
+            state.closed.push(id);
+          },
+        };
+      },
+    };
+    export default { chromium };
+  `);
+
+  const serversBefore = new Set(process._getActiveHandles().filter(h => h?.constructor?.name === 'Server' && h.listening));
+  const prevMod = process.env.PLAYWRIGHT_MODULE;
+  process.env.PLAYWRIGHT_MODULE = pathToFileURL(mockPwPath).href;
+  try {
+    await assert.rejects(
+      () => createSharedRuntime({ kind: 'fixtures', browsers: 3, scale2Browsers: 0, scale16Browsers: 0 }),
+      /launch-2 startup fault/,
+    );
+  } finally {
+    if (prevMod === undefined) delete process.env.PLAYWRIGHT_MODULE;
+    else process.env.PLAYWRIGHT_MODULE = prevMod;
+  }
+
+  await new Promise(r => setTimeout(r, 100));
+  const mockPw = await import(pathToFileURL(mockPwPath).href);
+  assert.deepEqual(mockPw.state.launched, [1, 3]);
+  assert.deepEqual(mockPw.state.closed.sort((a, b) => a - b), [1, 3]);
+  const leakedServers = process._getActiveHandles().filter(
+    h => h?.constructor?.name === 'Server' && h.listening && !serversBefore.has(h),
+  );
+  assert.equal(leakedServers.length, 0, 'HTTP server must be closed after failed startup');
+
+  const mockPwClosePath = join(tempDir, 'mock-pw-close-fault.mjs');
+  writeFileSync(mockPwClosePath, `
+    export const closed = [];
+    let seq = 0;
+    export const chromium = {
+      async launch() {
+        const id = ++seq;
+        return {
+          id,
+          contexts: () => [],
+          async close() {
+            closed.push(id);
+            if (id === 1) throw new Error('browser-1 close fault');
+          },
+        };
+      },
+    };
+    export default { chromium };
+  `);
+
+  let serverClosed = false;
+  process.env.PLAYWRIGHT_MODULE = pathToFileURL(mockPwClosePath).href;
+  try {
+    const rt = await createSharedRuntime({
+      kind: 'fixtures',
+      browsers: 2,
+      scale2Browsers: 0,
+      scale16Browsers: 0,
+      startServer: async () => ({
+        fixturesUrl: 'http://127.0.0.1:0',
+        galleryUrl: null,
+        fixturesPort: 0,
+        galleryPort: null,
+        async close() { serverClosed = true; },
+      }),
+    });
+    await assert.rejects(() => rt.close(), /browser-1 close fault/);
+  } finally {
+    if (prevMod === undefined) delete process.env.PLAYWRIGHT_MODULE;
+    else process.env.PLAYWRIGHT_MODULE = prevMod;
+  }
+  const mockClosePw = await import(pathToFileURL(mockPwClosePath).href);
+  assert.deepEqual(mockClosePw.closed.sort((a, b) => a - b), [1, 2]);
+  assert.equal(serverClosed, true, 'server must still close when a browser close throws');
+});
+
+test('suite-runner restores previous global runtime when close throws and preserves primary failure', async () => {
+  const okFile = join(tempDir, 'f8-ok.test.mjs');
+  const badImportFile = join(tempDir, 'f8-bad-import.test.mjs');
+  writeFileSync(okFile, `import { test } from 'node:test'; test('ok', () => {});`);
+  writeFileSync(badImportFile, `throw new Error('primary import failure');`);
+
+  const hadPrev = Object.prototype.hasOwnProperty.call(globalThis, '__KISO_RUNTIME__');
+  const originalGlobal = globalThis.__KISO_RUNTIME__;
+  const sentinel = { id: 'sentinel-prev-runtime' };
+
+  try {
+    globalThis.__KISO_RUNTIME__ = sentinel;
+    await assert.rejects(
+      () => runTestSuites({
+        files: [okFile],
+        quiet: true,
+        createRuntime: async () => ({
+          id: 'closing-session',
+          async close() { throw new Error('shutdown close failure'); },
+        }),
+      }),
+      /shutdown close failure/,
+    );
+    assert.equal(globalThis.__KISO_RUNTIME__, sentinel);
+
+    delete globalThis.__KISO_RUNTIME__;
+    await assert.rejects(
+      () => runTestSuites({
+        files: [okFile],
+        quiet: true,
+        createRuntime: async () => ({
+          id: 'closing-session-absent',
+          async close() { throw new Error('shutdown close failure 2'); },
+        }),
+      }),
+      /shutdown close failure 2/,
+    );
+    assert.equal(Object.prototype.hasOwnProperty.call(globalThis, '__KISO_RUNTIME__'), false);
+
+    globalThis.__KISO_RUNTIME__ = sentinel;
+    await assert.rejects(
+      () => runTestSuites({
+        files: [badImportFile],
+        quiet: true,
+        createRuntime: async () => ({
+          id: 'closing-session-primary',
+          async close() { throw new Error('secondary close failure'); },
+        }),
+      }),
+      /primary import failure/,
+    );
+    assert.equal(globalThis.__KISO_RUNTIME__, sentinel);
+  } finally {
+    if (hadPrev) globalThis.__KISO_RUNTIME__ = originalGlobal;
+    else delete globalThis.__KISO_RUNTIME__;
+  }
+});
+
+test('run-all-tests rejects missing, unverifiable, and stale prepared fixtures under the browser lock', () => {
+  const fakeRoot = join(tempDir, 'fake-run-all-repo');
+  mkdirSync(join(fakeRoot, 'packages/kiso-react/dist'), { recursive: true });
+  mkdirSync(join(fakeRoot, 'packages/kiso/kiso'), { recursive: true });
+  mkdirSync(join(fakeRoot, 'kiso'), { recursive: true });
+  mkdirSync(join(fakeRoot, 'tokens/build'), { recursive: true });
+  mkdirSync(join(fakeRoot, 'scripts/fixtures'), { recursive: true });
+  mkdirSync(join(fakeRoot, 'apps/kiso-gallery/dist'), { recursive: true });
+
+  writeFileSync(join(fakeRoot, 'scripts/build-fixtures.mjs'), 'export const v = 1;\n');
+  writeFileSync(join(fakeRoot, 'package.json'), '{"name":"fake"}\n');
+  writeFileSync(join(fakeRoot, 'package-lock.json'), '{"lockfileVersion":3}\n');
+  writeFileSync(join(fakeRoot, 'kiso/ui.css'), '.a{}\n');
+  writeFileSync(join(fakeRoot, 'tokens/build/tokens.css'), ':root{}\n');
+  writeFileSync(join(fakeRoot, 'packages/kiso/package.json'), '{"name":"kiso"}\n');
+  writeFileSync(join(fakeRoot, 'packages/kiso/kiso/ui.css'), '.a{}\n');
+  writeFileSync(join(fakeRoot, 'packages/kiso-react/package.json'), '{"name":"kiso-react"}\n');
+  writeFileSync(join(fakeRoot, 'packages/kiso-react/dist/index.js'), 'export const x = 1;\n');
+  writeFileSync(join(fakeRoot, 'scripts/fixtures/sample.html'), '<html><body>v1</body></html>\n');
+  writeFileSync(join(fakeRoot, 'apps/kiso-gallery/dist/index.html'), '<!doctype html>\n');
+
+  assert.match(validatePreparedArtifacts(fakeRoot) ?? '', /npm run build:fixtures/);
+
+  mkdirSync(join(fakeRoot, 'scripts/fixtures/dist/scripts/fixtures'), { recursive: true });
+  writeFileSync(join(fakeRoot, 'scripts/fixtures/dist/scripts/fixtures/sample.html'), '<html><body>v1</body></html>\n');
+  assert.match(validatePreparedArtifacts(fakeRoot) ?? '', /Stale or unverifiable.*npm run build:fixtures/);
+
+  const fpPath = join(fakeRoot, 'scripts/fixtures/dist/.fingerprint.json');
+  const writeFp = () => writeFileSync(fpPath, JSON.stringify({
+    inputs: computeFixturesInputHash(fakeRoot),
+    outputs: computeFixturesOutputHash(fakeRoot),
+  }));
+  writeFp();
+  assert.equal(validatePreparedArtifacts(fakeRoot), null);
+
+  writeFileSync(join(fakeRoot, 'scripts/fixtures/sample.html'), '<html><body>v2</body></html>\n');
+  assert.match(validatePreparedArtifacts(fakeRoot) ?? '', /Stale or unverifiable.*npm run build:fixtures/);
+
+  writeFp();
+  assert.equal(validatePreparedArtifacts(fakeRoot), null);
+
+  writeFileSync(join(fakeRoot, 'scripts/fixtures/dist/scripts/fixtures/sample.html'), '<html><body>tampered</body></html>\n');
+  assert.match(validatePreparedArtifacts(fakeRoot) ?? '', /Stale or unverifiable.*npm run build:fixtures/);
+
+  writeFp();
+  rmSync(join(fakeRoot, 'apps/kiso-gallery/dist/index.html'));
+  assert.match(validatePreparedArtifacts(fakeRoot) ?? '', /npm run build:gallery/);
+
+  const runAllSource = readFileSync(join(repoRoot, 'scripts/run-all-tests.mjs'), 'utf8');
+  const lockIndex = runAllSource.indexOf('await lockBrowser();');
+  const validateIndex = runAllSource.indexOf('validatePreparedArtifacts(root)');
+  const suitesIndex = runAllSource.indexOf('runTestSuites(');
+  assert.ok(lockIndex > 0 && validateIndex > lockIndex && suitesIndex > validateIndex);
+  assert.equal(runAllSource.includes('buildFixtures('), false);
 });
