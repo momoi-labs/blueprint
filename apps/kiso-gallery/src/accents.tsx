@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import "./accents.css";
 import {
   accents,
   Badge,

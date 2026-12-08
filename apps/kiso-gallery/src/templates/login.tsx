@@ -16,17 +16,12 @@ import {
 } from "@momoi-labs/kiso-react";
 import { ShopMark } from "./shop-mark";
 
+import { loginResults, type LoginResult } from "./login-meta";
+export { loginResults, type LoginResult };
+
 /* A sign-in gate with no application shell. `result` stands in for the
    server's answer, so every failure can be shown; a success opens the shop. */
-export type LoginResult = "success" | "refused" | "service" | "network";
 type LoginErrors = { email?: string; password?: string };
-
-export const loginResults: [LoginResult, string][] = [
-  ["success", "Success"],
-  ["refused", "Credentials refused"],
-  ["service", "Service failure"],
-  ["network", "Connection failure"],
-];
 
 const loginFailures = {
   refused: ["Email or password not accepted", "Check both and try again, or reset your password."],

@@ -17,6 +17,7 @@ import {
   projectPreviewDefaults, settingsFromProject, type ProjectConfig,
 } from "./project-config";
 import { shopPages } from "./templates/shop";
+import "./theme-generator.css";
 
 function resolvedTuiMode(theme: string): "light" | "dark" {
   if (theme === "light" || theme === "dark") return theme;
