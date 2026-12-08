@@ -9,14 +9,14 @@ import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
    longer synchronizes with the Charts left on the grid. Not exported. */
 export const ChartFillContext = React.createContext(false)
 
-// The last plot height per chart and window size, so reopening the same panel
-// mounts its Chart once at the right height instead of measuring again.
-const fillHeights = new Map<string, number>()
+// The last plot size per chart and window size, so reopening the same panel
+// mounts its Chart once at the right size instead of waiting a frame to measure.
+const fillDims = new Map<string, { height: number; width?: number }>()
 
 export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: string, fallback: number) {
   const fill = React.useContext(ChartFillContext)
   const cacheKey = typeof window === "undefined" ? key : `${key}|${window.innerWidth}x${window.innerHeight}`
-  const [height, setHeight] = React.useState(() => fill ? fillHeights.get(cacheKey) : undefined)
+  const [dims, setDims] = React.useState<{ height: number; width?: number } | undefined>(() => fill ? fillDims.get(cacheKey) : undefined)
   useIsomorphicLayoutEffect(() => {
     const figure = frame.current
     const box = figure?.parentElement
@@ -33,14 +33,18 @@ export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: st
       const plots = figure.querySelectorAll<HTMLElement>(".chart-plot, .chart-empty")
       const charts = Math.max(1, box.querySelectorAll(":scope > [data-slot='chart']").length)
       const current = plots[0]?.offsetHeight ?? fallback
-      const next = Math.max(fallback, Math.floor(current + (room - used) / charts / Math.max(1, plots.length)))
-      fillHeights.set(cacheKey, next)
-      setHeight(next)
+      const width = plots[0]?.clientWidth || undefined
+      const nextHeight = Math.max(fallback, Math.floor(current + (room - used) / charts / Math.max(1, plots.length)))
+      const next = { height: nextHeight, width }
+      fillDims.set(cacheKey, next)
+      setDims(prev => prev && prev.height === next.height && prev.width === next.width ? prev : next)
     }
     const observer = new ResizeObserver(measure)
     observer.observe(box)
     measure()
     return () => observer.disconnect()
   }, [fill, frame, cacheKey, fallback])
-  return { fill, height: fill ? height : undefined }
+  // In jsdom / SSR (no ResizeObserver), stay ready immediately.
+  const ready = !fill || dims !== undefined || typeof ResizeObserver === "undefined"
+  return { fill, height: fill ? dims?.height : undefined, width: fill ? dims?.width : undefined, ready }
 }
