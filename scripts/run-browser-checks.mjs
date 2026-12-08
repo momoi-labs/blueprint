@@ -1,12 +1,10 @@
-// Runs scripts/check-*-browser.mjs in parallel on a shared static server and
-// fresh Chromium pool, printing a duration summary.
+// Runs scripts/check-*-browser.mjs in parallel and prints a duration summary.
 // Usage: node scripts/run-browser-checks.mjs [--shard=i/n] [script ...]
 // KISO_BROWSER_CONCURRENCY overrides the default concurrency.
-import { execFileSync } from 'node:child_process';
 import { glob } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildFixtures, fixturesAreFresh } from './build-fixtures.mjs';
 import { lockBrowser } from './lock.mjs';
 import { runTestSuites } from './lib/suite-runner.mjs';
 
@@ -28,10 +26,6 @@ if (shard) {
 }
 if (!scripts.length) { console.log('No browser checks to run.'); process.exit(0); }
 
-if (!existsSync(resolve(root, 'scripts/fixtures/dist'))) {
-  execFileSync(process.execPath, [resolve(root, 'scripts/build-fixtures.mjs')], { cwd: root, stdio: 'inherit' });
-}
-
 const limit = Math.max(1, Number(process.env.KISO_BROWSER_CONCURRENCY) || 12);
 const browsers = Math.min(8, Math.max(2, limit));
 const label = file => basename(file).replace(/^check-|-browser\.mjs$/g, '');
@@ -39,6 +33,9 @@ const width = Math.max(...scripts.map(file => label(file).length));
 const started = Date.now();
 
 await lockBrowser();
+if (!fixturesAreFresh(root)) {
+  await buildFixtures(root);
+}
 console.log(`Running ${scripts.length} browser checks (${limit} concurrent workers, ${browsers} browsers)`);
 
 const res = await runTestSuites({

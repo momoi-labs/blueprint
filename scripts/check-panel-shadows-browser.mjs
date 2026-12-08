@@ -104,8 +104,6 @@ function pointInPolygon(points, px, py) {
   return inside;
 }
 
-// Decode actual browser PNG screenshots directly in Node. Only pixels that changed
-// between off and on are tested against the contour polygon (mathematically identical).
 function pixels(offImg, onImg, geometry, soft) {
   const a = offImg, b = onImg;
   const w = a.width, h = a.height;

@@ -1,6 +1,3 @@
-// In-process parallel executor for browser checks and gallery tests.
-// Runs each file's hooks in isolation while scheduling independent tests across
-// a shared fresh Chromium pool and in-memory static HTTP server.
 import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
@@ -17,7 +14,6 @@ const DIRECT_SCRIPTS = new Set([
   'check-touch-browser.mjs',
 ]);
 
-// Files whose tests share a single mutable page/context across sibling test() calls.
 const SERIAL_FILES = new Set([
   'check-chart-range-browser.mjs',
   'check-phone-components-browser.mjs',
@@ -32,8 +28,6 @@ const CLIPBOARD_FILES = new Set([
   'check-code-block-browser.mjs',
 ]);
 
-// Priority boost (higher starts earlier) for historically slow files so they
-// saturate cores immediately instead of forming a late tail.
 const PRIORITY = new Map([
   ['corner-marks-browser.test.mjs', 100],
   ['appearance-browser.test.mjs', 95],
@@ -65,193 +59,171 @@ export async function runTestSuites({
   namePatterns = [],
   quiet = false,
   runtime: externalRuntime = null,
+  createRuntime = createSharedRuntime,
 }) {
+  const nameRegexes = namePatterns.map(p => new RegExp(p));
   sanitizeBrowserEnv();
   installFastHooks();
 
   const tStart = performance.now();
   const ownsRuntime = !externalRuntime;
-  const runtime = externalRuntime || await createSharedRuntime({
+  const runtime = externalRuntime || await createRuntime({
     kind,
     browsers,
     scale2Browsers,
     scale16Browsers,
   });
+  const prevRuntime = globalThis.__KISO_RUNTIME__;
   globalThis.__KISO_RUNTIME__ = runtime;
   const tRuntimeReady = performance.now();
 
-  const directFiles = [];
-  const suiteFiles = [];
-  for (const file of files) {
-    const abs = resolve(repoRoot, file);
-    if (DIRECT_SCRIPTS.has(basename(abs))) directFiles.push(abs);
-    else suiteFiles.push(abs);
-  }
-
-  // Load node:test suites sequentially to collect each file's hooks & tests cleanly.
+  let tLoaded = tRuntimeReady;
+  let tBefores = tRuntimeReady;
+  let tTestsDone = tRuntimeReady;
   const suites = [];
-  for (const abs of suiteFiles) {
-    const base = basename(abs);
-    const suiteId = ++suiteSeq;
-    const collector = {
-      id: suiteId,
-      file: abs,
-      name: base,
-      priority: PRIORITY.get(base) || 10,
-      serial: SERIAL_FILES.has(base),
-      befores: [],
-      afters: [],
-      beforeEaches: [],
-      afterEaches: [],
-      tests: [],
-      passed: 0,
-      failed: 0,
-      skipped: 0,
-      durationMs: 0,
-      remaining: 0,
-      afterDone: false,
-    };
-    globalThis.__KISO_COLLECTOR__ = collector;
-    try {
-      await import(`${pathToFileURL(abs).href}?run=${suiteId}`);
-    } finally {
-      globalThis.__KISO_COLLECTOR__ = null;
-    }
-    if (collector.beforeEaches.length || collector.afterEaches.length) {
-      collector.serial = true;
-    }
-    if (namePatterns.length) {
-      const regexes = namePatterns.map(p => new RegExp(p));
-      collector.tests = collector.tests.filter(t => regexes.some(r => r.test(t.name)));
-    }
-    suites.push(collector);
-  }
-  const tLoaded = performance.now();
-
   const failures = [];
   const testDurations = [];
   const skippedTests = [];
-  let clipboardChain = Promise.resolve();
-  const withClipboardLock = async (useLock, fn) => {
-    if (!useLock) return fn();
-    const prev = clipboardChain;
-    let release;
-    clipboardChain = new Promise(resolve => { release = resolve; });
-    await prev;
-    try {
-      return await fn();
-    } finally {
-      release();
+  let directPassed = 0;
+  let directFailed = 0;
+
+  try {
+    const directFiles = [];
+    const suiteFiles = [];
+    for (const file of files) {
+      const abs = resolve(repoRoot, file);
+      if (DIRECT_SCRIPTS.has(basename(abs))) directFiles.push(abs);
+      else suiteFiles.push(abs);
     }
-  };
 
-  await Promise.all(suites.map(async suite => {
-    if (!suite.tests.length) return;
-    const b0 = performance.now();
-    try {
-      for (const fn of suite.befores) await fn();
-    } catch (err) {
-      suite.beforeError = err;
-    }
-    suite.durationMs += performance.now() - b0;
-  }));
-  const tBefores = performance.now();
-
-  // Build work queue: longest-priority suites first.
-  const queue = [];
-
-  // Direct scripts run as standalone async jobs in the same pool.
-  for (const abs of directFiles) {
-    const base = basename(abs);
-    const directId = ++suiteSeq;
-    queue.push({
-      priority: PRIORITY.get(base) || 30,
-      run: async () => {
-        const t0 = performance.now();
-        try {
-          await import(`${pathToFileURL(abs).href}?run=${directId}`);
-          const dt = performance.now() - t0;
-          testDurations.push({ file: base, name: base, ms: dt, ok: true });
-          return { file: base, passed: 1, failed: 0, skipped: 0, ms: dt };
-        } catch (err) {
-          const dt = performance.now() - t0;
-          failures.push({ file: base, name: base, error: err });
-          testDurations.push({ file: base, name: base, ms: dt, ok: false });
-          return { file: base, passed: 0, failed: 1, skipped: 0, ms: dt };
-        }
-      },
-    });
-  }
-
-  async function finishSuite(suite) {
-    if (suite.afterDone) return;
-    suite.afterDone = true;
-    const a0 = performance.now();
-    for (const fn of suite.afters) {
-      try { await fn(); } catch (err) { failures.push({ file: suite.name, name: 'after()', error: err }); suite.failed++; }
-    }
-    suite.durationMs += performance.now() - a0;
-  }
-
-  for (const suite of suites) {
-    if (suite.beforeError) {
-      for (const t of suite.tests) {
-        suite.failed++;
-        failures.push({ file: suite.name, name: t.name, error: suite.beforeError });
+    for (const abs of suiteFiles) {
+      const base = basename(abs);
+      const suiteId = ++suiteSeq;
+      const collector = {
+        id: suiteId,
+        file: abs,
+        name: base,
+        priority: PRIORITY.get(base) || 10,
+        serial: SERIAL_FILES.has(base),
+        befores: [],
+        afters: [],
+        beforeEaches: [],
+        afterEaches: [],
+        tests: [],
+        passed: 0,
+        failed: 0,
+        skipped: 0,
+        durationMs: 0,
+        remaining: 0,
+        afterDone: false,
+      };
+      globalThis.__KISO_COLLECTOR__ = collector;
+      try {
+        await import(`${pathToFileURL(abs).href}?run=${suiteId}`);
+      } finally {
+        globalThis.__KISO_COLLECTOR__ = null;
       }
-      await finishSuite(suite);
-      continue;
+      if (collector.beforeEaches.length || collector.afterEaches.length) {
+        collector.serial = true;
+      }
+      if (nameRegexes.length) {
+        collector.tests = collector.tests.filter(t => nameRegexes.some(r => r.test(t.name)));
+      }
+      suites.push(collector);
     }
-    if (!suite.tests.length) {
-      continue;
-    }
+    tLoaded = performance.now();
 
-    const needsClipboard = CLIPBOARD_FILES.has(suite.name);
-    if (suite.serial) {
+    let clipboardChain = Promise.resolve();
+    const withClipboardLock = async (useLock, fn) => {
+      if (!useLock) return fn();
+      const prev = clipboardChain;
+      let release;
+      clipboardChain = new Promise(resolve => { release = resolve; });
+      await prev;
+      try {
+        return await fn();
+      } finally {
+        release();
+      }
+    };
+
+    await Promise.all(suites.map(async suite => {
+      if (!suite.tests.length) return;
+      const b0 = performance.now();
+      try {
+        for (const fn of suite.befores) await fn();
+      } catch (err) {
+        suite.beforeError = err;
+      }
+      suite.durationMs += performance.now() - b0;
+    }));
+    tBefores = performance.now();
+
+    const queue = [];
+
+    for (const abs of directFiles) {
+      const base = basename(abs);
+      const directId = ++suiteSeq;
       queue.push({
-        priority: suite.priority,
+        priority: PRIORITY.get(base) || 30,
         run: async () => {
-          for (const t of suite.tests) {
-            if (t.opts?.skip) {
-              suite.skipped++;
-              skippedTests.push({ file: suite.name, name: t.name });
-              continue;
-            }
-            const t0 = performance.now();
-            try {
-              await withClipboardLock(needsClipboard, async () => {
-                for (const fn of suite.beforeEaches) await fn();
-                await t.fn();
-                for (const fn of suite.afterEaches) await fn();
-              });
-              const dt = performance.now() - t0;
-              suite.passed++;
-              suite.durationMs += dt;
-              testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: true });
-            } catch (err) {
-              const dt = performance.now() - t0;
-              suite.failed++;
-              suite.durationMs += dt;
-              failures.push({ file: suite.name, name: t.name, error: err });
-              testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: false });
-            }
+          const t0 = performance.now();
+          try {
+            await import(`${pathToFileURL(abs).href}?run=${directId}`);
+            const dt = performance.now() - t0;
+            testDurations.push({ file: base, name: base, ms: dt, ok: true });
+            return { file: base, passed: 1, failed: 0, skipped: 0, ms: dt };
+          } catch (err) {
+            const dt = performance.now() - t0;
+            failures.push({ file: base, name: base, error: err });
+            testDurations.push({ file: base, name: base, ms: dt, ok: false });
+            return { file: base, passed: 0, failed: 1, skipped: 0, ms: dt };
           }
-          await finishSuite(suite);
         },
       });
-    } else {
-      suite.remaining = suite.tests.length;
-      for (const t of suite.tests) {
+    }
+
+    async function finishSuite(suite) {
+      if (suite.afterDone) return;
+      suite.afterDone = true;
+      const a0 = performance.now();
+      for (const fn of suite.afters) {
+        try { await fn(); } catch (err) { failures.push({ file: suite.name, name: 'after()', error: err }); suite.failed++; }
+      }
+      suite.durationMs += performance.now() - a0;
+    }
+
+    for (const suite of suites) {
+      if (suite.beforeError) {
+        for (const t of suite.tests) {
+          suite.failed++;
+          failures.push({ file: suite.name, name: t.name, error: suite.beforeError });
+        }
+        await finishSuite(suite);
+        continue;
+      }
+      if (!suite.tests.length) {
+        continue;
+      }
+
+      const needsClipboard = CLIPBOARD_FILES.has(suite.name);
+      if (suite.serial) {
         queue.push({
           priority: suite.priority,
           run: async () => {
-            if (t.opts?.skip) {
-              suite.skipped++;
-              skippedTests.push({ file: suite.name, name: t.name });
-            } else {
+            for (const t of suite.tests) {
+              if (t.opts?.skip) {
+                suite.skipped++;
+                skippedTests.push({ file: suite.name, name: t.name });
+                continue;
+              }
               const t0 = performance.now();
               try {
-                await withClipboardLock(needsClipboard, () => t.fn());
+                await withClipboardLock(needsClipboard, async () => {
+                  for (const fn of suite.beforeEaches) await fn();
+                  await t.fn();
+                  for (const fn of suite.afterEaches) await fn();
+                });
                 const dt = performance.now() - t0;
                 suite.passed++;
                 suite.durationMs += dt;
@@ -264,36 +236,66 @@ export async function runTestSuites({
                 testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: false });
               }
             }
-            suite.remaining--;
-            if (suite.remaining === 0) await finishSuite(suite);
+            await finishSuite(suite);
           },
         });
+      } else {
+        suite.remaining = suite.tests.length;
+        for (const t of suite.tests) {
+          queue.push({
+            priority: suite.priority,
+            run: async () => {
+              if (t.opts?.skip) {
+                suite.skipped++;
+                skippedTests.push({ file: suite.name, name: t.name });
+              } else {
+                const t0 = performance.now();
+                try {
+                  await withClipboardLock(needsClipboard, () => t.fn());
+                  const dt = performance.now() - t0;
+                  suite.passed++;
+                  suite.durationMs += dt;
+                  testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: true });
+                } catch (err) {
+                  const dt = performance.now() - t0;
+                  suite.failed++;
+                  suite.durationMs += dt;
+                  failures.push({ file: suite.name, name: t.name, error: err });
+                  testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: false });
+                }
+              }
+              suite.remaining--;
+              if (suite.remaining === 0) await finishSuite(suite);
+            },
+          });
+        }
       }
+    }
+
+    queue.sort((a, b) => b.priority - a.priority);
+    let cursor = 0;
+
+    const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+      while (cursor < queue.length) {
+        const item = queue[cursor++];
+        const res = await item.run();
+        if (res) {
+          directPassed += res.passed;
+          directFailed += res.failed;
+        }
+      }
+    });
+    await Promise.all(workers);
+    tTestsDone = performance.now();
+  } finally {
+    if (ownsRuntime) {
+      await runtime.close();
+      globalThis.__KISO_RUNTIME__ = prevRuntime ?? null;
+    } else {
+      globalThis.__KISO_RUNTIME__ = prevRuntime;
     }
   }
 
-  queue.sort((a, b) => b.priority - a.priority);
-  let cursor = 0;
-  let directPassed = 0;
-  let directFailed = 0;
-
-  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
-    while (cursor < queue.length) {
-      const item = queue[cursor++];
-      const res = await item.run();
-      if (res) {
-        directPassed += res.passed;
-        directFailed += res.failed;
-      }
-    }
-  });
-  await Promise.all(workers);
-  const tTestsDone = performance.now();
-
-  if (ownsRuntime) {
-    await runtime.close();
-    globalThis.__KISO_RUNTIME__ = null;
-  }
   const tEnd = performance.now();
 
   let passed = directPassed;

@@ -1,17 +1,24 @@
-// Thin playwright shim used only when running inside the shared test runtime.
-// Routes browser launches to the run's fresh Chromium pool while keeping each
-// test's contexts and pages completely isolated.
 const rt = () => globalThis.__KISO_RUNTIME__;
 const realPw = () => rt()?.playwright;
 
-function parseScale(options) {
-  const args = options?.args;
-  if (!Array.isArray(args)) return 1;
-  for (const arg of args) {
-    const m = String(arg).match(/^--force-device-scale-factor=([0-9.]+)$/);
-    if (m) return Number(m[1]);
+async function loadRealPlaywright() {
+  return realPw() || await import('playwright?real');
+}
+
+function parsePoolScale(options) {
+  if (options == null) return 1;
+  if (typeof options !== 'object') return null;
+  let scale = 1;
+  for (const [key, value] of Object.entries(options)) {
+    if (value === undefined) continue;
+    if (key !== 'args' || !Array.isArray(value)) return null;
+    for (const arg of value) {
+      const m = String(arg).match(/^--force-device-scale-factor=([0-9.]+)$/);
+      if (!m) return null;
+      scale = Number(m[1]);
+    }
   }
-  return 1;
+  return scale;
 }
 
 function guardPageTimeouts(page) {
@@ -60,8 +67,18 @@ function makeBrowserTypeProxy(name) {
   return {
     name: () => name,
     async launch(options) {
-      if (!rt()) return realPw()[name].launch(options);
-      return makeBrowserProxy(parseScale(options));
+      const runtime = rt();
+      if (!runtime) {
+        const pw = await loadRealPlaywright();
+        return pw[name].launch(options);
+      }
+      const scale = parsePoolScale(options);
+      if (scale !== null && runtime.engine === name && runtime.hasPool?.(scale)) {
+        return makeBrowserProxy(scale);
+      }
+      const pw = await loadRealPlaywright();
+      const browser = await pw[name].launch(options);
+      return runtime.trackDirectBrowser ? runtime.trackDirectBrowser(browser) : browser;
     },
     executablePath() {
       return realPw()?.[name]?.executablePath?.();

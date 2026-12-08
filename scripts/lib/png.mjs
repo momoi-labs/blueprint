@@ -1,6 +1,3 @@
-// Fast in-process PNG decoder using Node's native zlib.inflateSync.
-// Decodes standard 8-bit RGB/RGBA PNG screenshots directly in Node without
-// base64 round-trips through a browser canvas.
 import { inflateSync } from 'node:zlib';
 
 function paeth(a, b, c) {

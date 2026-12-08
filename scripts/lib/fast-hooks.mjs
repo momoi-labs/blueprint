@@ -1,6 +1,3 @@
-// Installs Node 24 synchronous module hooks so browser and gallery test files
-// share the run's fresh static server and Chromium pool in-process with zero
-// per-file boilerplate changes.
 import { registerHooks } from 'node:module';
 
 const testApiUrl = new URL('./test-api.mjs', import.meta.url).href;
@@ -30,6 +27,9 @@ export function installFastHooks() {
       }
       if (specifier === 'vite?real') {
         return nextResolve('vite', context);
+      }
+      if (specifier === 'playwright?real') {
+        return nextResolve(process.env.PLAYWRIGHT_MODULE || 'playwright', context);
       }
       const resolved = nextResolve(specifier, context);
       const collector = globalThis.__KISO_COLLECTOR__;

@@ -962,6 +962,29 @@ test('The inset shell shadow stays outside the desktop content scroller', async 
         const content = page.locator('#outer > .page');
         await content.evaluate(el => { el.scrollTop = 100; });
         assert(await content.evaluate(el => el.scrollTop > 0), 'Page content still scrolls');
+        const scrollbar = await content.evaluate(el => {
+          const s = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          const gutter = el.offsetWidth - el.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth);
+          return { gutter, right: rect.right, top: rect.top, height: rect.height };
+        });
+        assert(scrollbar.gutter > 0, `${width}: native scrollbar gutter must be visible`);
+        const trackPng = await page.screenshot({
+          clip: {
+            x: Math.floor(scrollbar.right - scrollbar.gutter),
+            y: Math.floor(scrollbar.top + Math.min(40, scrollbar.height / 4)),
+            width: Math.max(1, Math.floor(scrollbar.gutter)),
+            height: Math.max(1, Math.min(60, Math.floor(scrollbar.height / 2))),
+          },
+        });
+        const trackVisible = await page.evaluate(async source => {
+          const image = new Image(); image.src = source; await image.decode();
+          const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+          const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
+          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          return Array.from(data).filter((_, i) => i % 4 === 1).some(value => value > 40);
+        }, `data:image/png;base64,${trackPng.toString('base64')}`);
+        assert.equal(trackVisible, true, `${width}: native scrollbar track must be painted`);
         const box = await page.locator('#outer').boundingBox();
         const png = await page.screenshot({ clip: { x: box.x + box.width - 3, y: box.y + box.height - 3, width: 2, height: 2 } });
         const light = await page.evaluate(async source => {

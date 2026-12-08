@@ -61,7 +61,6 @@ function splitTopLevel(str: string, sep: string): string[] {
   return parts;
 }
 
-// Compute CSS selector specificity [ids, classes/attrs/pseudos, tags] for simple/complex selectors.
 function specificity(sel: string): [number, number, number] {
   let a = 0, b = 0, c = 0;
   let i = 0;
@@ -97,7 +96,6 @@ function specificity(sel: string): [number, number, number] {
         }
         const inner = s.slice(innerStart, i - 1);
         if (name === "where") {
-          // :where() always contributes 0 specificity.
         } else if (name === "is" || name === "not" || name === "has") {
           let best: [number, number, number] = [0, 0, 0];
           for (const branch of splitTopLevel(inner, ",")) {
@@ -125,9 +123,6 @@ function specificity(sel: string): [number, number, number] {
 
 function expandForBlinkBucketing(sel: string): string[] {
   sel = sel.trim();
-  // Only expand inset-shell :is() when .app-shell has no preceding ancestor selector,
-  // because an ancestor attribute (e.g. [data-brand-bar=full]) and [data-app-shell=inset]
-  // frequently live on the same <html> element.
   const insetPats: [string, string, string][] = [
     [
       ".app-shell[data-shell-layout]:is([data-variant=inset],:where([data-app-shell=inset]) :not([data-variant]))",
@@ -177,16 +172,11 @@ function expandForBlinkBucketing(sel: string): string[] {
   const suffix = rc.slice(closeIdx + 1);
   const branches = splitTopLevel(inner, ",").map(s => s.trim()).filter(Boolean);
   if (branches.length <= 1) return [sel];
-  // Never expand :is()/:where() when a prefix combinator or complex branch would
-  // alter ancestor-element identity (same-element ancestor attributes).
   if (prefix.trim().length > 0 && branches.some(b => /[\s>+~]/.test(b))) return [sel];
 
   if (fn === ":where") {
     return branches.map(b => `${prefix}:where(${b})${suffix}`);
   }
-  // For :is(), only expand when every branch has identical specificity and no
-  // combinators, guaranteeing exact cascade equivalence while letting Blink
-  // hash each branch into its class/tag bucket.
   if (branches.some(b => /[\s>+~]/.test(b))) return [sel];
   const specs = branches.map(specificity);
   const first = specs[0]!;
@@ -232,9 +222,6 @@ function optimizeCssForBlink(css: string): string {
   return processBlock(css);
 }
 
-// Expands rightmost :is()/:where() lists and complex inset-shell :is() branches
-// at build time so Blink hashes rules into class/tag buckets instead of scanning
-// them universally on every element during UpdateLayoutTree.
 function bucketCssSelectors(): Plugin {
   return {
     name: "kiso-bucket-css-selectors",
@@ -249,17 +236,12 @@ function bucketCssSelectors(): Plugin {
   };
 }
 
-// Replaces the single dev main.tsx entry in dist/index.html with a synchronous
-// mode dispatcher that loads only the active entry (phone-frame, standalone, or
-// full gallery) before window.onload so tests and browsers never race mount.
 function splitEntryDispatch(): Plugin {
   return {
     name: "kiso-split-entry-dispatch",
     enforce: "post",
     generateBundle(_options, bundle) {
       const entries: Record<string, { js: string; css: string[] }> = {};
-      // Collect CSS in post-order (dependencies first, then the entry's own CSS)
-      // so tokens.css + ui.css always precede gallery overrides in the cascade.
       const collectCss = (fileName: string, seen = new Set<string>()): string[] => {
         if (seen.has(fileName)) return [];
         seen.add(fileName);
@@ -281,7 +263,7 @@ function splitEntryDispatch(): Plugin {
       if (!htmlAsset || htmlAsset.type !== "asset" || typeof htmlAsset.source !== "string") return;
       if (!entries.phone || !entries.standalone || !entries.gallery) return;
       const manifest = JSON.stringify(entries);
-      const loader = `<script>(function(){var e=${manifest},p=new URLSearchParams(location.search),k=p.has("phone-frame")?"phone":p.has("frame")?"standalone":"gallery",m=e[k];for(var i=0;i<m.css.length;i++){var l=document.createElement("link");l.rel="stylesheet";l.href=m.css[i];document.head.appendChild(l);}var s=document.createElement("script");s.type="module";s.src=m.js;document.head.appendChild(s);})();</script>`;
+      const loader = `<script>(function(){var e=${manifest},p=new URLSearchParams(location.search),k=p.has("phone-frame")?"phone":p.has("frame")?"standalone":"gallery",m=e[k],h="";for(var i=0;i<m.css.length;i++)h+='<link rel="stylesheet" crossorigin href="'+m.css[i]+'">';h+='<script type="module" crossorigin src="'+m.js+'"><\\/script>';document.write(h);})();</script>`;
       htmlAsset.source = htmlAsset.source
         .replace(/<script type="module"[^>]*src="\/assets\/index-[^"]+"[^>]*><\/script>\s*/g, "")
         .replace(/<link rel="modulepreload"[^>]*>\s*/g, "")

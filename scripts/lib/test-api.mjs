@@ -1,7 +1,3 @@
-// Lightweight test registration shim.
-// Standalone runs use node:test directly; the unified parallel runner sets
-// globalThis.__KISO_COLLECTOR__ to collect each file's isolated hooks and tests
-// without cross-file before/beforeEach collisions.
 import {
   test as nodeTest,
   before as nodeBefore,

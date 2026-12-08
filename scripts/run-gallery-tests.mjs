@@ -1,5 +1,4 @@
-// Runs the gallery tests under the machine's browser lock (see lock.mjs) using
-// a shared in-memory static server and fresh Chromium pool.
+// Runs the gallery tests under the machine's browser lock (see lock.mjs).
 // Usage: node scripts/run-gallery-tests.mjs [--test-name-pattern=regex ...] [test file ...]
 // --test-name-pattern needs at least one test file. KISO_FULL_SWEEP and
 // KISO_TEST_SHARD pass through. KISO_TEST_CONCURRENCY overrides concurrency.
@@ -22,6 +21,9 @@ for (let index = 0; index < argv.length; index++) {
 if (patterns.length && !files.length) {
   console.error('--test-name-pattern needs a test file, for example:\n  node scripts/run-gallery-tests.mjs --test-name-pattern="name" apps/kiso-gallery/tests/search-browser.test.mjs');
   process.exit(2);
+}
+for (const pattern of patterns) {
+  new RegExp(pattern);
 }
 if (!files.length) files.push(...globSync('apps/kiso-gallery/tests/*.test.mjs', { cwd: root }).sort());
 

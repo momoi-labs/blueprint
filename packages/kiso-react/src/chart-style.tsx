@@ -27,8 +27,6 @@ export type ChartTreatmentProps = {
   chartFill?: ChartFill
 }
 
-// Share one MutationObserver per document instead of attaching two subtree
-// observers for every mounted Chart.
 const STYLE_ATTRS = ["data-chart-style", "data-chart-line", "data-chart-fill", "data-chart-palette", "data-chart-layout", "data-chart-legend"]
 const docObservers = new WeakMap<Document, { observer: MutationObserver; listeners: Set<() => void> }>()
 
@@ -105,7 +103,6 @@ export function useChartPresentation(ref: React.RefObject<HTMLElement | null>, l
   return { layout: layout ?? inherited.layout, legend: legend ?? inherited.legend }
 }
 
-// Single getComputedStyle read + single shared document observer for Chart.
 export function useChartAppearance(
   ref: React.RefObject<HTMLElement | null>,
   override: ChartTreatmentProps = {},
