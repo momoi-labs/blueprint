@@ -22,12 +22,19 @@ function guardPageTimeouts(page) {
 
 function makeBrowserProxy(scale) {
   const first = () => rt().getBrowser(scale);
+  const contexts = new Set();
   return {
     async newPage(options) {
-      return guardPageTimeouts(await rt().getBrowser(scale).newPage(options));
+      const page = guardPageTimeouts(await rt().getBrowser(scale).newPage(options));
+      const ctx = page.context();
+      contexts.add(ctx);
+      ctx.once('close', () => contexts.delete(ctx));
+      return page;
     },
     async newContext(options) {
       const ctx = await rt().getBrowser(scale).newContext(options);
+      contexts.add(ctx);
+      ctx.once('close', () => contexts.delete(ctx));
       const origNewPage = ctx.newPage.bind(ctx);
       ctx.newPage = async (...args) => guardPageTimeouts(await origNewPage(...args));
       return ctx;
@@ -41,7 +48,11 @@ function makeBrowserProxy(scale) {
     isConnected() {
       return first().isConnected();
     },
-    async close() {},
+    async close() {
+      const pending = [...contexts];
+      contexts.clear();
+      await Promise.all(pending.map(ctx => ctx.close().catch(() => {})));
+    },
   };
 }
 

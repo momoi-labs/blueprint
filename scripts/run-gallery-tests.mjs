@@ -27,10 +27,11 @@ if (!files.length) files.push(...globSync('apps/kiso-gallery/tests/*.test.mjs', 
 
 const shard = process.env.KISO_TEST_SHARD;
 if (shard) {
-  const [index, total] = shard.split('/').map(Number);
-  if (!(index >= 1 && index <= total)) throw new Error(`Invalid KISO_TEST_SHARD=${shard}, expected i/n with 1 <= i <= n`);
-  const sharded = files.filter((_, position) => position % total === index - 1);
-  files.splice(0, files.length, ...sharded);
+  const parts = shard.split('/');
+  const [index, total] = parts.map(Number);
+  if (parts.length !== 2 || !Number.isInteger(index) || !Number.isInteger(total) || !(index >= 1 && index <= total)) {
+    throw new Error(`Invalid KISO_TEST_SHARD=${shard}, expected i/n with 1 <= i <= n`);
+  }
 }
 if (!files.length) { console.log('No gallery tests to run.'); process.exit(0); }
 
@@ -39,8 +40,9 @@ if (!existsSync(resolve(root, 'apps/kiso-gallery/dist/index.html'))) {
   process.exit(2);
 }
 
+const hasCornerMarks = files.some(f => f.includes('corner-marks'));
 const concurrency = Math.max(1, Number(process.env.KISO_TEST_CONCURRENCY) || 12);
-const browsers = Math.min(8, Math.max(2, files.length));
+const browsers = Math.min(8, Math.max(1, Math.min(concurrency, Math.max(2, files.length))));
 
 await lockBrowser();
 const started = Date.now();
@@ -48,11 +50,19 @@ const res = await runTestSuites({
   files,
   kind: 'gallery',
   browsers,
-  scale2Browsers: files.some(f => f.includes('corner-marks')) ? 4 : 1,
-  scale16Browsers: files.some(f => f.includes('corner-marks')) ? 1 : 0,
+  scale2Browsers: hasCornerMarks ? Math.min(4, concurrency) : 0,
+  scale16Browsers: hasCornerMarks ? 1 : 0,
   concurrency,
   namePatterns: patterns,
 });
 
+for (const t of res.testDurations) {
+  if (t.ok) console.log(`✔ [${t.file}] ${t.name} (${t.ms.toFixed(0)}ms)`);
+}
+for (const s of res.skippedTests) {
+  console.log(`﹣ [${s.file}] ${s.name} # SKIP`);
+}
 console.log(`\nGallery tests: ${res.passed} passed, ${res.failed} failed, ${res.skipped} skipped in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+await new Promise(resolve => process.stdout.write('', resolve));
+await new Promise(resolve => process.stderr.write('', resolve));
 process.exit(res.failed > 0 ? 1 : 0);

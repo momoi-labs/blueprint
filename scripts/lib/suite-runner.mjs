@@ -8,6 +8,7 @@ import { installFastHooks } from './fast-hooks.mjs';
 import { createSharedRuntime, repoRoot } from './test-runtime.mjs';
 
 const VALID_ENGINES = new Set(['chromium', 'firefox', 'webkit']);
+let suiteSeq = 0;
 
 const DIRECT_SCRIPTS = new Set([
   'check-filter-input-browser.mjs',
@@ -22,6 +23,13 @@ const SERIAL_FILES = new Set([
   'check-phone-components-browser.mjs',
   'check-time-range-live-browser.mjs',
   'appearance-share.test.mjs',
+]);
+
+const CLIPBOARD_FILES = new Set([
+  'appearance-share.test.mjs',
+  'diagram-browser.test.mjs',
+  'site-browser.test.mjs',
+  'check-code-block-browser.mjs',
 ]);
 
 // Priority boost (higher starts earlier) for historically slow files so they
@@ -84,7 +92,9 @@ export async function runTestSuites({
   const suites = [];
   for (const abs of suiteFiles) {
     const base = basename(abs);
+    const suiteId = ++suiteSeq;
     const collector = {
+      id: suiteId,
       file: abs,
       name: base,
       priority: PRIORITY.get(base) || 10,
@@ -103,7 +113,7 @@ export async function runTestSuites({
     };
     globalThis.__KISO_COLLECTOR__ = collector;
     try {
-      await import(`${pathToFileURL(abs).href}?run=${tStart}`);
+      await import(`${pathToFileURL(abs).href}?run=${suiteId}`);
     } finally {
       globalThis.__KISO_COLLECTOR__ = null;
     }
@@ -120,9 +130,23 @@ export async function runTestSuites({
 
   const failures = [];
   const testDurations = [];
+  const skippedTests = [];
+  let clipboardChain = Promise.resolve();
+  const withClipboardLock = async (useLock, fn) => {
+    if (!useLock) return fn();
+    const prev = clipboardChain;
+    let release;
+    clipboardChain = new Promise(resolve => { release = resolve; });
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  };
 
-  // Run all suites' before() hooks in parallel!
   await Promise.all(suites.map(async suite => {
+    if (!suite.tests.length) return;
     const b0 = performance.now();
     try {
       for (const fn of suite.befores) await fn();
@@ -139,12 +163,13 @@ export async function runTestSuites({
   // Direct scripts run as standalone async jobs in the same pool.
   for (const abs of directFiles) {
     const base = basename(abs);
+    const directId = ++suiteSeq;
     queue.push({
       priority: PRIORITY.get(base) || 30,
       run: async () => {
         const t0 = performance.now();
         try {
-          await import(`${pathToFileURL(abs).href}?run=${tStart}`);
+          await import(`${pathToFileURL(abs).href}?run=${directId}`);
           const dt = performance.now() - t0;
           testDurations.push({ file: base, name: base, ms: dt, ok: true });
           return { file: base, passed: 1, failed: 0, skipped: 0, ms: dt };
@@ -178,21 +203,27 @@ export async function runTestSuites({
       continue;
     }
     if (!suite.tests.length) {
-      await finishSuite(suite);
       continue;
     }
 
+    const needsClipboard = CLIPBOARD_FILES.has(suite.name);
     if (suite.serial) {
       queue.push({
         priority: suite.priority,
         run: async () => {
           for (const t of suite.tests) {
-            if (t.opts?.skip) { suite.skipped++; continue; }
+            if (t.opts?.skip) {
+              suite.skipped++;
+              skippedTests.push({ file: suite.name, name: t.name });
+              continue;
+            }
             const t0 = performance.now();
             try {
-              for (const fn of suite.beforeEaches) await fn();
-              await t.fn();
-              for (const fn of suite.afterEaches) await fn();
+              await withClipboardLock(needsClipboard, async () => {
+                for (const fn of suite.beforeEaches) await fn();
+                await t.fn();
+                for (const fn of suite.afterEaches) await fn();
+              });
               const dt = performance.now() - t0;
               suite.passed++;
               suite.durationMs += dt;
@@ -216,10 +247,11 @@ export async function runTestSuites({
           run: async () => {
             if (t.opts?.skip) {
               suite.skipped++;
+              skippedTests.push({ file: suite.name, name: t.name });
             } else {
               const t0 = performance.now();
               try {
-                await t.fn();
+                await withClipboardLock(needsClipboard, () => t.fn());
                 const dt = performance.now() - t0;
                 suite.passed++;
                 suite.durationMs += dt;
@@ -286,6 +318,7 @@ export async function runTestSuites({
     total: passed + failed + skipped,
     failures,
     testDurations,
+    skippedTests,
     phases: {
       runtimeReady_ms: +(tRuntimeReady - tStart).toFixed(1),
       loadModules_ms: +(tLoaded - tRuntimeReady).toFixed(1),
