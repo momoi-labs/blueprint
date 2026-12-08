@@ -309,12 +309,8 @@ export async function runTestSuites({
     }
     if (hasRunError) throw runError;
     if (hasCloseError) {
-      if (!quiet && failures.length) {
-        for (const f of failures) {
-          console.error(`FAIL [${f.file}] ${f.name}\n  ${f.error?.stack || f.error}`);
-        }
-      }
-      throw closeError;
+      if (!failures.length) throw closeError;
+      console.error('Browser runtime cleanup failed:', closeError);
     }
   }
 
