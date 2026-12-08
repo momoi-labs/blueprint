@@ -27,6 +27,32 @@ export type ChartTreatmentProps = {
   chartFill?: ChartFill
 }
 
+// Share one MutationObserver per document instead of attaching two subtree
+// observers for every mounted Chart.
+const STYLE_ATTRS = ["data-chart-style", "data-chart-line", "data-chart-fill", "data-chart-palette", "data-chart-layout", "data-chart-legend"]
+const docObservers = new WeakMap<Document, { observer: MutationObserver; listeners: Set<() => void> }>()
+
+function subscribeChartAttrs(doc: Document, listener: () => void) {
+  let entry = docObservers.get(doc)
+  if (!entry) {
+    const listeners = new Set<() => void>()
+    const observer = new MutationObserver(() => {
+      for (const fn of listeners) fn()
+    })
+    observer.observe(doc.documentElement, { attributes: true, subtree: true, attributeFilter: STYLE_ATTRS })
+    entry = { observer, listeners }
+    docObservers.set(doc, entry)
+  }
+  entry.listeners.add(listener)
+  return () => {
+    entry!.listeners.delete(listener)
+    if (entry!.listeners.size === 0) {
+      entry!.observer.disconnect()
+      docObservers.delete(doc)
+    }
+  }
+}
+
 // Geometry must update with a scoped appearance attribute, not just CSS paint.
 export function useChartStyle(ref: React.RefObject<HTMLElement | null>, override: ChartTreatmentProps = {}, mounted = true): ChartTreatment {
   const [inherited, setInherited] = React.useState<ChartTreatment>(chartStylePresets.solid)
@@ -45,9 +71,7 @@ export function useChartStyle(ref: React.RefObject<HTMLElement | null>, override
       })
     }
     read()
-    const observer = new MutationObserver(read)
-    observer.observe(element.ownerDocument.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-chart-style", "data-chart-line", "data-chart-fill", "data-chart-palette"] })
-    return () => observer.disconnect()
+    return subscribeChartAttrs(element.ownerDocument, read)
   }, [ref, mounted])
   const base = override.chartStyle ? chartStylePresets[override.chartStyle] : inherited
   return { line: override.chartLine ?? base.line, fill: override.chartFill ?? base.fill, mono }
@@ -76,11 +100,57 @@ export function useChartPresentation(ref: React.RefObject<HTMLElement | null>, l
       })
     }
     read()
-    const observer = new MutationObserver(read)
-    observer.observe(element.ownerDocument.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-chart-layout", "data-chart-legend"] })
-    return () => observer.disconnect()
+    return subscribeChartAttrs(element.ownerDocument, read)
   }, [ref, fixed])
   return { layout: layout ?? inherited.layout, legend: legend ?? inherited.legend }
+}
+
+// Single getComputedStyle read + single shared document observer for Chart.
+export function useChartAppearance(
+  ref: React.RefObject<HTMLElement | null>,
+  override: ChartTreatmentProps = {},
+  layoutProp?: ChartLayout,
+  legendProp?: ChartLegendPlacement,
+) {
+  const [state, setState] = React.useState<{ line: ChartLine; fill: ChartFill; mono: boolean; layout: ChartLayout; legend: ChartLegendPlacement }>({
+    line: "straight",
+    fill: "none",
+    mono: false,
+    layout: "standard",
+    legend: "table",
+  })
+  React.useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const read = () => {
+      const style = getComputedStyle(element)
+      const rawLine = style.getPropertyValue("--chart-line").trim()
+      const rawFill = style.getPropertyValue("--chart-fill").trim()
+      const nextMono = style.getPropertyValue("--chart-palette").trim() === "mono"
+      const rawLayout = style.getPropertyValue("--chart-layout").trim()
+      const rawLegend = style.getPropertyValue("--chart-legend").trim()
+      const nextLine = chartLines.includes(rawLine) ? rawLine as ChartLine : "straight"
+      const nextFill = chartFills.includes(rawFill) ? rawFill as ChartFill : "none"
+      const nextLayout = chartLayouts.includes(rawLayout) ? rawLayout as ChartLayout : "standard"
+      const nextLegend = chartLegends.includes(rawLegend) ? rawLegend as ChartLegendPlacement : "table"
+      setState(current =>
+        current.line === nextLine && current.fill === nextFill && current.mono === nextMono
+        && current.layout === nextLayout && current.legend === nextLegend
+          ? current
+          : { line: nextLine, fill: nextFill, mono: nextMono, layout: nextLayout, legend: nextLegend },
+      )
+    }
+    read()
+    return subscribeChartAttrs(element.ownerDocument, read)
+  }, [ref])
+  const base = override.chartStyle ? chartStylePresets[override.chartStyle] : state
+  return {
+    line: override.chartLine ?? base.line,
+    fill: override.chartFill ?? base.fill,
+    mono: state.mono,
+    layout: layoutProp ?? state.layout,
+    legend: legendProp ?? state.legend,
+  }
 }
 
 // Rasterize each segment into small stairs while retaining its endpoints.

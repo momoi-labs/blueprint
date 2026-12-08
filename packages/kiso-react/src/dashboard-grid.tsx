@@ -77,11 +77,13 @@ export function DashboardPanel({ className, expandable = false, id, title, actio
   const body = React.useRef<HTMLDivElement>(null)
   const opener = React.useRef<HTMLElement | null>(null)
   const [open, setOpen] = React.useState(false)
+  const [everOpened, setEverOpened] = React.useState(false)
   const expand = React.useCallback<Expand>((from) => {
     // Return focus where it was: the Expand button, a control in the pane, or
     // the head when the pointer opened it.
     opener.current = from instanceof HTMLElement && pane.current?.contains(from) ? from
       : pane.current?.querySelector<HTMLElement>("[data-slot='grid-pane-head']") ?? null
+    setEverOpened(true)
     setOpen(true)
   }, [])
   React.useEffect(() => expandable && grid ? grid.register(id, expand) : undefined, [expandable, grid, id, expand])
@@ -106,7 +108,7 @@ export function DashboardPanel({ className, expandable = false, id, title, actio
       actions={expandable ? <>{actions}{button}</> : actions} {...props}>
       {children}
     </GridPane>
-    {expandable && <Dialog open={open} onOpenChange={setOpen}>
+    {expandable && everOpened && <Dialog open={open} onOpenChange={setOpen}>
       {open && <DialogContent className="dashboard-panel-dialog" aria-describedby={undefined}
         // The chart plot, so Left and Right inspect at once. Recharts makes the
         // plot focusable only once it has measured, so wait a few frames; any

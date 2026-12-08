@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
   usePlotArea, useXAxisInverseDataSnapScale, useXAxisScale, useYAxisScale } from "recharts"
 import { ChartLegend, ChartSeriesLabel, type ChartLegendProps } from "./chart-legend.js"
-import { ChartDot, ChartPattern, pixelCurve, useChartPresentation, useChartStyle, type ChartLayout, type ChartLine, type ChartLegendPlacement, type ChartTreatmentProps } from "./chart-style.js"
+import { ChartDot, ChartPattern, pixelCurve, useChartAppearance, type ChartLayout, type ChartLine, type ChartLegendPlacement, type ChartTreatmentProps } from "./chart-style.js"
 import { useChartFill } from "./chart-fill.js"
 import { chartPinned, clearChartPin, setChartHover, toggleChartPin, useChartPinned, useChartSync } from "./chart-sync.js"
 import { chartColor, chartSlot, formatChartTime, formatChartValue, measured,
@@ -83,11 +83,10 @@ export function Chart({ data, series, label, variant = "line", layout: requested
     ...(fractional ? { fractionalSecondDigits: 3 as const } : {}), timeZoneName: "longOffset" }).format(timestamp)
     : formatChartTime
   const frame = React.useRef<HTMLElement>(null)
-  const { line, fill, mono } = useChartStyle(frame, { chartStyle, chartLine, chartFill })
-  const presentation = useChartPresentation(frame, layoutProp, legendProp)
-  const legend = presentation.legend
+  const appearance = useChartAppearance(frame, { chartStyle, chartLine, chartFill }, layoutProp, legendProp)
+  const { line, fill, mono, legend } = appearance
   // An inherited split cannot hold a stack, so a stacked chart keeps one plot.
-  const layout = !layoutProp && presentation.layout === "split" && variant === "stacked-area" ? "standard" : presentation.layout
+  const layout = !layoutProp && appearance.layout === "split" && variant === "stacked-area" ? "standard" : appearance.layout
   const defaultHeight = spark ? 80 : layout === "compact" ? 165 : layout === "split" ? 90 : 200
   // In an expanded DashboardPanel the plot takes the room the dialog leaves.
   const expanded = useChartFill(frame, `${label}|${layout}|${legend}`, defaultHeight)
@@ -141,20 +140,23 @@ export function Chart({ data, series, label, variant = "line", layout: requested
   }
   // A partial stack has an unknown total. Omit the entire column rather than
   // drawing the missing contribution as zero. Tables retain the known values.
-  const plot = data.map(sample => {
+  const plot = React.useMemo(() => data.map(sample => {
     const gap = variant === "stacked-area" && series.some(item => !measured(sample.values[item.key]))
     return { timestamp: sample.timestamp, values: series.map(item =>
       !gap && measured(sample.values[item.key]) ? sample.values[item.key] : null) }
-  })
-  const hasData = plot.some(sample => sample.values.some(measured))
+  }), [data, series, variant])
+  const hasData = React.useMemo(() => plot.some(sample => sample.values.some(measured)), [plot])
   const displayValue = (value: number | null | undefined) => measured(value) ? formatValue(value) : text.notCollected
-  const known = plot.flatMap(sample => sample.values).filter(measured)
-  let splitMin = min ?? Math.min(0, ...known)
-  let splitMax = max ?? Math.max(0, ...known)
-  if (splitMin === splitMax) {
-    if (max === undefined) splitMax += Math.max(1, Math.abs(splitMax) * 0.1)
-    else splitMin -= Math.max(1, Math.abs(splitMin) * 0.1)
-  }
+  const { splitMin, splitMax } = React.useMemo(() => {
+    const known = plot.flatMap(sample => sample.values).filter(measured)
+    let lo = min ?? Math.min(0, ...known)
+    let hi = max ?? Math.max(0, ...known)
+    if (lo === hi) {
+      if (max === undefined) hi += Math.max(1, Math.abs(hi) * 0.1)
+      else lo -= Math.max(1, Math.abs(lo) * 0.1)
+    }
+    return { splitMin: lo, splitMax: hi }
+  }, [plot, min, max])
   const sampleAt = (index: unknown) => typeof index === "number" ? plot[index]?.timestamp
     : typeof index === "string" && index !== "" ? plot[Number(index)]?.timestamp : undefined
   type Pointer = { activeTooltipIndex?: unknown; activeCoordinate?: { x: number } }
@@ -200,9 +202,12 @@ export function Chart({ data, series, label, variant = "line", layout: requested
       if (selectRange) paintDrag()
     },
   }
+  const initialDim = expanded.fill && expanded.width && expanded.height
+    ? { width: expanded.width, height: expanded.height }
+    : undefined
   const renderPlot = (indices: number[], lane?: ChartSeries) => <div className="chart-plot" style={{ height }}
     data-range-select={selectRange ? "" : undefined}>
-    <ResponsiveContainer width="100%" height="100%">
+    {expanded.ready && <ResponsiveContainer width="100%" height="100%" initialDimension={initialDim}>
       <ComposedChart data={plot} syncId={layout === "split" ? id : undefined} syncMethod="value" accessibilityLayer
         aria-label={lane ? `${label}: ${lane.label}` : label} aria-describedby={`${id}-help`}
         margin={spark ? { top: 4, right: 0, bottom: 0, left: 0 } : { top: 8, right: 20, bottom: 0, left: 0 }} {...pointerHandlers}>
@@ -232,12 +237,16 @@ export function Chart({ data, series, label, variant = "line", layout: requested
           const item = series[index]!
           const slot = chartSlot(item, index)
           const dimmed = highlighted !== null && item.key !== highlighted
+          const hasIsolated = plot.some((sample, at) =>
+            measured(sample.values[index]) && !measured(plot[at - 1]?.values[index]) && !measured(plot[at + 1]?.values[index]),
+          )
+          const needsDots = (mono && !spark) || hasIsolated
           const common = { dataKey: `values.${index}`, name: item.label, stroke: chartColor(slot),
             strokeWidth: item.key === highlighted ? (bold ? 2.7 : 2.2) : bold ? 2 : 1.5,
             strokeOpacity: dimmed ? 0.3 : 1, strokeLinecap: line === "curved" ? "round" as const : "butt" as const,
             strokeLinejoin: line === "curved" ? "round" as const : "miter" as const,
             connectNulls: false, isAnimationActive: false,
-            dot: (dotProps: { cx?: number; cy?: number; index?: number }) => {
+            dot: needsDots ? (dotProps: { cx?: number; cy?: number; index?: number }) => {
               const at = dotProps.index ?? -1
               const isolated = measured(plot[at]?.values[index])
                 && !measured(plot[at - 1]?.values[index]) && !measured(plot[at + 1]?.values[index])
@@ -248,7 +257,7 @@ export function Chart({ data, series, label, variant = "line", layout: requested
                   stroke={chartColor(slot)} fill={slot % 2 ? "var(--color-card)" : chartColor(slot)} opacity={dimmed ? 0.3 : 1} />
               return <ChartDot key={at} cx={dotProps.cx} cy={dotProps.cy} r={isolated ? 3 : 0}
                 line={line} fill={chartColor(slot)} opacity={dimmed ? 0.3 : 1} />
-            }, activeDot: (dotProps: { cx?: number; cy?: number }) => <ChartDot {...dotProps}
+            } : false, activeDot: (dotProps: { cx?: number; cy?: number }) => <ChartDot {...dotProps}
               line={line} fill={chartColor(slot)} opacity={dimmed ? 0.3 : 1} /> }
           const curve = line === "stepped" ? pixelCurve : line === "curved" && variant === "line" ? "monotone" : "linear"
           // A stack needs an area even without a fill; it uses the tint.
@@ -263,7 +272,7 @@ export function Chart({ data, series, label, variant = "line", layout: requested
           stacked={variant === "stacked-area"} line={line} highlighted={highlighted} pick={!lane || indices[0] === 0 ? pick : undefined}
           readout={!spark && legend !== "sidebar" && (!lane || indices[0] === 0)} formatTime={formatTime} displayValue={displayValue} />
       </ComposedChart>
-    </ResponsiveContainer>
+    </ResponsiveContainer>}
     {selectRange && <div className="chart-range-band" hidden aria-hidden="true" />}
   </div>
   const legendProps = { data, series, label: text.summary(label), variant: legend, summary, formatValue, formatTime,
