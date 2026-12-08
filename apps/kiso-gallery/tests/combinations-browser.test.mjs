@@ -307,8 +307,37 @@ async function validateCombination(name, state) {
   await Promise.all(viewports.map(async viewport => {
     const pool = await createViewportPool(viewport);
     try {
-      await pool.gallery.goto(`${url}#theme`);
-      await pool.gallery.locator(".catalog-generator").waitFor();
+      await Promise.all([
+        pool.gallery.goto(`${url}#theme`).then(() => pool.gallery.locator(".catalog-generator").waitFor()),
+        pool.example.goto(`${url}?phone-frame#example/dashboard`).then(async () => {
+          await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Overview" }).waitFor();
+          await pool.example.locator(".layout-stats").waitFor();
+        }),
+      ]);
+
+      const expectedExample = state.expectedForWidth(viewport.width < 700);
+      const alreadyMatches = await pool.example.evaluate(expected => {
+        const ds = document.documentElement.dataset;
+        return Object.entries(expected).every(([key, value]) => (ds[key] ?? null) === value);
+      }, expectedExample);
+      if (alreadyMatches) {
+        const contrastAccent = state.settings.accent === "teal" ? "violet" : "teal";
+        await pool.gallery.evaluate(accent => {
+          window.kisoAppearance.save({ ...window.kisoAppearance.read(), accent });
+        }, contrastAccent);
+        await pool.example.waitForFunction(accent => document.documentElement.dataset.accent === accent, contrastAccent);
+      }
+
+      await pool.example.evaluate(() => {
+        window.__kisoMountedPreview = true;
+        window.__kisoStorageUpdates = 0;
+        window.addEventListener("storage", event => {
+          if (event.key === null || event.key === "kiso-gallery-appearance") {
+            window.__kisoStorageUpdates++;
+          }
+        });
+      });
+
       await applyCombinationToStorage(pool.gallery, state);
       await pool.gallery.reload();
       await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Theme generator" }).waitFor();
@@ -363,7 +392,11 @@ async function validateCombination(name, state) {
         interactiveSelector: ".catalog-preview button",
       });
 
-      await pool.example.goto(`${url}?phone-frame#example/dashboard`);
+      await pool.example.waitForFunction(expected => {
+        if (!window.__kisoMountedPreview || !(window.__kisoStorageUpdates > 0)) return false;
+        const ds = document.documentElement.dataset;
+        return Object.entries(expected).every(([key, value]) => (ds[key] ?? null) === value);
+      }, expectedExample);
       await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Overview" }).waitFor();
       await pool.example.locator(".layout-stats").waitFor();
       await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

@@ -1,7 +1,3 @@
-// Unified full test runner: runs React package tests, all 3 Rust crates (unit,
-// integration, and doctests), all 39 standalone browser checks, and all 20
-// Gallery browser tests in parallel inside one wall-clock command.
-// Usage: KISO_FULL_SWEEP=1 node scripts/run-all-tests.mjs [--json] [--top=15]
 import { spawn } from 'node:child_process';
 import { existsSync, globSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -43,12 +39,25 @@ function execCapture(cmd, args, cwd) {
 }
 
 async function runReactTests() {
-  const files = globSync('packages/kiso-react/tests/*.test.mjs', { cwd: root }).sort();
+  const packageFiles = globSync('packages/kiso-react/tests/*.test.mjs', { cwd: root }).sort();
+  const scriptFiles = globSync('scripts/tests/*.test.mjs', { cwd: root }).sort();
+  const files = [...packageFiles, ...scriptFiles];
   const res = await execCapture(process.execPath, ['--test', '--test-concurrency=12', '--test-reporter=tap', ...files], root);
   const pass = Number(res.stdout.match(/(?:#|ℹ) pass (\d+)/)?.[1] ?? 0);
   const fail = Number(res.stdout.match(/(?:#|ℹ) fail (\d+)/)?.[1] ?? 0);
   const skipped = Number(res.stdout.match(/(?:#|ℹ) skipped (\d+)/)?.[1] ?? 0);
-  return { name: 'react', passed: pass, failed: fail || (res.code ? 1 : 0), skipped, ms: +res.ms.toFixed(1), code: res.code, stdout: res.stdout, stderr: res.stderr };
+  return {
+    name: 'react',
+    packageFiles: packageFiles.length,
+    scriptFiles: scriptFiles.length,
+    passed: pass,
+    failed: fail || (res.code ? 1 : 0),
+    skipped,
+    ms: +res.ms.toFixed(1),
+    code: res.code,
+    stdout: res.stdout,
+    stderr: res.stderr,
+  };
 }
 
 async function runRustCrate(dir, label) {
@@ -120,7 +129,14 @@ const summary = {
   lock_ms: +(tLock - tWall0).toFixed(1),
   totals: { passed: totalPassed, failed: totalFailed, skipped: totalSkipped },
   streams: {
-    react: { passed: reactRes.passed, failed: reactRes.failed, skipped: reactRes.skipped, ms: reactRes.ms },
+    react: {
+      package_files: reactRes.packageFiles,
+      script_files: reactRes.scriptFiles,
+      passed: reactRes.passed,
+      failed: reactRes.failed,
+      skipped: reactRes.skipped,
+      ms: reactRes.ms,
+    },
     rust: {
       passed: rustPassed,
       failed: rustFailed,
@@ -154,7 +170,7 @@ if (jsonOut) {
   console.log(JSON.stringify(summary, null, 2));
 } else {
   console.log(`\nFull suite (${summary.fullSweep ? 'KISO_FULL_SWEEP=1' : 'PR matrix'}): ${totalPassed} passed, ${totalFailed} failed, ${totalSkipped} skipped in ${(totalWallMs / 1000).toFixed(2)}s (${totalWallMs}ms)`);
-  console.log(`  react:      ${reactRes.passed} pass, ${reactRes.failed} fail (${reactRes.ms}ms)`);
+  console.log(`  react:      ${reactRes.passed} pass, ${reactRes.failed} fail (${reactRes.ms}ms; ${reactRes.packageFiles} package + ${reactRes.scriptFiles} script files)`);
   console.log(`  rust:       ${rustPassed} pass, ${rustFailed} fail (${rustWallMs}ms; tokens=${rustTokens.passed}/${rustTokens.ms}ms, core=${rustCore.passed}/${rustCore.ms}ms, tui=${rustTui.passed}/${rustTui.ms}ms)`);
   console.log(`  standalone: ${standalonePassed} pass, ${standaloneFailed} fail (${browserFiles.length} files)`);
   console.log(`  gallery:    ${galleryPassed} pass, ${galleryFailed} fail (${galleryFiles.length} files)`);

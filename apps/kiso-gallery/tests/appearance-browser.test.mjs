@@ -1097,3 +1097,77 @@ test("presets replace the fields they do not define", async () => {
     }
   } finally { await page.close(); }
 });
+
+test("split production entries wait for stylesheets before mount under delayed CSS", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.route("https://fonts.googleapis.com/**", route => route.abort());
+  await context.addInitScript(() => {
+    localStorage.setItem("kiso-gallery-appearance", JSON.stringify({ chartLine: "stepped", chartLayout: "compact" }));
+  });
+  try {
+    const delayed = await context.newPage();
+    const errors = [];
+    delayed.on("pageerror", error => errors.push(error.message));
+    await delayed.route(`${url}assets/*.css`, async route => {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await delayed.goto(`${url}?phone-frame#example/dashboard`);
+    const chart = delayed.locator('[data-slot="chart"]').first();
+    await chart.waitFor();
+    const phoneState = await delayed.evaluate(() => {
+      const node = document.querySelector('[data-slot="chart"]');
+      return {
+        htmlLine: document.documentElement.dataset.chartLine,
+        htmlLayout: document.documentElement.dataset.chartLayout,
+        line: node?.dataset.line ?? null,
+        layout: node?.dataset.layout ?? null,
+        css: [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.href).pathname).filter(p => p.startsWith("/assets/")),
+        js: [...document.querySelectorAll('script[type="module"]')].map(s => new URL(s.src).pathname),
+      };
+    });
+    assert.equal(phoneState.htmlLine, "stepped");
+    assert.equal(phoneState.htmlLayout, "compact");
+    assert.equal(phoneState.line, "stepped");
+    assert.equal(phoneState.layout, "compact");
+    assert.equal(phoneState.css.length, 1);
+    assert.match(phoneState.css[0], /^\/assets\/app-.*\.css$/);
+    assert.equal(phoneState.js.length, 1);
+    assert.match(phoneState.js[0], /^\/assets\/phone-.*\.js$/);
+    assert.deepEqual(errors, []);
+    await delayed.close();
+
+    for (const [path, selector, jsPattern, minCss] of [
+      ["#intro", ".catalog-header", /^\/assets\/gallery-.*\.js$/, 2],
+      ["?phone-frame#example/dashboard", '[data-slot="chart"]', /^\/assets\/phone-.*\.js$/, 1],
+      ["?frame#example/dashboard", '[data-slot="chart"]', /^\/assets\/standalone-.*\.js$/, 2],
+    ]) {
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", error => pageErrors.push(error.message));
+      try {
+        await page.goto(`${url}${path}`);
+        await page.locator(selector).first().waitFor();
+        const state = await page.evaluate(() => ({
+          css: [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.href).pathname).filter(p => p.startsWith("/assets/")),
+          js: [...document.querySelectorAll('script[type="module"]')].map(s => new URL(s.src).pathname),
+          line: document.querySelector('[data-slot="chart"]')?.dataset.line ?? null,
+          layout: document.querySelector('[data-slot="chart"]')?.dataset.layout ?? null,
+        }));
+        assert(state.css.length >= minCss, `${path}: expected at least ${minCss} entry stylesheets`);
+        assert.match(state.css[0], /^\/assets\/app-.*\.css$/, `${path}: base app stylesheet precedes entry overrides`);
+        assert.equal(state.js.length, 1, `${path}: loads a single entry script`);
+        assert.match(state.js[0], jsPattern, `${path}: loads matching entry script`);
+        if (selector === '[data-slot="chart"]') {
+          assert.equal(state.line, "stepped", path);
+          assert.equal(state.layout, "compact", path);
+        }
+        assert.deepEqual(pageErrors, [], path);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});

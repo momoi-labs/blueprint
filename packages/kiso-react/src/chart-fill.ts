@@ -44,7 +44,6 @@ export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: st
     measure()
     return () => observer.disconnect()
   }, [fill, frame, cacheKey, fallback])
-  // In jsdom / SSR (no ResizeObserver), stay ready immediately.
   const ready = !fill || dims !== undefined || typeof ResizeObserver === "undefined"
   return { fill, height: fill ? dims?.height : undefined, width: fill ? dims?.width : undefined, ready }
 }

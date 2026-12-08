@@ -1,6 +1,3 @@
-// Thin vite shim used only when running inside the shared test runtime.
-// Redirects createServer() to the prebuilt fixtures static server and preview()
-// to the gallery static server without spawning per-file Vite servers.
 export async function createServer() {
   const rt = globalThis.__KISO_RUNTIME__;
   if (!rt?.fixturesPort) {

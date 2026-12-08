@@ -1,7 +1,3 @@
-// Shared in-memory static server and fresh Chromium browser pool for test runs.
-// Inside run-all-tests / run-browser-checks / run-gallery-tests, tests reuse
-// the run's freshly started server and browser pool with isolated contexts.
-// When invoked directly, each file still boots and cleans up its own server and browser.
 import http from 'node:http';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
@@ -164,18 +160,45 @@ export async function createSharedRuntime({
     ]
     : [];
 
-  const [server, pool1, pool2, pool16] = await Promise.all([
-    startStaticServer(kind),
-    Promise.all(Array.from({ length: browsers }, () => browserType.launch({ args: baseArgs }))),
-    Promise.all(Array.from({ length: scale2Browsers }, () => browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=2'] }))),
-    Promise.all(Array.from({ length: scale16Browsers }, () => browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=1.6'] }))),
-  ]);
+  const effectiveScale2 = engineName === 'chromium' ? scale2Browsers : 0;
+  const effectiveScale16 = engineName === 'chromium' ? scale16Browsers : 0;
+
+  let server = null;
+  const launched = [];
+  const trackLaunch = promise => promise.then(browser => {
+    launched.push(browser);
+    return browser;
+  });
+
+  let pool1, pool2, pool16;
+  try {
+    [server, pool1, pool2, pool16] = await Promise.all([
+      startStaticServer(kind),
+      Promise.all(Array.from({ length: browsers }, () => trackLaunch(browserType.launch(baseArgs.length ? { args: baseArgs } : undefined)))),
+      Promise.all(Array.from({ length: effectiveScale2 }, () => trackLaunch(browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=2'] })))),
+      Promise.all(Array.from({ length: effectiveScale16 }, () => trackLaunch(browserType.launch({ args: [...scaleArgs, '--force-device-scale-factor=1.6'] })))),
+    ]);
+  } catch (err) {
+    await Promise.all([
+      ...launched.map(b => b.close().catch(() => {})),
+      server?.close?.().catch(() => {}),
+    ]);
+    throw err;
+  }
 
   const pools = new Map([
     [1, { list: pool1, next: 0 }],
     [2, { list: pool2, next: 0 }],
     [1.6, { list: pool16, next: 0 }],
   ]);
+  const directBrowsers = new Set();
+
+  const hasPool = (scale = 1) => (pools.get(scale)?.list.length ?? 0) > 0;
+  const trackDirectBrowser = browser => {
+    directBrowsers.add(browser);
+    browser.once?.('disconnected', () => directBrowsers.delete(browser));
+    return browser;
+  };
 
   const getBrowser = (scale = 1) => {
     const entry = pools.get(scale)?.list.length ? pools.get(scale) : pools.get(1);
@@ -198,7 +221,8 @@ export async function createSharedRuntime({
   };
 
   const close = async () => {
-    const all = [...pool1, ...pool2, ...pool16];
+    const all = [...pool1, ...pool2, ...pool16, ...directBrowsers];
+    directBrowsers.clear();
     await Promise.all([...all.map(b => b.close().catch(() => {})), server.close()]);
   };
 
@@ -209,6 +233,8 @@ export async function createSharedRuntime({
     galleryUrl: server.galleryUrl,
     fixturesPort: server.fixturesPort,
     galleryPort: server.galleryPort,
+    hasPool,
+    trackDirectBrowser,
     getBrowser,
     poolFor: (scale = 1) => (pools.get(scale)?.list ?? pool1),
     close,
@@ -217,7 +243,8 @@ export async function createSharedRuntime({
 
 export async function acquireBrowserRuntime({ kind = 'fixtures', scale = 1, engine } = {}) {
   const shared = globalThis.__KISO_RUNTIME__;
-  if (shared) {
+  const engineName = resolveBrowserEngine(engine);
+  if (shared && shared.engine === engineName && shared.hasPool?.(scale)) {
     return {
       shared: true,
       engine: shared.engine,
@@ -231,11 +258,9 @@ export async function acquireBrowserRuntime({ kind = 'fixtures', scale = 1, engi
   }
 
   const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-  const engineName = resolveBrowserEngine(engine);
   const browserType = pw[engineName];
   const launchArgs = engineName === 'chromium' && scale !== 1 ? [`--force-device-scale-factor=${scale}`] : [];
 
-  // Prefer prebuilt static fixtures/gallery; fall back to Vite when fixtures aren't prebuilt.
   if (kind === 'fixtures' && !existsSync(fixturesDistDir)) {
     const { createServer } = await import('vite');
     const viteServer = await createServer({ root: repoRoot, configFile: false, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
