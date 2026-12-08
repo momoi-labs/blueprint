@@ -71,11 +71,15 @@ for (const width of fullSweep ? widths : [1440]) test(`every generator option ta
             const appearance = window.kisoAppearance;
             appearance.save({ ...appearance.defaults, ...look });
             window.dispatchEvent(new StorageEvent("storage", { key: "kiso-gallery-appearance", storageArea: localStorage }));
+            return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           }, look);
           await tab(panel, name);
           if (name === "Phone") {
             const override = panel.getByRole("radiogroup", { name: "Same as desktop", exact: true }).getByRole("radio", { name: "Override", exact: true });
-            if (await override.getAttribute("aria-checked") !== "true") await override.click();
+            if (await override.getAttribute("aria-checked") !== "true") {
+              await override.click();
+              await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            }
           }
           return page.evaluate(() => window.generatorProbe.list());
         };

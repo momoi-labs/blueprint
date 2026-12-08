@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 const testApiUrl = new URL('./test-api.mjs', import.meta.url).href;
 const viteShimUrl = new URL('./vite-shim.mjs', import.meta.url).href;
 const pwShimUrl = new URL('./playwright-shim.mjs', import.meta.url).href;
+const shardHelperUrl = new URL('../../apps/kiso-gallery/tests/shard.mjs', import.meta.url).href;
 const libDir = new URL('./', import.meta.url).href;
 
 let installed = false;
@@ -30,7 +31,12 @@ export function installFastHooks() {
       if (specifier === 'vite?real') {
         return nextResolve('vite', context);
       }
-      return nextResolve(specifier, context);
+      const resolved = nextResolve(specifier, context);
+      const collector = globalThis.__KISO_COLLECTOR__;
+      if (collector && resolved.url === shardHelperUrl) {
+        return { ...resolved, url: `${shardHelperUrl}?suite=${collector.id}` };
+      }
+      return resolved;
     },
   });
 }

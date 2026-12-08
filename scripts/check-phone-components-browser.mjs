@@ -49,6 +49,7 @@ test('A side drawer keeps a field under its label', async () => {
   const label=await page.getByText('Drawer name').boundingBox();
   const input=await page.getByRole('textbox', { name: 'Drawer name' }).boundingBox();
   assert(input.y - (label.y + label.height) < 24, `The field is ${input.y - label.y - label.height}px below its label`);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
 });
@@ -56,6 +57,7 @@ test('A controlled command palette returns focus to the button that opened it', 
   await page.locator('#palette').focus();
   await page.keyboard.press('Enter');
   await page.getByRole('combobox', { name: 'Search commands' }).or(page.getByRole('textbox', { name: 'Search commands' })).waitFor();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.activeElement?.id === 'palette');
 });

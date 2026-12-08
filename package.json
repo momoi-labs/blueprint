@@ -26,7 +26,7 @@
     "release": "npm run build:packages && changeset publish",
     "build:packages": "npm run build --workspace=@momoi-labs/kiso && npm run build --workspace=@momoi-labs/kiso-react",
     "build:demo": "npm run build:packages && npm run build --workspace=kiso-react-prototype",
-    "check:react": "npm run build:demo && node scripts/check-metrics.mjs && node --test packages/kiso-react/tests/*.test.mjs && node scripts/check-react-package.mjs",
+    "check:react": "npm run build:demo && node scripts/check-metrics.mjs && node --test packages/kiso-react/tests/*.test.mjs scripts/tests/*.test.mjs && node scripts/check-react-package.mjs",
     "check:browser": "npm run build:packages && npm run build:fixtures && node scripts/run-browser-checks.mjs",
     "check:gallery": "npm run build:gallery && node scripts/run-gallery-tests.mjs",
     "check:changed": "node scripts/check-changed.mjs",
