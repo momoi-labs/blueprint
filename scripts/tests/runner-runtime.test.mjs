@@ -419,6 +419,26 @@ test('suite-runner restores previous global runtime when close throws and preser
   }
 });
 
+test('suite-runner retains recorded test failures when cleanup fails', async t => {
+  const file = join(tempDir, 'f8-bad-test.test.mjs');
+  writeFileSync(file, `import { test } from 'node:test'; test('failed assertion', () => { throw new Error('primary test failure'); });`);
+  const closeError = new Error('secondary browser close failure');
+  const diagnostics = t.mock.method(console, 'error', () => {});
+  const result = await runTestSuites({
+    files: [file],
+    quiet: true,
+    createRuntime: async () => ({
+      async close() { throw closeError; },
+    }),
+  });
+
+  assert.equal(result.failed, 1);
+  assert.equal(result.failures[0].name, 'failed assertion');
+  assert.equal(result.failures[0].error.message, 'primary test failure');
+  assert.equal(result.testDurations[0].ok, false);
+  assert.equal(diagnostics.mock.calls[0].arguments[1], closeError);
+});
+
 test('run-all-tests rejects missing, unverifiable, and stale prepared fixtures under the browser lock', () => {
   const fakeRoot = join(tempDir, 'fake-run-all-repo');
   mkdirSync(join(fakeRoot, 'packages/kiso-react/dist'), { recursive: true });
