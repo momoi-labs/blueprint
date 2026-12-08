@@ -36,12 +36,11 @@ function addProbe() {
   const key = option => `${name(option.closest("[role=radiogroup], fieldset"))}: ${option.getAttribute("aria-label") ?? option.value ?? text(option)}`;
   window.generatorProbe = {
     list: () => options().map(option => ({ key: key(option), off: option.disabled || option.closest("fieldset")?.disabled === true, checked: checked(option) })),
-    aim: async name => {
+    aim: name => {
       const option = options().find(option => key(option) === name);
       if (!option) return null;
       const target = option.closest("label") ?? option;
       target.scrollIntoView({ block: "center", behavior: "instant" });
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const box = target.getBoundingClientRect();
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
       const hit = document.elementFromPoint(x, y);
@@ -60,35 +59,45 @@ function header() {
 
 const looks = fullSweep ? [{}, { appShell: "default" }, { borderStyle: "manga", cornerMarks: "ticks", outerBorderStyle: "inherit", outerCornerMarks: "inherit" }] : [{}];
 for (const width of fullSweep ? widths : [1440]) test(`every generator option takes a click at ${width}px`, async () => {
-  const page = await open(width);
-  try {
-    let clicked = 0;
-    for (const look of looks) for (const name of ["Look", "Layout", "Frame", "Canvas", "Phone", "Gallery"]) {
-      const reset = async () => {
-        await page.evaluate(look => { const appearance = window.kisoAppearance; appearance.save({ ...appearance.defaults, ...look }); }, look);
-        await page.reload();
-        const panel = await openGenerator(page);
-        await page.evaluate(addProbe);
-        await tab(panel, name);
-        if (name === "Phone") await panel.getByRole("radiogroup", { name: "Same as desktop", exact: true }).getByRole("radio", { name: "Override", exact: true }).click();
-        return page.evaluate(() => window.generatorProbe.list());
-      };
-      const first = await reset();
-      const keys = list => list.map(option => option.key).join("|");
-      assert.equal(new Set(first.map(option => option.key)).size, first.length, `${name} option names are unique`);
-      for (const option of first.filter(option => !option.off && !option.checked)) {
-        const now = await page.evaluate(() => window.generatorProbe.list());
-        if (keys(now) !== keys(first) || now.find(next => next.key === option.key).off) await reset();
-        if (await page.evaluate(key => window.generatorProbe.checked(key), option.key)) continue;
-        const aim = await page.evaluate(key => window.generatorProbe.aim(key), option.key);
-        assert.ok(aim.hit, `${name} / ${option.key} is covered by ${aim.over}`);
-        await page.mouse.click(aim.x, aim.y);
-        await page.waitForFunction(key => window.generatorProbe.checked(key), option.key, { timeout: 2000 }).catch(() => assert.fail(`${name} / ${option.key} did not take the click`));
-        clicked++;
+  const counts = await Promise.all(looks.map(async look => {
+    const page = await open(width, look);
+    try {
+      const panel = await openGenerator(page);
+      await page.evaluate(addProbe);
+      let clicked = 0;
+      for (const name of ["Look", "Layout", "Frame", "Canvas", "Phone", "Gallery"]) {
+        const reset = async () => {
+          await page.evaluate(look => {
+            const appearance = window.kisoAppearance;
+            appearance.save({ ...appearance.defaults, ...look });
+            window.dispatchEvent(new StorageEvent("storage", { key: "kiso-gallery-appearance", storageArea: localStorage }));
+          }, look);
+          await tab(panel, name);
+          if (name === "Phone") {
+            const override = panel.getByRole("radiogroup", { name: "Same as desktop", exact: true }).getByRole("radio", { name: "Override", exact: true });
+            if (await override.getAttribute("aria-checked") !== "true") await override.click();
+          }
+          return page.evaluate(() => window.generatorProbe.list());
+        };
+        const first = await reset();
+        const keys = list => list.map(option => option.key).join("|");
+        assert.equal(new Set(first.map(option => option.key)).size, first.length, `${name} option names are unique`);
+        for (const option of first.filter(option => !option.off && !option.checked)) {
+          const now = await page.evaluate(() => window.generatorProbe.list());
+          if (keys(now) !== keys(first) || now.find(next => next.key === option.key).off) await reset();
+          if (await page.evaluate(key => window.generatorProbe.checked(key), option.key)) continue;
+          const aim = await page.evaluate(key => window.generatorProbe.aim(key), option.key);
+          assert.ok(aim.hit, `${name} / ${option.key} is covered by ${aim.over}`);
+          await page.mouse.click(aim.x, aim.y);
+          await page.waitForFunction(key => window.generatorProbe.checked(key), option.key, { timeout: 5000 }).catch(() => assert.fail(`${name} / ${option.key} did not take the click`));
+          clicked++;
+        }
       }
-    }
-    assert.ok(clicked > 100, `clicked ${clicked} options`);
-  } finally { await page.close(); }
+      return clicked;
+    } finally { await page.close(); }
+  }));
+  const clicked = counts.reduce((a, b) => a + b, 0);
+  assert.ok(clicked > 100, `clicked ${clicked} options`);
 });
 
 for (const width of widths) test(`Shell right and Brand bar reach the preview and the code at ${width}px`, async () => {
@@ -113,7 +122,10 @@ for (const width of widths) test(`Shell right and Brand bar reach the preview an
       assert.equal(await page.evaluate(attribute => JSON.parse(localStorage.getItem("kiso-gallery-appearance"))[attribute], attribute), value);
       await frame().waitForFunction(([attribute, value]) => document.documentElement.dataset[attribute] === value, [attribute, value]);
     }
-    await page.waitForTimeout(500);
+    await frame().waitForFunction(startLeft => {
+      const box = document.querySelector(".app-shell > main, .app-shell > [data-slot='app-shell-main']").getBoundingClientRect();
+      return innerWidth - box.right === 0 && box.left < startLeft;
+    }, start.left);
     const end = await main();
     assert.ok(start.right > 0 && end.right === 0, `Shell right fill moves the main panel to the right edge: ${start.right} to ${end.right}`);
     assert.ok(end.left < start.left, `Brand bar full row joins the bar to the main panel: ${start.left} to ${end.left}`);
@@ -141,21 +153,24 @@ test("the Overview page header keeps the page gap in every preset", async () => 
     }
   } finally { await page.close(); }
   assert.ok(looks.length >= 2, "the generator lists presets");
-  for (const width of widths) {
+  await Promise.all(widths.map(async width => {
     const frame = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: "dark" });
     frame.setDefaultTimeout(10_000);
     await frame.route("https://fonts.googleapis.com/**", route => route.abort());
     try {
       await frame.goto(`${url}?phone-frame#example/dashboard`);
+      await frame.locator(".page > .layout-stats").waitFor();
+      await frame.evaluate(() => document.fonts.ready);
       for (const { label, look } of looks) {
-        await frame.evaluate(look => window.kisoAppearance.save(look), look);
-        await frame.reload();
-        await frame.locator(".page > .layout-stats").waitFor();
-        await frame.evaluate(() => document.fonts.ready);
+        await frame.evaluate(look => {
+          window.kisoAppearance.save(look);
+          window.dispatchEvent(new StorageEvent("storage", { key: "kiso-gallery-appearance", storageArea: localStorage }));
+        }, look);
+        await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
         const seen = await frame.evaluate(header);
         assert.equal(seen.parts, 3, `${label} at ${width}px shows the title, the description and the actions`);
         assert.ok(seen.space >= seen.gap - 0.5, `${label} at ${width}px: the header ends ${seen.space}px above the stats, the page gap is ${seen.gap}px`);
       }
     } finally { await frame.close(); }
-  }
+  }));
 });

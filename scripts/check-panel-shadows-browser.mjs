@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { appearanceCode } from '../apps/kiso-gallery/src/appearance-settings.ts';
+import { decodePng } from './lib/png.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 let server, browser, url;
 before(async () => {
@@ -30,149 +31,172 @@ const marks = ['none', 'ticks', 'brackets', 'arcs', 'dots', 'diagonal'];
 const shadows = ['none', 'hard', 'soft'];
 
 test('all 5,760 combined appearance tuples render on Card and DiagramNode', async () => {
-  const page = await open('shadowMatrix');
-  try {
-    const tuples = [];
-    for (const theme of ['light', 'dark']) for (const borderStyle of borders) for (const cornerStyle of corners)
-      for (const cornerSize of sizes) for (const cornerMarks of marks) for (const shadowStyle of shadows)
-        tuples.push({ theme, borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle });
-    let checked = 0;
-    for (let start = 0; start < tuples.length; start += 48) {
-      const batch = tuples.slice(start, start + 48);
-      await page.evaluate(async batch => {
-        window.setShadowTuples(batch);
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      }, batch);
-      const failures = await page.evaluate(batch => batch.flatMap((tuple, index) => {
-        const scope = document.getElementById(`tuple-${index}`), errors = [];
-        for (const el of [scope.querySelector('.card'), scope.querySelector('.diagram-node')]) {
-          const s = getComputedStyle(el), before = getComputedStyle(el, '::before'), after = getComputedStyle(el, '::after');
-          // The first span is the shadow layer; the panel-shadow element stays for the Pixel fill.
-          const layer = getComputedStyle(el.querySelector(':scope > .panel-shadow > span'));
-          const child = getComputedStyle(el.querySelector(':scope > .panel-shadow > span > span'));
-          const paint = getComputedStyle(el.querySelector(':scope > .panel-shadow > span'));
-          const expressive = ['manga', 'brush'].includes(tuple.borderStyle);
-          const shaped = tuple.cornerStyle === 'pixel' || expressive;
-          const x = tuple.borderStyle === 'rail' ? -3 : tuple.borderStyle === 'base' ? 0 : 3;
-          const y = tuple.borderStyle === 'rail' ? 0 : 3;
-          const shadow = tuple.shadowStyle;
-          const fail = message => errors.push({ tuple, slot: el.dataset.slot, message, shadow: s.boxShadow, filter: layer.filter, contour: child.clipPath });
-          if (shadow === 'none' && s.boxShadow !== 'none') fail('None must remove panel elevation');
-          if (shadow !== 'none' && !s.boxShadow.endsWith(`${x}px ${y}px ${shadow === 'soft' ? 8 : 0}px 0px`)) fail('Wrong projection geometry');
-          if (shadow !== 'none' && s.boxShadow.includes(', color')) fail('Stacked projection');
-          if (shadow !== 'none' && !shaped && !s.boxShadow.startsWith('color(srgb 0 0 0 /')) fail('Projection must stay neutral');
-          if (layer.display !== (shadow === 'none' ? 'none' : 'block')) fail('Missing isolated layer');
-          if (Number(paint.opacity) !== Number(shaped)) fail('Wrong contour activation');
-          if (shaped && shadow !== 'none' && (child.clipPath === 'none' || layer.clipPath === 'none')) fail('Missing silhouette/source mask');
-          const scale = { off: 0, small: .5, medium: 1, large: 1.5 }[tuple.cornerSize];
-          const radius = expressive || tuple.cornerStyle === 'pixel' || tuple.cornerStyle === 'square' ? 0 : (tuple.cornerStyle === 'rounded' ? 16 : 12) * scale;
-          if (parseFloat(s.borderTopLeftRadius) !== radius) fail('Corner geometry changed');
-          if (s.borderTopStyle !== (tuple.borderStyle === 'none' ? 'none' : tuple.borderStyle === 'dash' ? 'dashed' : 'solid')) fail('Border choice changed');
-          if (tuple.borderStyle === 'none' && after.content !== 'none') fail('Borderless marks revived');
-          if (tuple.cornerMarks === 'none' && after.opacity !== '0') fail('Disabled marks revived');
-          if (tuple.cornerMarks === 'arcs' && (expressive || tuple.cornerStyle === 'pixel') && after.opacity !== '0') fail('Incompatible arcs revived');
-          if (tuple.cornerMarks === 'brackets' && tuple.borderStyle === 'brush' && after.opacity !== '0') fail('Incompatible brackets revived');
-          if (before.pointerEvents !== 'none') fail('Decoration intercepts input');
-          const input = el.querySelector('.input') ?? scope.querySelector('.input');
-          const baseline = document.querySelector(`#tuple-${index - index % 3} .input`);
-          if (getComputedStyle(input).boxShadow !== getComputedStyle(baseline).boxShadow) fail('Input acquired projection');
-        }
-        return errors;
-      }), batch);
-      assert.deepEqual(failures, [], `Batch ${start}`);
-      checked += batch.length;
-    }
-    assert.equal(checked, 5760);
-    console.log(`Verified ${checked} tuples on each of Card and DiagramNode (11,520 rendered panels).`);
-  } finally { await page.close(); }
+  const tuples = [];
+  for (const theme of ['light', 'dark']) for (const borderStyle of borders) for (const cornerStyle of corners)
+    for (const cornerSize of sizes) for (const cornerMarks of marks) for (const shadowStyle of shadows)
+      tuples.push({ theme, borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle });
+  const workers = 8;
+  const chunkSize = Math.ceil(tuples.length / workers);
+  const chunks = Array.from({ length: workers }, (_, i) => tuples.slice(i * chunkSize, (i + 1) * chunkSize));
+  const counts = await Promise.all(chunks.map(async (chunk, wIdx) => {
+    const page = await open('shadowMatrix');
+    let localChecked = 0;
+    try {
+      for (let start = 0; start < chunk.length; start += 48) {
+        const batch = chunk.slice(start, start + 48);
+        const failures = await page.evaluate(async batch => {
+          window.setShadowTuples(batch);
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return batch.flatMap((tuple, index) => {
+            const scope = document.getElementById(`tuple-${index}`), errors = [];
+            for (const el of [scope.querySelector('.card'), scope.querySelector('.diagram-node')]) {
+              const s = getComputedStyle(el), before = getComputedStyle(el, '::before'), after = getComputedStyle(el, '::after');
+              const layer = getComputedStyle(el.querySelector(':scope > .panel-shadow > span'));
+              const child = getComputedStyle(el.querySelector(':scope > .panel-shadow > span > span'));
+              const paint = getComputedStyle(el.querySelector(':scope > .panel-shadow > span'));
+              const expressive = ['manga', 'brush'].includes(tuple.borderStyle);
+              const shaped = tuple.cornerStyle === 'pixel' || expressive;
+              const x = tuple.borderStyle === 'rail' ? -3 : tuple.borderStyle === 'base' ? 0 : 3;
+              const y = tuple.borderStyle === 'rail' ? 0 : 3;
+              const shadow = tuple.shadowStyle;
+              const fail = message => errors.push({ tuple, slot: el.dataset.slot, message, shadow: s.boxShadow, filter: layer.filter, contour: child.clipPath });
+              if (shadow === 'none' && s.boxShadow !== 'none') fail('None must remove panel elevation');
+              if (shadow !== 'none' && !s.boxShadow.endsWith(`${x}px ${y}px ${shadow === 'soft' ? 8 : 0}px 0px`)) fail('Wrong projection geometry');
+              if (shadow !== 'none' && s.boxShadow.includes(', color')) fail('Stacked projection');
+              if (shadow !== 'none' && !shaped && !s.boxShadow.startsWith('color(srgb 0 0 0 /')) fail('Projection must stay neutral');
+              if (layer.display !== (shadow === 'none' ? 'none' : 'block')) fail('Missing isolated layer');
+              if (Number(paint.opacity) !== Number(shaped)) fail('Wrong contour activation');
+              if (shaped && shadow !== 'none' && (child.clipPath === 'none' || layer.clipPath === 'none')) fail('Missing silhouette/source mask');
+              const scale = { off: 0, small: .5, medium: 1, large: 1.5 }[tuple.cornerSize];
+              const radius = expressive || tuple.cornerStyle === 'pixel' || tuple.cornerStyle === 'square' ? 0 : (tuple.cornerStyle === 'rounded' ? 16 : 12) * scale;
+              if (parseFloat(s.borderTopLeftRadius) !== radius) fail('Corner geometry changed');
+              if (s.borderTopStyle !== (tuple.borderStyle === 'none' ? 'none' : tuple.borderStyle === 'dash' ? 'dashed' : 'solid')) fail('Border choice changed');
+              if (tuple.borderStyle === 'none' && after.content !== 'none') fail('Borderless marks revived');
+              if (tuple.cornerMarks === 'none' && after.opacity !== '0') fail('Disabled marks revived');
+              if (tuple.cornerMarks === 'arcs' && (expressive || tuple.cornerStyle === 'pixel') && after.opacity !== '0') fail('Incompatible arcs revived');
+              if (tuple.cornerMarks === 'brackets' && tuple.borderStyle === 'brush' && after.opacity !== '0') fail('Incompatible brackets revived');
+              if (before.pointerEvents !== 'none') fail('Decoration intercepts input');
+              const input = el.querySelector('.input') ?? scope.querySelector('.input');
+              const baseline = document.querySelector(`#tuple-${index - index % 3} .input`);
+              if (getComputedStyle(input).boxShadow !== getComputedStyle(baseline).boxShadow) fail('Input acquired projection');
+            }
+            return errors;
+          });
+        }, batch);
+        assert.deepEqual(failures, [], `Worker ${wIdx} batch ${start}`);
+        localChecked += batch.length;
+      }
+      return localChecked;
+    } finally { await page.close(); }
+  }));
+  const checked = counts.reduce((a, b) => a + b, 0);
+  assert.equal(checked, 5760);
+  console.log(`Verified ${checked} tuples on each of Card and DiagramNode (11,520 rendered panels).`);
 });
 
-// Decode actual browser screenshots in its canvas. The contour mask describes
-// where pixels may change, not whether a CSS variable happens to be set.
-async function pixels(page, off, on, geometry, soft) {
-  return page.evaluate(async ({ off, on, geometry, soft }) => {
-    async function image(source) {
-      const img = new Image(); img.src = `data:image/png;base64,${source}`; await img.decode();
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
-      return { width: img.width, height: img.height, data: ctx.getImageData(0, 0, img.width, img.height).data };
-    }
-    const a = await image(off), b = await image(on);
-    const mask = document.createElement('canvas'); mask.width = a.width; mask.height = a.height;
-    const ctx = mask.getContext('2d');
-    const coord = (value, dimension) => [...value.matchAll(/([+-]?\s*\d+(?:\.\d+)?)(px|%)/g)]
-      .reduce((sum, [, amount, unit]) => sum + Number(amount.replace(/\s/g, '')) * (unit === '%' ? dimension / 100 : 1), 0);
-    const points = geometry.contour.slice(8, -1).split(',').map(point => {
-      const values = point.trim().match(/calc\([^)]*\)|[-\d.]+(?:px|%)/g);
-      return [coord(values[0], geometry.width) + geometry.x, coord(values[1], geometry.height) + geometry.y];
-    });
-    const path = new Path2D(); points.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath();
-    let insideChanges = 0, exteriorChanges = 0, unexpected = 0, maxInterior = 0, softReach = 0;
-    const unexpectedSamples = [];
-    for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) {
-      const i = (y * a.width + x) * 4;
-      const diff = Math.max(...[0, 1, 2].map(channel => Math.abs(a.data[i + channel] - b.data[i + channel])));
-      const inside = ctx.isPointInPath(path, x + .5, y + .5);
-      const deep = inside && [[-3, 0], [3, 0], [0, -3], [0, 3]].every(([dx, dy]) => ctx.isPointInPath(path, x + .5 + dx, y + .5 + dy));
-      if (deep) { maxInterior = Math.max(maxInterior, diff); if (diff > 1) insideChanges++; }
-      if (!inside && diff > 1) {
+function pointInPolygon(points, px, py) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const xi = points[i][0], yi = points[i][1];
+    const xj = points[j][0], yj = points[j][1];
+    if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+// Decode actual browser PNG screenshots directly in Node. Only pixels that changed
+// between off and on are tested against the contour polygon (mathematically identical).
+function pixels(offImg, onImg, geometry, soft) {
+  const a = offImg, b = onImg;
+  const w = a.width, h = a.height;
+  const a32 = new Uint32Array(a.data.buffer, a.data.byteOffset, w * h);
+  const b32 = new Uint32Array(b.data.buffer, b.data.byteOffset, w * h);
+  const coord = (value, dimension) => [...value.matchAll(/([+-]?\s*\d+(?:\.\d+)?)(px|%)/g)]
+    .reduce((sum, [, amount, unit]) => sum + Number(amount.replace(/\s/g, '')) * (unit === '%' ? dimension / 100 : 1), 0);
+  const points = geometry.contour.slice(8, -1).split(',').map(point => {
+    const values = point.trim().match(/calc\([^)]*\)|[-\d.]+(?:px|%)/g);
+    return [coord(values[0], geometry.width) + geometry.x, coord(values[1], geometry.height) + geometry.y];
+  });
+  let insideChanges = 0, exteriorChanges = 0, unexpected = 0, maxInterior = 0, softReach = 0;
+  const unexpectedSamples = [];
+  const ad = a.data, bd = b.data;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = row + x;
+      if (a32[idx] === b32[idx]) continue;
+      const i = idx * 4;
+      const diff = Math.max(Math.abs(ad[i] - bd[i]), Math.abs(ad[i + 1] - bd[i + 1]), Math.abs(ad[i + 2] - bd[i + 2]));
+      const inside = pointInPolygon(points, x + .5, y + .5);
+      if (inside) {
+        const deep = pointInPolygon(points, x - 2.5, y + .5) && pointInPolygon(points, x + 3.5, y + .5)
+          && pointInPolygon(points, x + .5, y - 2.5) && pointInPolygon(points, x + .5, y + 3.5);
+        if (deep) {
+          if (diff > maxInterior) maxInterior = diff;
+          if (diff > 1) insideChanges++;
+        }
+      } else if (diff > 1) {
         exteriorChanges++;
-        const inCast = ctx.isPointInPath(path, x + .5 - geometry.dx, y + .5 - geometry.dy);
-        const nearCast = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => ctx.isPointInPath(path, x + .5 - geometry.dx + dx, y + .5 - geometry.dy + dy));
-        // Chromium can rerasterize the original clipped border when a paint
-        // layer appears. Ignore only its one-pixel antialias fringe, using the
-        // same tolerance as the translated contour. Shadow-only screenshots
-        // confirmed that those pixels belong to the border, not the cast.
-        const nearOriginal = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => ctx.isPointInPath(path, x + .5 + dx, y + .5 + dy));
-        if (!soft && !inCast && !nearCast && !nearOriginal) { unexpected++; if (unexpectedSamples.length < 5) unexpectedSamples.push([x, y, diff]); }
-        if (soft && !inCast && !nearCast && !nearOriginal) softReach++;
+        const cx = x + .5 - geometry.dx, cy = y + .5 - geometry.dy;
+        const inCast = pointInPolygon(points, cx, cy);
+        const nearCast = inCast || pointInPolygon(points, cx - 1, cy) || pointInPolygon(points, cx + 1, cy)
+          || pointInPolygon(points, cx, cy - 1) || pointInPolygon(points, cx, cy + 1);
+        const nearOriginal = nearCast || pointInPolygon(points, x - .5, y + .5) || pointInPolygon(points, x + 1.5, y + .5)
+          || pointInPolygon(points, x + .5, y - .5) || pointInPolygon(points, x + .5, y + 1.5);
+        if (!soft && !nearOriginal) { unexpected++; if (unexpectedSamples.length < 5) unexpectedSamples.push([x, y, diff]); }
+        if (soft && !nearOriginal) softReach++;
       }
     }
-    return { insideChanges, exteriorChanges, unexpected, maxInterior, softReach, ...(unexpected ? { unexpectedSamples, points } : {}) };
-  }, { off, on, geometry, soft });
+  }
+  return { insideChanges, exteriorChanges, unexpected, maxInterior, softReach, ...(unexpected ? { unexpectedSamples, points } : {}) };
 }
 
 for (const theme of ['light', 'dark']) test(`rendered silhouette shadows preserve translucent interiors in ${theme}`, async () => {
-  const page = await open(`shadowPaint&theme=${theme}&marks=none`);
-  try {
+  const jobs = [];
+  for (const fill of ['solid', 'translucent']) for (const contour of ['pixel', 'manga', 'brush']) jobs.push({ fill, contour });
+  const counts = await Promise.all(jobs.map(async ({ fill, contour }) => {
+    const page = await open(`shadowPaint&theme=${theme}&marks=none`);
+    const cdp = await page.context().newCDPSession(page);
     let cases = 0;
-    for (const fill of ['solid', 'translucent']) for (const contour of ['pixel', 'manga', 'brush']) for (const size of ['small', 'medium', 'large']) {
-      await page.evaluate(({ fill, contour, size }) => Object.assign(document.documentElement.dataset, {
-        panelFill: fill, borderStyle: contour === 'pixel' ? 'solid' : contour, cornerStyle: contour === 'pixel' ? 'pixel' : 'square', cornerSize: size, frameDetail: size,
-      }), { fill, contour, size });
-      for (const selector of ['#paint-card', '.diagram-node']) {
-        const el = page.locator(selector);
-        await el.scrollIntoViewIfNeeded();
-        const box = await el.boundingBox();
-        const clip = { x: Math.floor(box.x - 28), y: Math.floor(box.y - 28), width: Math.ceil(box.width + 56), height: Math.ceil(box.height + 56) };
-        for (const shadow of ['hard', 'soft']) {
-          await page.evaluate(() => { document.documentElement.dataset.shadowStyle = 'none'; });
+    try {
+      for (const size of ['small', 'medium', 'large']) {
+        await page.evaluate(({ fill, contour, size }) => Object.assign(document.documentElement.dataset, {
+          panelFill: fill, borderStyle: contour === 'pixel' ? 'solid' : contour, cornerStyle: contour === 'pixel' ? 'pixel' : 'square', cornerSize: size, frameDetail: size, shadowStyle: 'none',
+        }), { fill, contour, size });
+        for (const selector of ['#paint-card', '.diagram-node']) {
+          const el = page.locator(selector);
+          await el.scrollIntoViewIfNeeded();
+          const box = await el.boundingBox();
+          const clip = { x: Math.floor(box.x - 28), y: Math.floor(box.y - 28), width: Math.ceil(box.width + 56), height: Math.ceil(box.height + 56), scale: 1 };
           await el.evaluate(async el => {
             el.dataset.shadowStyle = 'none';
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await new Promise(resolve => requestAnimationFrame(resolve));
           });
-          const off = (await page.screenshot({ clip })).toString('base64');
-          await el.evaluate(async (el, shadow) => {
-            el.dataset.shadowStyle = shadow;
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          }, shadow);
-          const on = (await page.screenshot({ clip })).toString('base64');
-          const geometry = await el.locator(':scope > .panel-shadow > span > span').evaluate((child, clip) => {
-            const rect = child.getBoundingClientRect(), style = getComputedStyle(child);
-            return { contour: style.clipPath, width: rect.width, height: rect.height, x: rect.x - clip.x - 3, y: rect.y - clip.y - 3, dx: 3, dy: 3 };
-          }, clip);
-          const result = await pixels(page, off, on, geometry, shadow === 'soft');
-          const label = `${theme}/${fill}/${contour}/${size}/${selector}/${shadow}: ${JSON.stringify(result)}`;
-          assert.equal(result.insideChanges, 0, `Interior or text/control changed: ${label}`);
-          assert(result.exteriorChanges > 100, `No visible exterior cast: ${label}`);
-          assert.equal(result.unexpected, 0, `Cast does not follow silhouette: ${label}`);
-          if (shadow === 'soft') assert(result.softReach > 50, `Missing blur: ${label}`);
-          cases++;
+          const offImg = decodePng((await cdp.send('Page.captureScreenshot', { format: 'png', clip, optimizeForSpeed: true })).data);
+          for (const shadow of ['hard', 'soft']) {
+            await el.evaluate(async (el, shadow) => {
+              el.dataset.shadowStyle = shadow;
+              await new Promise(resolve => requestAnimationFrame(resolve));
+            }, shadow);
+            const onImg = decodePng((await cdp.send('Page.captureScreenshot', { format: 'png', clip, optimizeForSpeed: true })).data);
+            const geometry = await el.locator(':scope > .panel-shadow > span > span').evaluate((child, clip) => {
+              const rect = child.getBoundingClientRect(), style = getComputedStyle(child);
+              return { contour: style.clipPath, width: rect.width, height: rect.height, x: rect.x - clip.x - 3, y: rect.y - clip.y - 3, dx: 3, dy: 3 };
+            }, clip);
+            const result = pixels(offImg, onImg, geometry, shadow === 'soft');
+            const label = `${theme}/${fill}/${contour}/${size}/${selector}/${shadow}: ${JSON.stringify(result)}`;
+            assert.equal(result.insideChanges, 0, `Interior or text/control changed: ${label}`);
+            assert(result.exteriorChanges > 100, `No visible exterior cast: ${label}`);
+            assert.equal(result.unexpected, 0, `Cast does not follow silhouette: ${label}`);
+            if (shadow === 'soft') assert(result.softReach > 50, `Missing blur: ${label}`);
+            cases++;
+          }
         }
       }
-    }
-    console.log(`${theme}: ${cases} raster comparisons, including source-footprint removal and blur.`);
-  } finally { await page.close(); }
+      return cases;
+    } finally { await cdp.detach().catch(() => {}); await page.close(); }
+  }));
+  console.log(`${theme}: ${counts.reduce((a, b) => a + b, 0)} raster comparisons, including source-footprint removal and blur.`);
 });
 
 test('local border directions, nested shadow overrides and controls remain independent', async () => {
@@ -240,37 +264,40 @@ test('generated HTML and JavaScript render with shipped CSS and cross the phone 
   const init = readFileSync(new URL('../apps/kiso-gallery/public/appearance-init.js', import.meta.url), 'utf8');
   const window = {};
   runInNewContext(init, { window, document: { documentElement: { dataset: {} } }, localStorage: { getItem: () => null } });
-  const page = await browser.newPage({ viewport: { width: 700, height: 700 } });
-  try {
-    await page.route('https://fonts.googleapis.com/**', route => route.abort());
-    for (const theme of ['light', 'dark']) for (const shadowStyle of shadows) for (const phoneShadowStyle of ['inherit', ...shadows]) {
-      const settings = { ...window.kisoAppearance.defaults, theme, shadowStyle, phoneShadowStyle, cornerStyle: 'square', borderStyle: 'rail', cornerMarks: 'none' };
-      const code = appearanceCode(settings);
-      const html = code.html.replace('>\n  <div', '>\n<head><link rel="stylesheet" href="/packages/kiso-react/dist/styles.css"></head><body>\n  <div')
-        .replace('<!-- Your panel content -->', 'Generated panel')
-        .replace('</html>', '<script>' + code.javascript + '</script></body></html>');
-      await page.route('**/generated-shadow.html', route => route.fulfill({ contentType: 'text/html', body: html }));
-      await page.goto(new URL('/generated-shadow.html', url).href);
-      await page.locator('.card').waitFor();
-      for (const width of [700, 699, 390, 1440]) {
-        await page.setViewportSize({ width, height: 700 });
-        const expected = width < 700 && phoneShadowStyle !== 'inherit' ? phoneShadowStyle : shadowStyle;
-        await page.waitForFunction(expected => document.documentElement.dataset.shadowStyle === expected, expected);
+  const pairs = [];
+  for (const theme of ['light', 'dark']) for (const shadowStyle of shadows) pairs.push({ theme, shadowStyle });
+  await Promise.all(pairs.map(async ({ theme, shadowStyle }) => {
+    const page = await browser.newPage({ viewport: { width: 700, height: 700 } });
+    try {
+      await page.route('https://fonts.googleapis.com/**', route => route.abort());
+      for (const phoneShadowStyle of ['inherit', ...shadows]) {
+        const settings = { ...window.kisoAppearance.defaults, theme, shadowStyle, phoneShadowStyle, cornerStyle: 'square', borderStyle: 'rail', cornerMarks: 'none' };
+        const code = appearanceCode(settings);
+        const html = code.html.replace('>\n  <div', '>\n<head><link rel="stylesheet" href="/packages/kiso-react/dist/styles.css"></head><body>\n  <div')
+          .replace('<!-- Your panel content -->', 'Generated panel')
+          .replace('</html>', '<script>' + code.javascript + '</script></body></html>');
+        await page.route('**/generated-shadow.html', route => route.fulfill({ contentType: 'text/html', body: html }));
+        await page.goto(new URL('/generated-shadow.html', url).href);
+        await page.locator('.card').waitFor();
+        for (const width of [700, 699, 390, 1440]) {
+          await page.setViewportSize({ width, height: 700 });
+          const expected = width < 700 && phoneShadowStyle !== 'inherit' ? phoneShadowStyle : shadowStyle;
+          await page.waitForFunction(expected => document.documentElement.dataset.shadowStyle === expected, expected);
+          const actual = await page.locator('.card').evaluate(el => getComputedStyle(el).boxShadow);
+          assert(expected === 'none' ? actual === 'none' : actual.endsWith(`-3px 0px ${expected === 'soft' ? 8 : 0}px 0px`), `${theme}/${shadowStyle}/${phoneShadowStyle}/${width}: ${actual}`);
+        }
+        await page.setViewportSize({ width: 700, height: 700 });
+        await page.route('**/html-only.html', route => route.fulfill({ contentType: 'text/html', body: html.replace('<script>' + code.javascript + '</script>', '') }));
+        await page.goto(new URL('/html-only.html', url).href);
+        assert.equal(await page.locator('html').getAttribute('data-shadow-style'), shadowStyle);
+        assert.equal(await page.locator('.panel-shadow > span > span').count(), 1);
         const actual = await page.locator('.card').evaluate(el => getComputedStyle(el).boxShadow);
-        assert(expected === 'none' ? actual === 'none' : actual.endsWith(`-3px 0px ${expected === 'soft' ? 8 : 0}px 0px`), `${theme}/${shadowStyle}/${phoneShadowStyle}/${width}: ${actual}`);
+        assert(shadowStyle === 'none' ? actual === 'none' : actual.endsWith(`-3px 0px ${shadowStyle === 'soft' ? 8 : 0}px 0px`));
+        await page.unroute('**/generated-shadow.html');
+        await page.unroute('**/html-only.html');
       }
-      // Without the script, HTML alone must keep the desktop configuration.
-      await page.setViewportSize({ width: 700, height: 700 });
-      await page.route('**/html-only.html', route => route.fulfill({ contentType: 'text/html', body: html.replace('<script>' + code.javascript + '</script>', '') }));
-      await page.goto(new URL('/html-only.html', url).href);
-      assert.equal(await page.locator('html').getAttribute('data-shadow-style'), shadowStyle);
-      assert.equal(await page.locator('.panel-shadow > span > span').count(), 1);
-      const actual = await page.locator('.card').evaluate(el => getComputedStyle(el).boxShadow);
-      assert(shadowStyle === 'none' ? actual === 'none' : actual.endsWith(`-3px 0px ${shadowStyle === 'soft' ? 8 : 0}px 0px`));
-      await page.unroute('**/generated-shadow.html');
-      await page.unroute('**/html-only.html');
-    }
-  } finally { await page.close(); }
+    } finally { await page.close(); }
+  }));
 });
 
 test('all panel families keep focus, contents and controls while shadow modes change', async () => {
@@ -354,42 +381,47 @@ for (const theme of ['light', 'dark']) test(`a floating Header follows the panel
 });
 
 for (const theme of ['light', 'dark']) test(`a floating Header casts a visible shaped shadow in ${theme}`, async () => {
-  const page = await open(`${headerQuery}&headerVariant=floating&theme=${theme}`);
-  try {
-    const header = page.locator('#floating');
+  const jobs = [];
+  for (const fill of ['solid', 'translucent']) for (const contour of ['pixel', 'manga', 'brush']) jobs.push({ fill, contour });
+  const counts = await Promise.all(jobs.map(async ({ fill, contour }) => {
+    const page = await open(`${headerQuery}&headerVariant=floating&theme=${theme}`);
+    const cdp = await page.context().newCDPSession(page);
     let cases = 0;
-    for (const fill of ['solid', 'translucent']) for (const contour of ['pixel', 'manga', 'brush']) for (const headerSize of ['compact', 'default']) {
-      await page.evaluate(({ fill, contour, headerSize }) => Object.assign(document.documentElement.dataset, {
-        panelFill: fill, borderStyle: contour === 'pixel' ? 'solid' : contour, cornerStyle: contour === 'pixel' ? 'pixel' : 'square', headerSize, shadowStyle: 'none',
-      }), { fill, contour, headerSize });
-      const box = await header.boundingBox();
-      // Stay above the page content, which sits one margin below the bar.
-      const clip = { x: Math.floor(box.x - 12), y: Math.floor(box.y - 12), width: Math.ceil(box.width + 24), height: Math.ceil(box.height + 24) };
-      for (const shadow of ['hard', 'soft']) {
+    try {
+      const header = page.locator('#floating');
+      for (const headerSize of ['compact', 'default']) {
+        await page.evaluate(({ fill, contour, headerSize }) => Object.assign(document.documentElement.dataset, {
+          panelFill: fill, borderStyle: contour === 'pixel' ? 'solid' : contour, cornerStyle: contour === 'pixel' ? 'pixel' : 'square', headerSize, shadowStyle: 'none',
+        }), { fill, contour, headerSize });
+        const box = await header.boundingBox();
+        const clip = { x: Math.floor(box.x - 12), y: Math.floor(box.y - 12), width: Math.ceil(box.width + 24), height: Math.ceil(box.height + 24), scale: 1 };
         const set = value => header.evaluate(async (el, value) => {
           el.dataset.shadowStyle = value;
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await new Promise(resolve => requestAnimationFrame(resolve));
         }, value);
         await set('none');
-        const off = (await page.screenshot({ clip })).toString('base64');
-        await set(shadow);
-        const on = (await page.screenshot({ clip })).toString('base64');
-        const geometry = await header.locator(':scope > .panel-shadow > span > span').evaluate((child, clip) => {
-          const rect = child.getBoundingClientRect(), style = getComputedStyle(child);
-          return { contour: style.clipPath, width: rect.width, height: rect.height, x: rect.x - clip.x - 3, y: rect.y - clip.y - 3, dx: 3, dy: 3 };
-        }, clip);
-        const result = await pixels(page, off, on, geometry, shadow === 'soft');
-        const label = `${theme}/${fill}/${contour}/${headerSize}/${shadow}: ${JSON.stringify(result)}`;
-        assert.equal(result.insideChanges, 0, `Interior or text/control changed: ${label}`);
-        assert(result.exteriorChanges > 100, `No visible exterior cast: ${label}`);
-        assert.equal(result.unexpected, 0, `Cast does not follow silhouette: ${label}`);
-        if (shadow === 'soft') assert(result.softReach > 50, `Missing blur: ${label}`);
-        await header.evaluate(el => { delete el.dataset.shadowStyle; });
-        cases++;
+        const offImg = decodePng((await cdp.send('Page.captureScreenshot', { format: 'png', clip, optimizeForSpeed: true })).data);
+        for (const shadow of ['hard', 'soft']) {
+          await set(shadow);
+          const onImg = decodePng((await cdp.send('Page.captureScreenshot', { format: 'png', clip, optimizeForSpeed: true })).data);
+          const geometry = await header.locator(':scope > .panel-shadow > span > span').evaluate((child, clip) => {
+            const rect = child.getBoundingClientRect(), style = getComputedStyle(child);
+            return { contour: style.clipPath, width: rect.width, height: rect.height, x: rect.x - clip.x - 3, y: rect.y - clip.y - 3, dx: 3, dy: 3 };
+          }, clip);
+          const result = pixels(offImg, onImg, geometry, shadow === 'soft');
+          const label = `${theme}/${fill}/${contour}/${headerSize}/${shadow}: ${JSON.stringify(result)}`;
+          assert.equal(result.insideChanges, 0, `Interior or text/control changed: ${label}`);
+          assert(result.exteriorChanges > 100, `No visible exterior cast: ${label}`);
+          assert.equal(result.unexpected, 0, `Cast does not follow silhouette: ${label}`);
+          if (shadow === 'soft') assert(result.softReach > 50, `Missing blur: ${label}`);
+          await header.evaluate(el => { delete el.dataset.shadowStyle; });
+          cases++;
+        }
       }
-    }
-    console.log(`${theme}: ${cases} floating Header raster comparisons.`);
-  } finally { await page.close(); }
+      return cases;
+    } finally { await cdp.detach().catch(() => {}); await page.close(); }
+  }));
+  console.log(`${theme}: ${counts.reduce((a, b) => a + b, 0)} floating Header raster comparisons.`);
 });
 
 test('a floating Header stays pinned with its shadow, and other variants keep theirs', async () => {

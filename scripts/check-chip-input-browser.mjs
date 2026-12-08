@@ -361,59 +361,55 @@ for (const colorScheme of ['light', 'dark']) {
   }
 }
 
-for (const colorScheme of ['light', 'dark']) {
-  test(`CDP touch gestures reach both ends of structured chips in ${colorScheme}`, { skip: browserType.name() !== 'chromium' }, async () => {
+for (const colorScheme of ['light', 'dark']) for (const mode of ['layout', 'layout-long']) {
+  test(`CDP touch gestures reach both ends of structured chips (${mode}) in ${colorScheme}`, { skip: browserType.name() !== 'chromium' }, async () => {
     const page = await browser.newPage({ colorScheme, hasTouch: true, viewport: { width: 320, height: 844 } });
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     const session = await page.context().newCDPSession(page);
     try {
-      for (const mode of ['layout', 'layout-long']) {
-        await page.goto(`${url}?mode=${mode}`);
-        await page.waitForFunction(() => getComputedStyle(document.querySelector('.chip')).minHeight === '44px');
-        const chip = page.locator('.chip');
-        const area = await chip.boundingBox();
-        const distance = await chip.evaluate(element => element.scrollWidth);
-        for (const direction of [-1, 1, -1]) {
-          // Keep each finger movement inside the visible chip. Long chips
-          // need several gestures, just as they do on a touch screen.
-          for (let attempt = 0; attempt < Math.ceil(distance / (area.width - 64)) + 2; attempt++) {
-            const reached = await chip.evaluate((element, direction) => direction === -1
-              ? element.scrollLeft >= element.scrollWidth - element.clientWidth - 1
-              : element.scrollLeft <= 1, direction);
-            if (reached) break;
-            const start = direction === -1 ? area.x + area.width - 16 : area.x + 16;
-            const travel = (area.width - 32) * direction;
-            const y = area.y + area.height / 2;
-            await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start, y }] });
-            for (let step = 1; step <= 6; step++) {
-              await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start + travel * step / 6, y }] });
-              await page.evaluate(() => new Promise(requestAnimationFrame));
-            }
-            await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.goto(`${url}?mode=${mode}`);
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.chip')).minHeight === '44px');
+      const chip = page.locator('.chip');
+      const area = await chip.boundingBox();
+      const distance = await chip.evaluate(element => element.scrollWidth);
+      for (const direction of [-1, 1, -1]) {
+        for (let attempt = 0; attempt < Math.ceil(distance / (area.width - 64)) + 2; attempt++) {
+          const reached = await chip.evaluate((element, direction) => direction === -1
+            ? element.scrollLeft >= element.scrollWidth - element.clientWidth - 1
+            : element.scrollLeft <= 1, direction);
+          if (reached) break;
+          const start = direction === -1 ? area.x + area.width - 16 : area.x + 16;
+          const travel = (area.width - 32) * direction;
+          const y = area.y + area.height / 2;
+          await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: start, y }] });
+          for (let step = 1; step <= 6; step++) {
+            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start + travel * step / 6, y }] });
+            await page.evaluate(() => new Promise(requestAnimationFrame));
           }
-          await page.waitForFunction(end => {
-            const chip = document.querySelector('.chip');
-            return end ? chip.scrollLeft >= chip.scrollWidth - chip.clientWidth - 1 : chip.scrollLeft <= 1;
-          }, direction === -1, { timeout: 5000 });
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Swiping stays within the chip');
-          if (direction === 1) {
-            const scope = await page.locator('.chip-scope').boundingBox();
-            assert(scope.x >= area.x && scope.x + scope.width <= area.x + area.width, 'The leading scope is visible after swiping back');
-          } else {
-            const remove = page.getByRole('button', { name: /^Remove / });
-            const target = await remove.boundingBox();
-            assert(target.x >= area.x && target.x + target.width <= area.x + area.width, 'The remove target is fully visible after swiping');
-            for (const dx of [-21, 21]) {
-              const point = { x: target.x + target.width / 2 + dx, y: target.y + target.height / 2 };
-              assert(await remove.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), point), 'Swiped removal edges hit their own control');
-            }
+          await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        }
+        await page.waitForFunction(end => {
+          const chip = document.querySelector('.chip');
+          return end ? chip.scrollLeft >= chip.scrollWidth - chip.clientWidth - 1 : chip.scrollLeft <= 1;
+        }, direction === -1, { timeout: 5000 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Swiping stays within the chip');
+        if (direction === 1) {
+          const scope = await page.locator('.chip-scope').boundingBox();
+          assert(scope.x >= area.x && scope.x + scope.width <= area.x + area.width, 'The leading scope is visible after swiping back');
+        } else {
+          const remove = page.getByRole('button', { name: /^Remove / });
+          const target = await remove.boundingBox();
+          assert(target.x >= area.x && target.x + target.width <= area.x + area.width, 'The remove target is fully visible after swiping');
+          for (const dx of [-21, 21]) {
+            const point = { x: target.x + target.width / 2 + dx, y: target.y + target.height / 2 };
+            assert(await remove.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), point), 'Swiped removal edges hit their own control');
           }
         }
-        const remove = await page.getByRole('button', { name: /^Remove / }).boundingBox();
-        if (screenshots) await page.screenshot({ path: `${screenshots}/gesture-${mode}-end-${colorScheme}.png` });
-        await page.touchscreen.tap(Math.floor(remove.x + remove.width / 2 + 21), Math.round(remove.y + remove.height / 2));
-        assert.equal(await chip.count(), 0, 'An edge tap removes the chip without focus or auto-scroll assistance');
       }
+      const remove = await page.getByRole('button', { name: /^Remove / }).boundingBox();
+      if (screenshots) await page.screenshot({ path: `${screenshots}/gesture-${mode}-end-${colorScheme}.png` });
+      await page.touchscreen.tap(Math.floor(remove.x + remove.width / 2 + 21), Math.round(remove.y + remove.height / 2));
+      assert.equal(await chip.count(), 0, 'An edge tap removes the chip without focus or auto-scroll assistance');
     } finally { await session.detach(); await page.close(); }
   });
 }

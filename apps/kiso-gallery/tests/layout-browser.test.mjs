@@ -4,6 +4,7 @@ import { test } from "./shard.mjs";
 import { field, tab } from "./settings-tabs.mjs";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
+import { decodePng } from "../../../scripts/lib/png.mjs";
 
 const { chromium, devices } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 // Pull requests run one representative case per sweep; main and nightly set KISO_FULL_SWEEP=1.
@@ -28,7 +29,7 @@ after(async () => {
 
 async function open(width, frame = "default", theme = "dark", hasTouch = false, saved = {}) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: theme, hasTouch });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   // Only the page sets the appearance; the preview frames inside it share
   // its storage and follow what the test saves later.
@@ -93,33 +94,45 @@ async function assertOptionsPanel(page) {
 
 const widths = [320, 390, 768, 1024, 1199, 1200, 1440, 1920];
 for (const [index, width] of widths.entries()) test(`Every catalog detail and layout fits at ${width}px`, async () => {
-  const page = await open(width, index % 2 ? "inset" : "default", index % 2 ? "light" : "dark", width < 1024);
-  const failures = [], errors = [];
-  page.on("pageerror", error => errors.push(error.message));
-  try {
-    for (const route of [...routes, "intro", "example", "example/login", "example/crud", "example/dashboard", "example/charts"]) {
-      await page.goto(`${url}#${route}`);
-      if (titles[route]) await page.locator('.catalog-heading [data-slot="page-header-title"]').filter({ hasText: titles[route] }).waitFor();
-      else await page.locator(route === "intro" ? ".catalog-intro" : ".catalog-layouts").waitFor();
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await assertOptionsPanel(page);
-      const issues = await layoutIssues(page, route.startsWith("components/") ? ".catalog-preview" : ".catalog-main");
-      if (issues.length) failures.push({ route, issues });
-    }
-    // Alone in a tab, below 1024px the example's sidebar is a drawer, so its
-    // main area takes the whole shell.
-    if (width < 1024) for (const example of ["crud", "dashboard", "charts"]) {
-      await page.goto(`${url}?frame#example/${example}`);
-      const shell = await page.locator(".app-shell").evaluate(el => {
-        const main = el.querySelector(":scope > main");
-        const css = getComputedStyle(main);
-        return { shell: el.clientWidth, main: main.getBoundingClientRect().width + parseFloat(css.marginLeft) + parseFloat(css.marginRight) };
-      });
-      if (shell.main < shell.shell - 2) failures.push({ route: `?frame#example/${example}`, issues: [`example main is ${shell.main}px of a ${shell.shell}px shell`] });
-    }
-    assert.deepEqual(errors, [], "No render or lifecycle exceptions");
-    assert.deepEqual(failures, [], JSON.stringify(failures, null, 2));
-  } finally { await page.close(); }
+  const allRoutes = [...routes, "intro", "example", "example/login", "example/crud", "example/dashboard", "example/charts"];
+  const mid = Math.ceil(allRoutes.length / 2);
+  const batches = [allRoutes.slice(0, mid), allRoutes.slice(mid)];
+  const outcomes = await Promise.all(batches.map(async (batch, bIdx) => {
+    const page = await open(width, index % 2 ? "inset" : "default", index % 2 ? "light" : "dark", width < 1024);
+    const failures = [], errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+      for (const route of batch) {
+        if (page.url().startsWith(url)) {
+          await page.evaluate(r => { window.location.hash = `#${r}`; }, route);
+        } else {
+          await page.goto(`${url}#${route}`);
+        }
+        if (titles[route]) await page.locator('.catalog-heading [data-slot="page-header-title"]').filter({ hasText: titles[route] }).waitFor();
+        else await page.locator(route === "intro" ? ".catalog-intro" : ".catalog-layouts").waitFor();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+        await assertOptionsPanel(page);
+        const issues = await layoutIssues(page, route.startsWith("components/") ? ".catalog-preview" : ".catalog-main");
+        if (issues.length) failures.push({ route, issues });
+      }
+      // Alone in a tab, below 1024px the example's sidebar is a drawer, so its
+      // main area takes the whole shell.
+      if (bIdx === 0 && width < 1024) for (const example of ["crud", "dashboard", "charts"]) {
+        await page.goto(`${url}?frame#example/${example}`);
+        const shell = await page.locator(".app-shell").evaluate(el => {
+          const main = el.querySelector(":scope > main");
+          const css = getComputedStyle(main);
+          return { shell: el.clientWidth, main: main.getBoundingClientRect().width + parseFloat(css.marginLeft) + parseFloat(css.marginRight) };
+        });
+        if (shell.main < shell.shell - 2) failures.push({ route: `?frame#example/${example}`, issues: [`example main is ${shell.main}px of a ${shell.shell}px shell`] });
+      }
+      return { errors, failures };
+    } finally { await page.close(); }
+  }));
+  const errors = outcomes.flatMap(o => o.errors);
+  const failures = outcomes.flatMap(o => o.failures);
+  assert.deepEqual(errors, [], "No render or lifecycle exceptions");
+  assert.deepEqual(failures, [], JSON.stringify(failures, null, 2));
 });
 
 for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog uses available space and all card actions stay reachable in ${frame}`, async () => {
@@ -151,13 +164,16 @@ for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog 
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const link of await page.locator(".catalog-open").all()) {
-      await link.evaluate(el => el.scrollIntoView({ block: "center" }));
-      assert(await link.evaluate(el => {
+    const unreachable = await page.locator(".catalog-open").evaluateAll(links => {
+      const bad = [];
+      for (const el of links) {
+        el.scrollIntoView({ block: "center" });
         const box = el.getBoundingClientRect();
-        return el.contains(document.elementFromPoint(box.right - 4, box.y + box.height / 2));
-      }), `Card action must receive pointer input: ${await link.textContent()}`);
-    }
+        if (!el.contains(document.elementFromPoint(box.right - 4, box.y + box.height / 2))) bad.push(el.textContent?.trim());
+      }
+      return bad;
+    });
+    assert.deepEqual(unreachable, [], `Card actions must receive pointer input: ${unreachable.join(", ")}`);
   } finally { await page.close(); }
 });
 
@@ -581,7 +597,7 @@ test("An app page opens with the preview in place and no scroller moved", async 
     const frame = page.frameLocator(".layout-dialog iframe");
     const place = async heading => {
       await frame.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
-      await page.waitForTimeout(300);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       return page.evaluate(() => {
         const preview = document.querySelector(".layout-dialog iframe");
         const scrolled = root => [...root.querySelectorAll("*")].filter(element => element.scrollTop > 0).length;
@@ -657,9 +673,8 @@ for (const [name, path, saved] of [
 });
 
 test("Sidebar icons keep their position when collapsing and expanding", async () => {
-  const page = await open(1440, "default", "light");
-  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const measure = (rootSelector, expandedMark, collapsedMark) => page.evaluate(({ rootSelector, expandedMark, collapsedMark }) => {
+  const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const measure = (page, rootSelector, expandedMark, collapsedMark) => page.evaluate(({ rootSelector, expandedMark, collapsedMark }) => {
     const sidebar = document.querySelector(`${rootSelector} > .sidebar`);
     const collapsed = sidebar.getAttribute("data-collapsed") === "true";
     const icons = [...sidebar.querySelectorAll(".nav-item .sidebar-link-icon")].map((el, index) => {
@@ -671,57 +686,64 @@ test("Sidebar icons keep their position when collapsing and expanding", async ()
     const markBox = markEl ? markEl.getBoundingClientRect() : null;
     return { collapsed, icons, mark: markBox ? { x: markBox.x, y: markBox.y } : null };
   }, { rootSelector, expandedMark, collapsedMark });
-  try {
-    await page.goto(`${url}?frame#example/dashboard`);
-    await page.locator(".app-shell[data-shell-layout] .sidebar .sidebar-link-icon").first().waitFor();
-    for (const appShell of ["default", "inset"]) {
-      for (const backgroundStyle of ["solid", "construction"]) {
-        for (const brandBar of ["separate", "full"]) {
-          await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { appShell, backgroundStyle, brandBar });
-          if (await page.locator(".app-shell[data-shell-layout] > .sidebar").getAttribute("data-collapsed") === "true") {
+
+  const runConsole = async () => {
+    const page = await open(1440, "default", "light");
+    try {
+      await page.goto(`${url}?frame#example/dashboard`);
+      await page.locator(".app-shell[data-shell-layout] .sidebar .sidebar-link-icon").first().waitFor();
+      for (const appShell of ["default", "inset"]) {
+        for (const backgroundStyle of ["solid", "construction"]) {
+          for (const brandBar of ["separate", "full"]) {
+            await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { appShell, backgroundStyle, brandBar });
+            if (await page.locator(".app-shell[data-shell-layout] > .sidebar").getAttribute("data-collapsed") === "true") {
+              await page.locator(".topbar .sidebar-toggle").first().click();
+            }
+            await settle(page);
+            const before = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
+            assert(before.icons.length >= 4, "ConsoleShell renders its navigation icons");
             await page.locator(".topbar .sidebar-toggle").first().click();
-          }
-          await settle();
-          const before = await measure(".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-          assert(before.icons.length >= 4, "ConsoleShell renders its navigation icons");
-          await page.locator(".topbar .sidebar-toggle").first().click();
-          await settle();
-          const after = await measure(".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-          assert.equal(after.collapsed, true);
-          const tag = `ConsoleShell ${appShell}/${backgroundStyle}/${brandBar}`;
-          assert(Math.abs(after.mark.x - before.mark.x) <= 0.5 && Math.abs(after.mark.y - before.mark.y) <= 0.5, `${tag} brand mark shifted`);
-          for (let i = 0; i < before.icons.length; i++) {
-            const dx = after.icons[i].x - before.icons[i].x;
-            const dy = after.icons[i].y - before.icons[i].y;
-            assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
-          }
-          await page.locator(".topbar .sidebar-toggle").first().click();
-          await settle();
-          const reopened = await measure(".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-          for (let i = 0; i < before.icons.length; i++) {
-            const dx = reopened.icons[i].x - before.icons[i].x;
-            const dy = reopened.icons[i].y - before.icons[i].y;
-            assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} reopen ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
+            await settle(page);
+            const after = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
+            assert.equal(after.collapsed, true);
+            const tag = `ConsoleShell ${appShell}/${backgroundStyle}/${brandBar}`;
+            assert(Math.abs(after.mark.x - before.mark.x) <= 0.5 && Math.abs(after.mark.y - before.mark.y) <= 0.5, `${tag} brand mark shifted`);
+            for (let i = 0; i < before.icons.length; i++) {
+              const dx = after.icons[i].x - before.icons[i].x;
+              const dy = after.icons[i].y - before.icons[i].y;
+              assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
+            }
+            await page.locator(".topbar .sidebar-toggle").first().click();
+            await settle(page);
+            const reopened = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
+            for (let i = 0; i < before.icons.length; i++) {
+              const dx = reopened.icons[i].x - before.icons[i].x;
+              const dy = reopened.icons[i].y - before.icons[i].y;
+              assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} reopen ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
+            }
           }
         }
       }
-    }
+    } finally { await page.close(); }
+  };
 
-    await page.goto(`${url}#components`);
-    await page.locator(".catalog-sidebar .sidebar-link-icon").first().waitFor();
-    for (const headerVariant of ["default", "floating"]) {
+  const runGallery = async (headerVariant) => {
+    const page = await open(1440, "default", "light");
+    try {
+      await page.goto(`${url}#components`);
+      await page.locator(".catalog-sidebar .sidebar-link-icon").first().waitFor();
       for (const appShell of ["default", "inset"]) {
         for (const backgroundStyle of ["solid", "construction"]) {
           await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { headerVariant, appShell, backgroundStyle });
           if (await page.locator(".catalog-sidebar").getAttribute("data-collapsed") === "true") {
             await page.locator(".catalog-sidebar-toggle").first().click();
           }
-          await settle();
-          const before = await measure(".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
+          await settle(page);
+          const before = await measure(page, ".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
           assert(before.icons.length > 0, "Gallery sidebar renders its navigation icons");
           await page.locator(".catalog-sidebar-toggle").first().click();
-          await settle();
-          const after = await measure(".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
+          await settle(page);
+          const after = await measure(page, ".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
           assert.equal(after.collapsed, true);
           const tag = `Gallery ${headerVariant}/${appShell}/${backgroundStyle}`;
           if (headerVariant === "default") {
@@ -735,30 +757,27 @@ test("Sidebar icons keep their position when collapsing and expanding", async ()
           await page.locator(".catalog-sidebar-toggle").first().click();
         }
       }
-    }
-  } finally { await page.close(); }
+    } finally { await page.close(); }
+  };
+
+  await Promise.all([runConsole(), runGallery("default"), runGallery("floating")]);
 });
 
 test("Background canvas stays visible across narrow and tall scrolling pages", async () => {
-  const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const diffPixels = async (page, first, second) => page.evaluate(async ({ a, b }) => {
-    const decode = async src => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${src}`;
-      await image.decode();
-      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(image, 0, 0);
-      return ctx.getImageData(0, 0, image.width, image.height).data;
-    };
-    const da = await decode(a);
-    const db = await decode(b);
+  const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  const diffPixels = (first, second) => {
+    const a = decodePng(first), b = decodePng(second);
+    const n = a.width * a.height;
+    const a32 = new Uint32Array(a.data.buffer, a.data.byteOffset, n);
+    const b32 = new Uint32Array(b.data.buffer, b.data.byteOffset, n);
     let changed = 0;
-    for (let i = 0; i < da.length; i += 4) {
-      if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) >= 6) changed++;
+    for (let i = 0; i < n; i++) {
+      if (a32[i] === b32[i]) continue;
+      const j = i * 4;
+      if (Math.abs(a.data[j] - b.data[j]) + Math.abs(a.data[j + 1] - b.data[j + 1]) + Math.abs(a.data[j + 2] - b.data[j + 2]) >= 6) changed++;
     }
     return changed;
-  }, { a: first.toString("base64"), b: second.toString("base64") });
+  };
   const scrollPage = async (page, y) => {
     await page.evaluate(offset => {
       const scroller = document.querySelector('.component-gallery > [data-slot="app-shell-main"] > .catalog-main');
@@ -776,52 +795,57 @@ test("Background canvas stays visible across narrow and tall scrolling pages", a
     [800, "inset", { accent: "snes", backgroundStyle: "momoi", headerVariant: "default", panelFill: "glass", appShellOuter: "full" }, 200],
     [800, "inset", { accent: "snes", backgroundStyle: "momoi", backgroundPlacement: "inside", headerVariant: "default", panelFill: "glass", appShellOuter: "full" }, 200],
   ];
-  for (const [width, frame, saved, minPixels] of cases) {
-    const page = await open(width, frame, "light", width < 1024, { ...saved, backgroundStrength: "quiet" });
-    try {
-      await page.goto(`${url}#components`);
-      await page.locator(".catalog-pane").first().waitFor({ timeout: 30_000 });
-      await settle(page);
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${saved.backgroundStyle}/${frame}/${width}: horizontal overflow`);
-      if (saved.backgroundPlacement === "inside") {
-        const insideBounds = await page.evaluate(() => {
-          const shell = document.querySelector(".component-gallery");
-          const layer = getComputedStyle(shell, "::before");
-          const top = parseFloat(layer.marginTop);
-          const height = parseFloat(layer.height);
-          const bottom = parseFloat(layer.marginBottom);
-          return { top, height, bottom, viewport: innerHeight };
+  await Promise.all([
+    ...cases.map(async ([width, frame, saved, minPixels]) => {
+      const page = await open(width, frame, "light", width < 1024, { ...saved, backgroundStrength: "quiet" });
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        await page.goto(`${url}#components`);
+        await page.locator(".catalog-pane").first().waitFor({ timeout: 30_000 });
+        await settle(page);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${saved.backgroundStyle}/${frame}/${width}: horizontal overflow`);
+        if (saved.backgroundPlacement === "inside") {
+          const insideBounds = await page.evaluate(() => {
+            const shell = document.querySelector(".component-gallery");
+            const layer = getComputedStyle(shell, "::before");
+            const top = parseFloat(layer.marginTop);
+            const height = parseFloat(layer.height);
+            const bottom = parseFloat(layer.marginBottom);
+            return { top, height, bottom, viewport: innerHeight };
+          });
+          assert(insideBounds.top > 0, `inside placement keeps frame margin (${insideBounds.top}px)`);
+          assert(insideBounds.top + insideBounds.height + insideBounds.bottom <= insideBounds.viewport + 1, `inside canvas fits initial viewport (${insideBounds.top + insideBounds.height + insideBounds.bottom}px > ${insideBounds.viewport}px)`);
+        }
+        for (const offset of [0, 2000]) {
+          await scrollPage(page, offset);
+          await page.evaluate(() => { document.documentElement.dataset.backgroundStrength = "quiet"; });
+          await settle(page);
+          const quiet = (await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+          await page.evaluate(() => { document.documentElement.dataset.backgroundStrength = "visible"; });
+          await settle(page);
+          const visible = (await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+          const changed = diffPixels(quiet, visible);
+          assert(changed >= minPixels, `${saved.backgroundStyle}/${frame}/${width}@${offset}: expected >= ${minPixels} painted pixels, got ${changed}`);
+        }
+      } finally { await cdp.detach().catch(() => {}); await page.close(); }
+    }),
+    (async () => {
+      const nested = await open(1280, "inset", "light", false, { accent: "snes", backgroundStyle: "glow", backgroundStrength: "visible", headerVariant: "floating", panelFill: "glass" });
+      try {
+        await nested.goto(`${url}#components/app-shell`);
+        await nested.locator(".gallery-shell-preview").first().waitFor({ timeout: 30_000 });
+        await settle(nested);
+        const bounds = await nested.evaluate(() => {
+          const preview = document.querySelector(".gallery-shell-preview");
+          preview.setAttribute("data-background-canvas", "");
+          const rect = preview.getBoundingClientRect();
+          const layer = getComputedStyle(preview, "::before");
+          return { shellHeight: rect.height, layerHeight: parseFloat(layer.height), position: layer.position };
         });
-        assert(insideBounds.top > 0, `inside placement keeps frame margin (${insideBounds.top}px)`);
-        assert(insideBounds.top + insideBounds.height + insideBounds.bottom <= insideBounds.viewport + 1, `inside canvas fits initial viewport (${insideBounds.top + insideBounds.height + insideBounds.bottom}px > ${insideBounds.viewport}px)`);
-      }
-      for (const offset of [0, 2000]) {
-        await scrollPage(page, offset);
-        await page.evaluate(() => { document.documentElement.dataset.backgroundStrength = "quiet"; });
-        await settle(page);
-        const quiet = await page.screenshot();
-        await page.evaluate(() => { document.documentElement.dataset.backgroundStrength = "visible"; });
-        await settle(page);
-        const visible = await page.screenshot();
-        const changed = await diffPixels(page, quiet, visible);
-        assert(changed >= minPixels, `${saved.backgroundStyle}/${frame}/${width}@${offset}: expected >= ${minPixels} painted pixels, got ${changed}`);
-      }
-    } finally { await page.close(); }
-  }
-  const nested = await open(1280, "inset", "light", false, { accent: "snes", backgroundStyle: "glow", backgroundStrength: "visible", headerVariant: "floating", panelFill: "glass" });
-  try {
-    await nested.goto(`${url}#components/app-shell`);
-    await nested.locator(".gallery-shell-preview").first().waitFor({ timeout: 30_000 });
-    await settle(nested);
-    const bounds = await nested.evaluate(() => {
-      const preview = document.querySelector(".gallery-shell-preview");
-      preview.setAttribute("data-background-canvas", "");
-      const rect = preview.getBoundingClientRect();
-      const layer = getComputedStyle(preview, "::before");
-      return { shellHeight: rect.height, layerHeight: parseFloat(layer.height), position: layer.position };
-    });
-    assert(bounds.shellHeight <= 420, `nested shell kept its preview height (${bounds.shellHeight}px)`);
-    assert(bounds.layerHeight <= bounds.shellHeight + 1, `nested canvas stayed inside its frame (${bounds.layerHeight}px > ${bounds.shellHeight}px)`);
-    assert.notEqual(bounds.position, "fixed");
-  } finally { await nested.close(); }
+        assert(bounds.shellHeight <= 420, `nested shell kept its preview height (${bounds.shellHeight}px)`);
+        assert(bounds.layerHeight <= bounds.shellHeight + 1, `nested canvas stayed inside its frame (${bounds.layerHeight}px > ${bounds.shellHeight}px)`);
+        assert.notEqual(bounds.position, "fixed");
+      } finally { await nested.close(); }
+    })(),
+  ]);
 });

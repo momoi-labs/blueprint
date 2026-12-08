@@ -3,6 +3,7 @@ import { before, after, test } from 'node:test';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { decodePng } from './lib/png.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const screenshots = process.env.SCREENSHOT_DIR;
 const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
@@ -24,46 +25,62 @@ for (const theme of ['light', 'dark']) test(`Table bands and separators fill eve
     await page.evaluate(() => {
       document.documentElement.style.cssText = '--color-card:rgb(16,16,16);--color-muted:rgb(80,80,80);--color-border:rgb(240,0,240);--color-foreground:rgb(240,0,240)';
     });
-    for (const border of ['solid', 'manga', 'brush', 'double', 'dash', 'rail', 'base', 'offset', 'none']) {
-      for (const size of ['small', 'medium', 'large']) {
-        await page.evaluate(({ border, size }) => {
+    const geomErrors = await page.evaluate(() => {
+      const errs = [];
+      for (const border of ['solid', 'manga', 'brush', 'double', 'dash', 'rail', 'base', 'offset', 'none']) {
+        for (const size of ['small', 'medium', 'large']) {
           Object.assign(document.documentElement.dataset, { borderStyle: border, cornerStyle: ['solid', 'manga', 'brush'].includes(border) ? 'pixel' : 'rounded', cornerSize: size, frameDetail: size });
-        }, { border, size });
-        for (const id of ['plain-table', 'chrome-table']) {
-          const geometry = await page.locator(`#${id}`).evaluate(el => {
+          for (const id of ['plain-table', 'chrome-table']) {
+            const el = document.getElementById(id);
             const content = el.querySelector('.table-surface') || el.querySelector('.table-scroll');
             const frame = el.getBoundingClientRect(), box = content.getBoundingClientRect(), s = getComputedStyle(el);
             const ink = getComputedStyle(el, '::before');
-            return { left: box.left - frame.left, right: frame.right - box.right, border: parseFloat(s.borderLeftWidth), ink: parseFloat(ink.left) || 0 };
-          });
-          const expected = geometry.border + (['manga', 'brush'].includes(border) ? geometry.ink : 0);
-          assert(Math.abs(geometry.left - expected) < 1 && Math.abs(geometry.right - expected) < 1, `${id}/${border}/${size}: content reaches both frame edges: ${JSON.stringify(geometry)}`);
-        }
-        const table = page.locator('#plain-table');
-        await table.scrollIntoViewIfNeeded();
-        if (['solid', 'manga', 'brush'].includes(border)) {
-          // Distinguish header, body, and ink so a body-colored rim cannot pass.
-          const box = await table.boundingBox(), head = await table.locator('thead').boundingBox();
-          const clip = { x: Math.floor(box.x - 16), y: Math.floor(box.y - 16), width: Math.ceil(box.width + 32), height: Math.ceil(box.height + 32) };
-          const png = await page.screenshot({ clip });
-          const pixels = await page.evaluate(async ({ source, y, line }) => {
-            const image = new Image(); image.src = source; await image.decode();
-            const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
-            const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
-            const at = (x, row) => [...ctx.getImageData(x, row, 1, 1).data].slice(0, 3);
-            const ink = rgb => rgb[0] > 150 && rgb[1] < 80 && rgb[2] > 150;
-            const hits = Array.from({ length: canvas.width }, (_, x) => x).filter(x => ink(at(x, y)));
-            const left = hits[0], right = hits.at(-1);
-            const leftInkEnd = Array.from({ length: 16 }, (_, n) => left + n).find(x => !ink(at(x, y)));
-            const rightInkEnd = Array.from({ length: 16 }, (_, n) => right - n).find(x => !ink(at(x, y)));
-            const separator = Math.max(...[-1, 0, 1].map(dy => Array.from({ length: right - left - 8 }, (_, n) => left + n + 4).filter(x => ink(at(x, line + dy))).length));
-            return { left: at(leftInkEnd + 1, y), right: at(rightInkEnd - 1, y), separator, span: right - left - 8 };
-          }, { source: `data:image/png;base64,${png.toString('base64')}`, y: Math.floor(head.y + head.height / 2 - clip.y), line: Math.round(head.y + head.height - clip.y) });
-          for (const edge of [pixels.left, pixels.right]) assert(edge.every(value => Math.abs(value - 80) <= 3), `${border}/${size}: header has no rim, got ${JSON.stringify(pixels)}`);
-          assert(pixels.separator >= pixels.span - 2, `${border}/${size}: separator reaches the ink, got ${JSON.stringify(pixels)}`);
+            const geometry = { left: box.left - frame.left, right: frame.right - box.right, border: parseFloat(s.borderLeftWidth), ink: parseFloat(ink.left) || 0 };
+            const expected = geometry.border + (['manga', 'brush'].includes(border) ? geometry.ink : 0);
+            if (!(Math.abs(geometry.left - expected) < 1 && Math.abs(geometry.right - expected) < 1)) {
+              errs.push(`${id}/${border}/${size}: content reaches both frame edges: ${JSON.stringify(geometry)}`);
+            }
+          }
         }
       }
+      return errs;
+    });
+    assert.deepEqual(geomErrors, []);
+    const table = page.locator('#plain-table');
+    await table.scrollIntoViewIfNeeded();
+    for (const border of ['solid', 'manga', 'brush']) {
+      for (const size of ['small', 'medium', 'large']) {
+        await page.evaluate(({ border, size }) => {
+          Object.assign(document.documentElement.dataset, { borderStyle: border, cornerStyle: 'pixel', cornerSize: size, frameDetail: size });
+        }, { border, size });
+        const box = await table.boundingBox(), head = await table.locator('thead').boundingBox();
+        const clip = { x: Math.floor(box.x - 16), y: Math.floor(box.y - 16), width: Math.ceil(box.width + 32), height: Math.ceil(box.height + 32) };
+        const png = await page.screenshot({ clip });
+        const img = decodePng(png);
+        const y = Math.floor(head.y + head.height / 2 - clip.y);
+        const line = Math.round(head.y + head.height - clip.y);
+        const at = (x, row) => { const idx = (row * img.width + x) * 4; return [img.data[idx], img.data[idx + 1], img.data[idx + 2]]; };
+        const isInk = rgb => rgb[0] > 150 && rgb[1] < 80 && rgb[2] > 150;
+        let left = -1, right = -1;
+        for (let x = 0; x < img.width; x++) {
+          if (isInk(at(x, y))) { if (left < 0) left = x; right = x; }
+        }
+        let leftInkEnd = left;
+        for (let n = 0; n < 16; n++) if (!isInk(at(left + n, y))) { leftInkEnd = left + n; break; }
+        let rightInkEnd = right;
+        for (let n = 0; n < 16; n++) if (!isInk(at(right - n, y))) { rightInkEnd = right - n; break; }
+        let separator = 0;
+        for (const dy of [-1, 0, 1]) {
+          let count = 0;
+          for (let x = left + 4; x < right - 4; x++) if (isInk(at(x, line + dy))) count++;
+          if (count > separator) separator = count;
+        }
+        const pixels = { left: at(leftInkEnd + 1, y), right: at(rightInkEnd - 1, y), separator, span: right - left - 8 };
+        for (const edge of [pixels.left, pixels.right]) assert(edge.every(value => Math.abs(value - 80) <= 3), `${border}/${size}: header has no rim, got ${JSON.stringify(pixels)}`);
+        assert(pixels.separator >= pixels.span - 2, `${border}/${size}: separator reaches the ink, got ${JSON.stringify(pixels)}`);
+      }
     }
+    await page.evaluate(() => Object.assign(document.documentElement.dataset, { borderStyle: 'none', cornerStyle: 'rounded', cornerSize: 'large', frameDetail: 'large' }));
     const toggle = page.locator('#plain-table').getByRole('button', { name: 'work_mem' });
     await toggle.focus(); await page.keyboard.press('Enter');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
@@ -240,19 +257,33 @@ test('React dialogs and drawers retain Pixel paint and obey outer-only scope', a
 for (const [shape, panel, control] of [['square', [0, 0], [4, 4]], ['soft', [8, 8], [4, 4]], ['round', [16, 16], [8, 8]], ['rounded', [16, 16], [8, 8]], ['asym', [12, 3], [6, 2]]]) test(`${shape} corners survive independent borders, sizes and nested scopes`, async () => {
   const page = await open(`corners=${shape}`);
   try {
-    for (const [size, scale] of [['small', .5], ['medium', 1], ['large', 1.5], ['off', 0]]) {
-      await page.evaluate(size => document.documentElement.dataset.cornerSize = size, size);
-      for (const border of ['solid', 'none', 'rail', 'dash', 'bevel', 'double', 'base', 'offset']) {
-        await page.evaluate(border => document.documentElement.dataset.borderStyle = border, border);
-        const expectedPanel = panel.map(n => n * scale);
-        const expectedControl = control.map(n => n * (shape === 'square' && scale !== 0 ? 1 : scale));
-        for (const selector of ['#sample', '#sample .table-wrap', '#nested .card']) assert.deepEqual(await page.locator(selector).evaluate(radii), expectedPanel, `${selector}: ${border}/${size}`);
-        assert.deepEqual(await page.locator('#sample .field-control').evaluate(radii), expectedControl);
-        assert.deepEqual(await page.locator('#sample button').evaluate(radii), expectedControl);
+    const failures = await page.evaluate(({ shape, panel, control }) => {
+      const radii = el => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.borderTopRightRadius].map(parseFloat); };
+      const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+      const errors = [];
+      for (const [size, scale] of [['small', .5], ['medium', 1], ['large', 1.5], ['off', 0]]) {
+        document.documentElement.dataset.cornerSize = size;
+        for (const border of ['solid', 'none', 'rail', 'dash', 'bevel', 'double', 'base', 'offset']) {
+          document.documentElement.dataset.borderStyle = border;
+          const expectedPanel = panel.map(n => n * scale);
+          const expectedControl = control.map(n => n * (shape === 'square' && scale !== 0 ? 1 : scale));
+          for (const selector of ['#sample', '#sample .table-wrap', '#nested .card']) {
+            const actual = radii(document.querySelector(selector));
+            if (!eq(actual, expectedPanel)) errors.push(`${selector}: ${border}/${size} got ${actual} expected ${expectedPanel}`);
+          }
+          const fc = radii(document.querySelector('#sample .field-control'));
+          if (!eq(fc, expectedControl)) errors.push(`field-control: ${border}/${size} got ${fc} expected ${expectedControl}`);
+          const btn = radii(document.querySelector('#sample button'));
+          if (!eq(btn, expectedControl)) errors.push(`button: ${border}/${size} got ${btn} expected ${expectedControl}`);
+        }
       }
-    }
-    await page.evaluate(() => { document.documentElement.dataset.cornerSize = 'off'; document.querySelector('#nested').dataset.cornerSize = 'medium'; });
-    assert.deepEqual(await page.locator('#nested .card').evaluate(radii), panel, 'A nested corner size can restore rounding');
+      document.documentElement.dataset.cornerSize = 'off';
+      document.querySelector('#nested').dataset.cornerSize = 'medium';
+      const restored = radii(document.querySelector('#nested .card'));
+      if (!eq(restored, panel)) errors.push(`nested restore got ${restored} expected ${panel}`);
+      return errors;
+    }, { shape, panel, control });
+    assert.deepEqual(failures, []);
   } finally { await page.close(); }
 });
 
@@ -426,95 +457,122 @@ const shadowFrames = [
   { query: 'corners=square&outerCornerStyle=rounded', border: 'base', shapes: { '#sample': 'square', '#outer': 'rounded' } },
 ];
 test('Shadow border styles cast away from the light and keep the panel geometry', async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 2 });
-  page.setDefaultTimeout(5000); await page.route('https://fonts.googleapis.com/**', route => route.abort());
   const colors = ':root, [data-theme] { --color-border-strong: rgb(255, 0, 0) !important; --color-border: rgb(255, 0, 0) !important; --color-card: rgb(255, 255, 255) !important; --color-background: rgb(0, 160, 0) !important; --color-sidebar: rgb(0, 0, 0) !important; --color-accent-surface: rgb(0, 0, 0) !important; } :root { --shadow-xs: 0 0 transparent; }';
-  const failures = [];
-  try {
-    let loaded;
-    for (const frame of shadowFrames) {
-      if (loaded !== frame.query) {
-        await page.goto(`${url}?canvas&marks=none&${frame.query}`, { timeout: 30000 }); await page.locator('#outer #sample').waitFor({ timeout: 30000 });
-        await page.addStyleTag({ content: colors }); loaded = frame.query;
+  const byQuery = new Map();
+  for (const frame of shadowFrames) {
+    if (!byQuery.has(frame.query)) byQuery.set(frame.query, []);
+    byQuery.get(frame.query).push(frame);
+  }
+  const analyzeShadow = (S, T, box, radius, direction, outside, fill) => {
+    const scale = S.width / (box.width + 20);
+    const at = (img, x, y) => {
+      const i = (Math.round(y) * img.width + Math.round(x)) * 4;
+      return [img.data[i], img.data[i + 1], img.data[i + 2]];
+    };
+    const near = (a, b, d = 60) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < d;
+    const red = p => p[0] > 180 && p[1] < 90 && p[2] < 90;
+    const L = 10 * scale, Tp = 10 * scale, R = L + box.width * scale - 1, B = Tp + box.height * scale - 1;
+    const span = (from, to) => Array.from({ length: Math.floor(to - from) }, (_, n) => from + n);
+    const margin = (radius + 6) * scale;
+    const xs = span(L + margin, R - margin), ys = span(Tp + margin, B - margin);
+    const strip = (img, side, from, to) => {
+      let hits = 0, total = 0;
+      for (let d = from * scale; d <= to * scale; d++) {
+        if (side === 'left') for (const y of ys) { total++; if (red(at(img, L - d, y))) hits++; }
+        if (side === 'right') for (const y of ys) { total++; if (red(at(img, R + d, y))) hits++; }
+        if (side === 'top') for (const x of xs) { total++; if (red(at(img, x, Tp - d))) hits++; }
+        if (side === 'bottom') for (const x of xs) { total++; if (red(at(img, x, B + d))) hits++; }
       }
-      for (const [id, shape] of Object.entries(frame.shapes)) {
-        const shot = async border => {
-          await page.evaluate(border => { document.documentElement.dataset.borderStyle = border; }, border);
-          const el = page.locator(id); await el.scrollIntoViewIfNeeded();
-          const box = await el.boundingBox(); const pad = 10;
-          const png = await page.screenshot({ clip: { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } });
-          return { source: `data:image/png;base64,${png.toString('base64')}`, box, radius: await el.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius)) };
-        };
-        const solid = await shot('solid'), cast = await shot(frame.border);
-        const result = await page.evaluate(async ({ solid, cast, direction, outside, fill }) => {
-          const load = async source => {
-            const image = new Image(); image.src = source; await image.decode();
-            const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
-            const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
-            return { width: image.width, height: image.height, data: ctx.getImageData(0, 0, image.width, image.height).data };
-          };
-          const S = await load(solid.source), T = await load(cast.source), scale = S.width / (solid.box.width + 20);
-          const at = (img, x, y) => { const i = (Math.round(y) * img.width + Math.round(x)) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
-          const near = (a, b, d = 60) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < d;
-          const red = p => p[0] > 180 && p[1] < 90 && p[2] < 90;
-          // Device pixels of the border box inside the clip.
-          const L = 10 * scale, Tp = 10 * scale, R = L + solid.box.width * scale - 1, B = Tp + solid.box.height * scale - 1;
-          const span = (from, to) => Array.from({ length: Math.floor(to - from) }, (_, n) => from + n);
-          const margin = (solid.radius + 6) * scale;
-          const xs = span(L + margin, R - margin), ys = span(Tp + margin, B - margin);
-          const strip = (img, side, from, to) => {
-            const points = [];
-            for (let d = from * scale; d <= to * scale; d++) {
-              if (side === 'left') ys.forEach(y => points.push([L - d, y]));
-              if (side === 'right') ys.forEach(y => points.push([R + d, y]));
-              if (side === 'top') xs.forEach(x => points.push([x, Tp - d]));
-              if (side === 'bottom') xs.forEach(x => points.push([x, B + d]));
-            }
-            return points.filter(([x, y]) => red(at(img, x, y))).length / points.length;
-          };
-          const sides = ['left', 'right', 'top', 'bottom'];
-          // Skip the border's antialiased outer row, now the same red as the cast.
-          const out = Object.fromEntries(sides.map(side => [side, strip(T, side, 1.5, 2.5)]));
-          const inside = Object.fromEntries(sides.map(side => [side, strip(T, side, -2.5, -1.5)]));
-          // The panel's own edge: pixels up to 6px inside the border box that are
-          // not outside in Solid and not next to the outside.
-          let changed = 0, gaps = 0;
-          const ring = (x, y) => x >= L && x <= R && y >= Tp && y <= B && Math.min(x - L, R - x, y - Tp, B - y) < 6 * scale;
-          const isOutside = (x, y) => near(at(S, x, y), outside);
-          for (let y = 1; y < S.height - 1; y++) for (let x = 1; x < S.width - 1; x++) {
-            const s = at(S, x, y), t = at(T, x, y);
-            if (ring(x, y) && !isOutside(x, y) && ![[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].some(([dx, dy]) => isOutside(x + dx, y + dy)) && (near(s, [255, 0, 0], 40) || near(s, fill, 40)) && !near(s, t, 40)) changed++;
-            // From every shadow pixel, the way back toward the panel stays shadow or panel.
-            if (red(t) && isOutside(x, y)) {
-              const length = Math.hypot(...direction);
-              for (let step = 1; step <= 4 * scale; step++) {
-                const px = x - direction[0] / length * step, py = y - direction[1] / length * step;
-                if (!isOutside(px, py)) break;
-                if (near(at(T, px, py), outside)) { gaps++; break; }
-              }
-            }
-          }
-          return { out, inside, changed, gaps };
-        }, { solid, cast, direction: casts[frame.border], outside: id === '#outer' ? [0, 0, 0] : [0, 160, 0], fill: id === '#outer' ? [0, 160, 0] : [255, 255, 255] });
-        const [dx, dy] = casts[frame.border];
-        const castSides = [dx < 0 && 'left', dx > 0 && 'right', dy < 0 && 'top', dy > 0 && 'bottom'].filter(Boolean);
-        const name = `${id} ${frame.border} ${frame.query} (${shape})`;
-        const check = (ok, message) => { if (!ok) failures.push(`${name}: ${message} ${JSON.stringify(result)}`); };
-        // Square corners keep the 0.20.0 look: Side rail and Weighted base paint inside the panel.
-        const within = shape === 'square' && frame.border !== 'offset';
-        for (const side of ['left', 'right', 'top', 'bottom']) {
-          const casting = castSides.includes(side);
-          check(casting && !within ? result.out[side] > .9 : result.out[side] < .02, `outside ${side}`);
-          check(casting && within ? result.inside[side] > .6 : result.inside[side] < .02, `inside ${side}`);
+      return hits / total;
+    };
+    const sides = ['left', 'right', 'top', 'bottom'];
+    const out = Object.fromEntries(sides.map(side => [side, strip(T, side, 1.5, 2.5)]));
+    const inside = Object.fromEntries(sides.map(side => [side, strip(T, side, -2.5, -1.5)]));
+    let changed = 0, gaps = 0;
+    const w = S.width, h = S.height;
+    const sd = S.data, td = T.data;
+    const ring = (x, y) => x >= L && x <= R && y >= Tp && y <= B && Math.min(x - L, R - x, y - Tp, B - y) < 6 * scale;
+    const isOutside = (x, y) => {
+      const i = (Math.round(y) * w + Math.round(x)) * 4;
+      const dr = sd[i] - outside[0], dg = sd[i + 1] - outside[1], db = sd[i + 2] - outside[2];
+      return dr * dr + dg * dg + db * db < 3600;
+    };
+    const length = Math.hypot(direction[0], direction[1]);
+    const ux = direction[0] / length, uy = direction[1] / length;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      const sr = sd[i], sg = sd[i + 1], sb = sd[i + 2];
+      const tr = td[i], tg = td[i + 1], tb = td[i + 2];
+      const same = sr === tr && sg === tg && sb === tb;
+      if (!same && ring(x, y) && !isOutside(x, y)) {
+        let adjOut = false;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+          if (isOutside(x + dx, y + dy)) { adjOut = true; break; }
         }
-        if (shape !== 'square') {
-          // A few anti-aliased pixels on a fractional edge may take the shadow tint.
-          check(result.changed <= 6, 'the panel border and fill match Solid');
-          check(result.gaps === 0, 'the shadow meets the panel without a gap');
+        if (!adjOut) {
+          const nearRed = (sr - 255) ** 2 + sg * sg + sb * sb < 1600;
+          const nearFill = (sr - fill[0]) ** 2 + (sg - fill[1]) ** 2 + (sb - fill[2]) ** 2 < 1600;
+          const nearST = (sr - tr) ** 2 + (sg - tg) ** 2 + (sb - tb) ** 2 < 1600;
+          if ((nearRed || nearFill) && !nearST) changed++;
+        }
+      }
+      if (tr > 180 && tg < 90 && tb < 90 && isOutside(x, y)) {
+        for (let step = 1; step <= 4 * scale; step++) {
+          const px = x - ux * step, py = y - uy * step;
+          if (!isOutside(px, py)) break;
+          const pi = (Math.round(py) * w + Math.round(px)) * 4;
+          const dr = td[pi] - outside[0], dg = td[pi + 1] - outside[1], db = td[pi + 2] - outside[2];
+          if (dr * dr + dg * dg + db * db < 3600) { gaps++; break; }
         }
       }
     }
-  } finally { await page.close(); }
+    return { out, inside, changed, gaps };
+  };
+
+  const failures = [];
+  await Promise.all([...byQuery.entries()].map(async ([query, frames]) => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 2 });
+    page.setDefaultTimeout(5000);
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await page.goto(`${url}?canvas&marks=none&${query}`, { timeout: 30000 });
+      await page.locator('#outer #sample').waitFor({ timeout: 30000 });
+      await page.addStyleTag({ content: colors });
+      const solidCache = new Map();
+      const shot = async (id, border) => {
+        await page.evaluate(border => { document.documentElement.dataset.borderStyle = border; }, border);
+        const el = page.locator(id);
+        await el.scrollIntoViewIfNeeded();
+        const box = await el.boundingBox();
+        const pad = 10;
+        const png = await page.screenshot({ clip: { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } });
+        return { img: decodePng(png), box, radius: await el.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius)) };
+      };
+      for (const frame of frames) {
+        for (const [id, shape] of Object.entries(frame.shapes)) {
+          if (!solidCache.has(id)) solidCache.set(id, await shot(id, 'solid'));
+          const solid = solidCache.get(id);
+          const cast = await shot(id, frame.border);
+          const result = analyzeShadow(solid.img, cast.img, solid.box, solid.radius, casts[frame.border], id === '#outer' ? [0, 0, 0] : [0, 160, 0], id === '#outer' ? [0, 160, 0] : [255, 255, 255]);
+          const [dx, dy] = casts[frame.border];
+          const castSides = [dx < 0 && 'left', dx > 0 && 'right', dy < 0 && 'top', dy > 0 && 'bottom'].filter(Boolean);
+          const name = `${id} ${frame.border} ${frame.query} (${shape})`;
+          const check = (ok, message) => { if (!ok) failures.push(`${name}: ${message} ${JSON.stringify(result)}`); };
+          const within = shape === 'square' && frame.border !== 'offset';
+          for (const side of ['left', 'right', 'top', 'bottom']) {
+            const casting = castSides.includes(side);
+            check(casting && !within ? result.out[side] > .9 : result.out[side] < .02, `outside ${side}`);
+            check(casting && within ? result.inside[side] > .6 : result.inside[side] < .02, `inside ${side}`);
+          }
+          if (shape !== 'square') {
+            check(result.changed <= 6, 'the panel border and fill match Solid');
+            check(result.gaps === 0, 'the shadow meets the panel without a gap');
+          }
+        }
+      }
+    } finally { await cdp.detach().catch(() => {}); await page.close(); }
+  }));
   assert.deepEqual(failures, []);
 });
 
@@ -649,39 +707,77 @@ test('Patterns keep inactive tabs and breadcrumb ancestors secondary on opaque s
 });
 
 test('Panel translucency retains contrast across every background, paper tone, theme and accent', async () => {
-  const page = await open('canvas&backgroundStyle=momoi&panelFill=translucent&corners=square');
-  try {
-    let minimumText = Infinity, minimumFocus = Infinity;
-    for (const background of ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat']) for (const tone of ['theme', 'accent']) for (const theme of ['light', 'dark']) for (const accent of ['violet', 'terracotta', 'teal', 'cobalt', 'nocturne', 'tangerine', 'red', 'gold', 'lime', 'plum', 'stone', 'steel', 'pine']) for (const strength of ['quiet', 'visible']) for (const fill of ['solid', 'translucent']) {
-      const ratios = await page.evaluate(({ background, tone, theme, accent, strength, fill }) => {
-        Object.assign(document.documentElement.dataset, { theme, accent, backgroundStyle: background, paperTone: tone, backgroundStrength: strength, panelFill: fill });
+  const accentGroups = [
+    ['violet', 'terracotta', 'teal', 'cobalt'],
+    ['nocturne', 'tangerine', 'red'],
+    ['gold', 'lime', 'plum'],
+    ['stone', 'steel', 'pine'],
+  ];
+  const results = await Promise.all(accentGroups.map(async accents => {
+    const page = await open('canvas&backgroundStyle=momoi&panelFill=translucent&corners=square');
+    try {
+      return await page.evaluate(accents => {
         const outer = document.querySelector('#outer'), card = document.querySelector('#sample');
-        const ctx = document.createElement('canvas').getContext('2d');
-        function rgb(color) { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); }
-        function token(el, name) { const span = document.createElement('span'); span.style.color = `var(${name})`; el.append(span); const color = getComputedStyle(span).color; span.remove(); return rgb(color); }
-        const blend = (top, bottom, alpha) => top.map((value, i) => value * alpha + bottom[i] * (1 - alpha));
-        const luminance = rgb => rgb.map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((sum, n, i) => sum + n * [.2126, .7152, .0722][i], 0);
-        const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-        const paper = token(outer, tone === 'accent' ? '--color-accent-surface' : '--color-sidebar');
-        const alpha = strength === 'quiet' ? .14 : .22;
-        const pattern = background === 'solid' ? paper : blend(background.startsWith('momoi') ? token(outer, '--color-accent-400') : token(outer, '--color-border-strong'), paper, alpha);
-        const solidCard = token(card, '--color-card');
-        const backing = fill === 'solid' ? solidCard : blend(solidCard, pattern, .65);
-        const canvasText = background === 'solid' && fill === 'solid' ? token(outer, '--color-background') : pattern;
-        return {
-          text: Math.min(...['--color-foreground', '--color-muted-foreground', '--color-subtle-foreground'].flatMap(name => {
-            const role = name === '--color-subtle-foreground' ? 4.5 / 3 : 1;
-            return [contrast(token(card, name), backing) * role, contrast(token(outer, name), canvasText) * role];
-          })),
-          focus: contrast(token(card, '--color-ring'), backing),
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const rgbCache = new Map();
+        function rgb(color) {
+          let hit = rgbCache.get(color);
+          if (hit) return hit;
+          ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
+          hit = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          rgbCache.set(color, hit);
+          return hit;
+        }
+        const outerProbe = document.createElement('span'); outer.append(outerProbe);
+        const cardProbe = document.createElement('span'); card.append(cardProbe);
+        function token(probe, name) { probe.style.color = `var(${name})`; return rgb(getComputedStyle(probe).color); }
+        const blend = (top, bottom, alpha) => [
+          top[0] * alpha + bottom[0] * (1 - alpha),
+          top[1] * alpha + bottom[1] * (1 - alpha),
+          top[2] * alpha + bottom[2] * (1 - alpha),
+        ];
+        const lum = c => {
+          const ch = n => { const v = n / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+          return ch(c[0]) * .2126 + ch(c[1]) * .7152 + ch(c[2]) * .0722;
         };
-      }, { background, tone, theme, accent, strength, fill });
-      minimumText = Math.min(minimumText, ratios.text); minimumFocus = Math.min(minimumFocus, ratios.focus);
-      assert(ratios.text >= 4.5, `${background}/${tone}/${theme}/${accent}/${strength}/${fill}: text ${ratios.text}`);
-      assert(ratios.focus >= 3, `${background}/${tone}/${theme}/${accent}/${strength}/${fill}: focus ${ratios.focus}`);
-    }
-    console.log(`Canvas contrast minima: text ${minimumText.toFixed(2)}:1, focus ${minimumFocus.toFixed(2)}:1`);
-  } finally { await page.close(); }
+        const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+
+        let minimumText = Infinity, minimumFocus = Infinity;
+        const failures = [];
+        const backgrounds = ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat'];
+        for (const background of backgrounds) for (const tone of ['theme', 'accent']) for (const theme of ['light', 'dark']) for (const accent of accents) for (const strength of ['quiet', 'visible']) for (const fill of ['solid', 'translucent']) {
+          Object.assign(document.documentElement.dataset, { theme, accent, backgroundStyle: background, paperTone: tone, backgroundStrength: strength, panelFill: fill });
+          const paper = token(outerProbe, tone === 'accent' ? '--color-accent-surface' : '--color-sidebar');
+          const alpha = strength === 'quiet' ? .14 : .22;
+          const pattern = background === 'solid' ? paper : blend(token(outerProbe, background.startsWith('momoi') ? '--color-accent-400' : '--color-border-strong'), paper, alpha);
+          const solidCard = token(cardProbe, '--color-card');
+          const backing = fill === 'solid' ? solidCard : blend(solidCard, pattern, .65);
+          const canvasText = background === 'solid' && fill === 'solid' ? token(outerProbe, '--color-background') : pattern;
+          let textMin = Infinity;
+          for (const name of ['--color-foreground', '--color-muted-foreground', '--color-subtle-foreground']) {
+            const role = name === '--color-subtle-foreground' ? 4.5 / 3 : 1;
+            const r1 = contrast(token(cardProbe, name), backing) * role;
+            const r2 = contrast(token(outerProbe, name), canvasText) * role;
+            if (r1 < textMin) textMin = r1;
+            if (r2 < textMin) textMin = r2;
+          }
+          const focus = contrast(token(cardProbe, '--color-ring'), backing);
+          if (textMin < minimumText) minimumText = textMin;
+          if (focus < minimumFocus) minimumFocus = focus;
+          if (textMin < 4.5) failures.push(`${background}/${tone}/${theme}/${accent}/${strength}/${fill}: text ${textMin}`);
+          if (focus < 3) failures.push(`${background}/${tone}/${theme}/${accent}/${strength}/${fill}: focus ${focus}`);
+        }
+        outerProbe.remove(); cardProbe.remove();
+        return { minimumText, minimumFocus, failures };
+      }, accents);
+    } finally { await page.close(); }
+  }));
+  const failures = results.flatMap(r => r.failures);
+  const minimumText = Math.min(...results.map(r => r.minimumText));
+  const minimumFocus = Math.min(...results.map(r => r.minimumFocus));
+  assert.deepEqual(failures, []);
+  console.log(`Canvas contrast minima: text ${minimumText.toFixed(2)}:1, focus ${minimumFocus.toFixed(2)}:1`);
 });
 
 

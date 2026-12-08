@@ -24,7 +24,7 @@ after(async () => {
 });
 async function open(route, width = 1440, colorScheme = "dark") {
   const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.goto(`${url}#${route}`);
   return page;
@@ -119,46 +119,68 @@ for (const accent of ['red', 'gold', 'lime']) for (const theme of ['light', 'dar
   } finally { await page.close(); }
 });
 
+async function openLookPanel(page) {
+  const panel = page.locator('#gallery-settings');
+  const chip = page.locator('.look-chip').first();
+  if (await chip.getAttribute('aria-expanded') !== 'true') {
+    await chip.click();
+  }
+  await panel.locator('.gallery-look').waitFor();
+  return panel;
+}
+async function closeLookPanel(page) {
+  const panel = page.locator('#gallery-settings');
+  if (!await panel.isVisible()) return;
+  const closeBtn = panel.getByRole('button', { name: /^Close (look|options)$/ });
+  if (await closeBtn.isVisible()) await closeBtn.click();
+  else await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+}
+
 test('Border choices update existing panels and guided controls', async () => {
-  const page = await open('components');
-  try {
-    const panel = await settings(page);
-    await (await field(panel, 'Corner type')).locator('input[value="square"]').check();
-    for (const style of ['dash', 'double', 'rail', 'base', 'offset', 'none', 'manga', 'brush', 'solid']) {
-      await settings(page);
-      await (await field(panel, 'Border style')).locator(`input[value="${style}"]`).check();
-      await close(page);
+  const batches = [['dash', 'double', 'rail'], ['base', 'offset', 'none'], ['manga', 'brush', 'solid']];
+  await Promise.all(batches.map(async (styles, batchIdx) => {
+    const page = await open('components');
+    try {
       for (const id of ['file-dropzone', 'radio-group', 'textarea']) await page.locator(`[data-pane-id="${id}"]`).scrollIntoViewIfNeeded();
       await page.locator('.file-dropzone').first().waitFor();
       await page.locator('[data-pane-id="textarea"] textarea').waitFor();
-      const actual = await page.evaluate(() => {
-        const frame = selector => {
-          const el = document.querySelector(selector), s = getComputedStyle(el), ink = getComputedStyle(el, '::before');
-          return { border: s.borderTopStyle, contour: ink.clipPath, layer: ink.content, shadow: ink.boxShadow };
-        };
-        return { selected: document.documentElement.dataset.borderStyle, saved: window.kisoAppearance.read().borderStyle,
-          cards: [...document.querySelectorAll('.catalog-pane')].map(el => frame(`[data-pane-id="${el.dataset.paneId}"]`)),
-          file: frame('.file-dropzone'), radio: frame('.radio-group[data-variant="tiles"] > .radio-item'),
-          field: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).borderTopWidth,
-          fieldContour: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).clipPath };
-      });
-      assert.equal(actual.selected, style);
-      assert.equal(actual.saved, style);
-      assert(actual.cards.length > 10, 'The check includes existing catalog components');
-      for (const card of actual.cards) {
-        assert.equal(card.border, style === 'none' ? 'none' : style === 'dash' ? 'dashed' : 'solid', `${style}: catalog panels change`);
-        if (['manga', 'brush'].includes(style)) assert(card.contour.startsWith('polygon('), `${style}: full panel contour`);
+      const panel = await openLookPanel(page);
+      await (await field(panel, 'Corner type')).locator('input[value="square"]').check();
+      for (const style of styles) {
+        await (await field(panel, 'Border style')).locator(`input[value="${style}"]`).check();
+        await page.waitForFunction(s => document.documentElement.dataset.borderStyle === s, style);
+        const actual = await page.evaluate(() => {
+          const frame = selector => {
+            const el = document.querySelector(selector), s = getComputedStyle(el), ink = getComputedStyle(el, '::before');
+            return { border: s.borderTopStyle, contour: ink.clipPath, layer: ink.content, shadow: ink.boxShadow };
+          };
+          return { selected: document.documentElement.dataset.borderStyle, saved: window.kisoAppearance.read().borderStyle,
+            cards: [...document.querySelectorAll('.catalog-pane')].map(el => frame(`[data-pane-id="${el.dataset.paneId}"]`)),
+            file: frame('.file-dropzone'), radio: frame('.radio-group[data-variant="tiles"] > .radio-item'),
+            field: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).borderTopWidth,
+            fieldContour: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).clipPath };
+        });
+        assert.equal(actual.selected, style);
+        assert.equal(actual.saved, style);
+        assert(actual.cards.length > 10, 'The check includes existing catalog components');
+        for (const card of actual.cards) {
+          assert.equal(card.border, style === 'none' ? 'none' : style === 'dash' ? 'dashed' : 'solid', `${style}: catalog panels change`);
+          if (['manga', 'brush'].includes(style)) assert(card.contour.startsWith('polygon('), `${style}: full panel contour`);
+        }
+        for (const control of [actual.file, actual.radio]) {
+          assert.equal(control.border, style === 'dash' ? 'dashed' : 'solid', `${style}: large control border`);
+          assert.equal(control.contour, actual.cards[0].contour, `${style}: shared decoration`);
+        }
+        assert.equal(actual.field, ['manga', 'brush'].includes(style) ? '3px' : '1px', `${style}: existing fields follow the border style`);
+        assert.equal(actual.fieldContour.startsWith('polygon('), ['manga', 'brush'].includes(style), `${style}: fields take the irregular contour only with Manga and Brush`);
       }
-      for (const control of [actual.file, actual.radio]) {
-        assert.equal(control.border, style === 'dash' ? 'dashed' : 'solid', `${style}: large control border`);
-        assert.equal(control.contour, actual.cards[0].contour, `${style}: shared decoration`);
+      if (batchIdx === 2) {
+        await page.reload();
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.borderStyle), 'solid');
       }
-      assert.equal(actual.field, ['manga', 'brush'].includes(style) ? '3px' : '1px', `${style}: existing fields follow the border style`);
-      assert.equal(actual.fieldContour.startsWith('polygon('), ['manga', 'brush'].includes(style), `${style}: fields take the irregular contour only with Manga and Brush`);
-    }
-    await page.reload();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.borderStyle), 'solid');
-  } finally { await page.close(); }
+    } finally { await page.close(); }
+  }));
 });
 
 for (const theme of ['light', 'dark']) test(`Fresh visits and reset use SNES; a preset replaces the whole look in ${theme}`, async () => {
@@ -649,169 +671,180 @@ test('Intro keeps its reading width while scrolling at the frame edge', async ()
 
 // Intro has no sidebar, so the toggles are measured on a section page.
 for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 'dark'], [1680, 'light']] : [[390, 'light']]) test(`Every gallery sample survives appearance transitions at ${width}px in ${theme}`, async () => {
-  const page = await open('components', width, theme);
-  const failures = [], errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  try {
-    const inspect = () => page.locator('.catalog-pane-grid > .pane-grid-body > .catalog-pane').evaluateAll(sections => sections.map(section => {
-      const preview = section.querySelector('.catalog-preview');
-      const box = section.getBoundingClientRect();
-      // Ink and marks may extend into the card's padding. They must stay within
-      // their allocated sample, not enter the neighboring masonry column.
-      const paintRight = preview.getBoundingClientRect().right + preview.scrollWidth - preview.clientWidth;
-      return { id: section.dataset.paneId, width: box.width, height: box.height, overflow: Math.max(0, paintRight - box.right) };
-    }));
-    const initial = await inspect();
-    assert.equal(initial.length, 87, 'The sweep covers every current catalog sample');
-    const baseline = Object.fromEntries(initial.map(item => [item.id, item.overflow]));
-    for (const preset of ['Blueprint', 'Pixel workshop', 'Manga board', 'Brush study', 'Momoi signature', 'Pixel everywhere', 'Manga panels', 'Brush panels']) {
-      const panel = await settings(page);
-      await tab(panel, 'Presets');
-      await panel.getByLabel('Presets').getByRole('button', { name: preset.endsWith('panels') ? 'Blueprint' : preset, exact: true }).click();
-      if (preset.endsWith('panels')) await (await field(panel, 'Border style')).locator(`input[value="${preset.startsWith('Manga') ? 'manga' : 'brush'}"]`).check();
-      // Exercise changes after applying a preset, not only static snapshots.
-      for (const scope of ['all', 'panels', 'outer']) {
-        await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
-        await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
-        await (await field(panel, 'Panel fill')).getByRole('radio', { name: scope === 'panels' ? 'Solid' : 'Translucent', exact: true }).check();
-        await (await field(panel, 'Visual style')).getByRole('radio', { name: scope === 'panels' ? 'Editorial' : 'Default', exact: true }).check();
-        await (await field(panel, 'Mark clearance')).getByRole('radio', { name: scope === 'all' ? 'Drawing sheet' : 'Normal', exact: true }).check();
-        await tab(panel, 'Where it applies');
-        const detail = (await field(panel, 'Border detail'));
-        if (await detail.count()) await detail.getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
-        await close(page);
-        // ResizeObserver positions the masonry cards after the style change.
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        const state = `${preset}/${scope}`;
-        for (const item of await inspect()) {
-          if (item.width <= 0 || item.height <= 0 || item.overflow > Math.max(1, baseline[item.id])) failures.push({ state, ...item, baseline: baseline[item.id] });
+  const presets = ['Blueprint', 'Pixel workshop', 'Manga board', 'Brush study', 'Momoi signature', 'Pixel everywhere', 'Manga panels', 'Brush panels'];
+  const groups = [presets.slice(0, 2), presets.slice(2, 4), presets.slice(4, 6), presets.slice(6, 8)];
+  const outcomes = await Promise.all(groups.map(async presetBatch => {
+    const page = await open('components', width, theme);
+    const failures = [], errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      const inspect = () => page.locator('.catalog-pane-grid > .pane-grid-body > .catalog-pane').evaluateAll(sections => sections.map(section => {
+        const preview = section.querySelector('.catalog-preview');
+        const box = section.getBoundingClientRect();
+        const paintRight = preview.getBoundingClientRect().right + preview.scrollWidth - preview.clientWidth;
+        return { id: section.dataset.paneId, width: box.width, height: box.height, overflow: Math.max(0, paintRight - box.right) };
+      }));
+      const initial = await inspect();
+      assert.equal(initial.length, 87, 'The sweep covers every current catalog sample');
+      const baseline = Object.fromEntries(initial.map(item => [item.id, item.overflow]));
+      for (const preset of presetBatch) {
+        const panel = await openLookPanel(page);
+        await tab(panel, 'Presets');
+        await panel.getByLabel('Presets').getByRole('button', { name: preset.endsWith('panels') ? 'Blueprint' : preset, exact: true }).click();
+        if (preset.endsWith('panels')) await (await field(panel, 'Border style')).locator(`input[value="${preset.startsWith('Manga') ? 'manga' : 'brush'}"]`).check();
+        for (const scope of ['all', 'panels', 'outer']) {
+          await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
+          await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
+          await (await field(panel, 'Panel fill')).getByRole('radio', { name: scope === 'panels' ? 'Solid' : 'Translucent', exact: true }).check();
+          await (await field(panel, 'Visual style')).getByRole('radio', { name: scope === 'panels' ? 'Editorial' : 'Default', exact: true }).check();
+          await (await field(panel, 'Mark clearance')).getByRole('radio', { name: scope === 'all' ? 'Drawing sheet' : 'Normal', exact: true }).check();
+          await tab(panel, 'Where it applies');
+          const detail = (await field(panel, 'Border detail'));
+          if (await detail.count()) await detail.getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
+          await closeLookPanel(page);
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const state = `${preset}/${scope}`;
+          for (const item of await inspect()) {
+            if (item.width <= 0 || item.height <= 0 || item.overflow > Math.max(1, baseline[item.id])) failures.push({ state, ...item, baseline: baseline[item.id] });
+          }
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) failures.push({ state, documentOverflow: true });
+          await openLookPanel(page);
         }
-        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) failures.push({ state, documentOverflow: true });
-        await settings(page);
       }
-    }
-    if (screenshots) await writeFile(`${screenshots}/appearance-sweep-${width}-${theme}.json`, JSON.stringify({ initial, failures, errors }, null, 2));
-    assert.deepEqual(errors, [], 'Appearance changes do not throw in any mounted sample');
-    assert.deepEqual(failures, [], 'Appearance does not collapse samples or introduce horizontal overflow');
-  } finally { await page.close(); }
+      return { initial, failures, errors };
+    } finally { await page.close(); }
+  }));
+  const failures = outcomes.flatMap(o => o.failures);
+  const errors = outcomes.flatMap(o => o.errors);
+  if (screenshots) await writeFile(`${screenshots}/appearance-sweep-${width}-${theme}.json`, JSON.stringify({ initial: outcomes[0].initial, failures, errors }, null, 2));
+  assert.deepEqual(errors, [], 'Appearance changes do not throw in any mounted sample');
+  assert.deepEqual(failures, [], 'Appearance does not collapse samples or introduce horizontal overflow');
 });
 
 for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames keep editing, selection and modal actions working at ${width}px in ${theme}`, async () => {
-  const page = await open('components/form-field', width, theme);
-  try {
-    let panel = await settings(page);
-    await close(page);
-    const ram = page.getByRole('spinbutton', { name: 'RAM', exact: true });
-    await ram.fill('24');
-    const os = page.getByRole('combobox', { name: 'OS', exact: true });
-    await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
-    for (const frame of ['pixel', 'manga', 'brush']) {
-      await close(page);
-      await plain(page);
-      panel = await settings(page);
-      await tab(panel, 'Presets');
-      await panel.getByLabel('Presets').getByRole('button', { name: 'Blueprint', exact: true }).click();
-      if (frame === 'pixel') await (await field(panel, 'Corner type')).locator('input[value="pixel"]').check();
-      else await (await field(panel, 'Border style')).locator(`input[value="${frame}"]`).check();
-      for (const scope of ['all', 'panels', 'outer']) {
-        await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
-        await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
-        await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
-        await close(page);
-        await ram.fill('24');
-        await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
-        assert.match(await os.textContent(), /macOS/);
-        assert(await page.getByRole('textbox', { name: 'Managed value', exact: true }).isDisabled());
-        await ram.fill('0'); assert.equal(await ram.getAttribute('aria-invalid'), 'true');
-        await ram.fill('24'); await ram.focus();
-        assert.equal(await ram.evaluate(el => getComputedStyle(el.closest('.field-control')).outlineWidth), '2px');
-        await os.click(); await page.getByRole('option', { name: 'GNU/Linux', exact: true }).click();
-        await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
-        if (screenshots && scope === 'all') await page.screenshot({ path: `${screenshots}/fields-${frame}-${width}-${theme}.png` });
-        panel = await settings(page);
+  const runFields = async () => {
+    const page = await open('components/form-field', width, theme);
+    try {
+      const ram = page.getByRole('spinbutton', { name: 'RAM', exact: true });
+      await ram.fill('24');
+      const os = page.getByRole('combobox', { name: 'OS', exact: true });
+      await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
+      for (const frame of ['pixel', 'manga', 'brush']) {
+        await plain(page);
+        const panel = await openLookPanel(page);
+        await tab(panel, 'Presets');
+        await panel.getByLabel('Presets').getByRole('button', { name: 'Blueprint', exact: true }).click();
+        if (frame === 'pixel') await (await field(panel, 'Corner type')).locator('input[value="pixel"]').check();
+        else await (await field(panel, 'Border style')).locator(`input[value="${frame}"]`).check();
+        for (const scope of ['all', 'panels', 'outer']) {
+          await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
+          await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
+          await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
+          await closeLookPanel(page);
+          await ram.fill('24');
+          await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
+          assert.match(await os.textContent(), /macOS/);
+          assert(await page.getByRole('textbox', { name: 'Managed value', exact: true }).isDisabled());
+          await ram.fill('0'); assert.equal(await ram.getAttribute('aria-invalid'), 'true');
+          await ram.fill('24'); await ram.focus();
+          assert.equal(await ram.evaluate(el => getComputedStyle(el.closest('.field-control')).outlineWidth), '2px');
+          await os.click(); await page.getByRole('option', { name: 'GNU/Linux', exact: true }).click();
+          await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
+          if (screenshots && scope === 'all') await page.screenshot({ path: `${screenshots}/fields-${frame}-${width}-${theme}.png` });
+          if (scope !== 'outer') await openLookPanel(page);
+        }
       }
-    }
-    await close(page);
-    await page.goto(`${url}#components/modal-dialog`);
-    for (const frame of ['pixel', 'manga', 'brush']) {
-      await close(page);
-      await plain(page);
-      panel = await settings(page);
-      await tab(panel, 'Presets');
-      await panel.getByLabel('Presets').getByRole('button', { name: frame === 'pixel' ? 'Pixel everywhere' : 'Blueprint', exact: true }).click();
-      if (frame !== 'pixel') await (await field(panel, 'Border style')).locator(`input[value="${frame}"]`).check();
-      await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: 'Large', exact: true }).check();
-      await close(page);
-      const trigger = page.getByRole('button', { name: 'Edit project', exact: true });
-      await trigger.click();
-      const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
-      await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Retained project');
-      const save = dialog.getByRole('button', { name: 'Save changes', exact: true });
-      await save.scrollIntoViewIfNeeded();
-      assert(await save.evaluate(el => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), `${frame}: frame does not cover the action`);
-      if (screenshots) await page.screenshot({ path: `${screenshots}/dialog-${frame}-${width}-${theme}.png` });
-      await save.click(); await dialog.waitFor({ state: 'hidden' });
-      await page.waitForFunction(() => document.activeElement?.textContent === 'Edit project');
-      assert(await page.getByText('Example changes saved.', { exact: true }).isVisible());
-    }
-  } finally { await page.close(); }
+    } finally { await page.close(); }
+  };
+  const runDialog = async () => {
+    const page = await open('components/modal-dialog', width, theme);
+    try {
+      for (const frame of ['pixel', 'manga', 'brush']) {
+        await plain(page);
+        const panel = await openLookPanel(page);
+        await tab(panel, 'Presets');
+        await panel.getByLabel('Presets').getByRole('button', { name: frame === 'pixel' ? 'Pixel everywhere' : 'Blueprint', exact: true }).click();
+        if (frame !== 'pixel') await (await field(panel, 'Border style')).locator(`input[value="${frame}"]`).check();
+        await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: 'Large', exact: true }).check();
+        await closeLookPanel(page);
+        const trigger = page.getByRole('button', { name: 'Edit project', exact: true });
+        await trigger.click();
+        const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
+        await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Retained project');
+        const save = dialog.getByRole('button', { name: 'Save changes', exact: true });
+        await save.scrollIntoViewIfNeeded();
+        assert(await save.evaluate(el => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), `${frame}: frame does not cover the action`);
+        if (screenshots) await page.screenshot({ path: `${screenshots}/dialog-${frame}-${width}-${theme}.png` });
+        await save.click(); await dialog.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => document.activeElement?.textContent === 'Edit project');
+        assert(await page.getByText('Example changes saved.', { exact: true }).isVisible());
+      }
+    } finally { await page.close(); }
+  };
+  await Promise.all([runFields(), runDialog()]);
 });
 
 for (const theme of ['light', 'dark']) test(`Native select options stay readable and usable through frame changes in ${theme}`, async () => {
-  const page = await open('components', 1440, theme);
-  try {
-    await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
-    const select = page.getByRole('combobox', { name: 'Header', exact: true });
-    const table = page.getByRole('table', { name: 'Memory comparison', exact: true });
-    const contrast = (foreground, background) => {
-      const luminance = color => {
-        const rgb = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
-          value /= 255;
-          return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
-        });
-        return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
-      };
-      const a = luminance(foreground), b = luminance(background);
-      return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-    };
-    let minimum = Infinity;
-    for (const frame of ['solid', 'pixel', 'manga', 'brush']) {
-      for (const fill of ['solid', 'translucent']) {
-        for (const accent of ['violet', 'terracotta', 'teal', 'cobalt', 'nocturne']) {
-          await page.evaluate(({ frame, fill, accent }) => window.kisoAppearance.save({
-            ...window.kisoAppearance.defaults, theme: 'system', accent,
-            borderStyle: frame === 'pixel' ? 'solid' : frame,
-            cornerStyle: frame === 'pixel' ? 'pixel' : 'square',
-            frameScope: 'all', markScope: 'all', cornerMarks: 'ticks',
-            backgroundStyle: 'fibers', panelFill: fill, paperTone: 'accent',
-          }), { frame, fill, accent });
-          const state = `${frame}/${fill}/${accent}`;
-          const colors = await select.locator('option').evaluateAll(options => options.map(option => {
-            const css = getComputedStyle(option);
-            return { color: css.color, background: css.backgroundColor };
-          }));
-          for (const option of colors) {
-            assert.match(option.background, /^rgb\(/, `${state}: native options have opaque backgrounds`);
-            const ratio = contrast(option.color, option.background);
-            minimum = Math.min(minimum, ratio);
-            assert(ratio >= 4.5, `${state}: native option text contrast is ${ratio.toFixed(2)}:1`);
-          }
-          assert.match(await select.evaluate(el => getComputedStyle(el).backgroundImage), /svg\+xml/, `${state}: select chevron survives frame and mark layers`);
+  const frameGroups = [['solid', 'pixel'], ['manga', 'brush']];
+  const mins = await Promise.all(frameGroups.map(async (frames, gIdx) => {
+    const page = await open('components', 1440, theme);
+    try {
+      await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
+      const select = page.getByRole('combobox', { name: 'Header', exact: true });
+      const table = page.getByRole('table', { name: 'Memory comparison', exact: true });
+      let minimum = Infinity;
+      for (const frame of frames) {
+        for (const fill of ['solid', 'translucent']) {
+          const res = await select.evaluate((sel, { frame, fill }) => {
+            const lum = color => {
+              const rgb = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => {
+                v /= 255;
+                return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+              });
+              return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+            };
+            const contrast = (fg, bg) => { const a = lum(fg), b = lum(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+            let min = Infinity;
+            const errors = [];
+            const options = [...sel.querySelectorAll('option')];
+            for (const accent of ['violet', 'terracotta', 'teal', 'cobalt', 'nocturne']) {
+              window.kisoAppearance.save({
+                ...window.kisoAppearance.defaults, theme: 'system', accent,
+                borderStyle: frame === 'pixel' ? 'solid' : frame,
+                cornerStyle: frame === 'pixel' ? 'pixel' : 'square',
+                frameScope: 'all', markScope: 'all', cornerMarks: 'ticks',
+                backgroundStyle: 'fibers', panelFill: fill, paperTone: 'accent',
+              });
+              const state = `${frame}/${fill}/${accent}`;
+              for (const option of options) {
+                const css = getComputedStyle(option);
+                if (!/^rgb\(/.test(css.backgroundColor)) errors.push(`${state}: non-opaque ${css.backgroundColor}`);
+                const ratio = contrast(css.color, css.backgroundColor);
+                if (ratio < min) min = ratio;
+                if (ratio < 4.5) errors.push(`${state}: contrast ${ratio.toFixed(2)}:1`);
+              }
+              if (!/svg\+xml/.test(getComputedStyle(sel).backgroundImage)) errors.push(`${state}: select chevron missing`);
+            }
+            return { min, errors };
+          }, { frame, fill });
+          assert.deepEqual(res.errors, []);
+          minimum = Math.min(minimum, res.min);
+          await select.focus();
+          await select.press('ArrowDown');
+          await select.press('Enter');
+          assert.equal(await select.inputValue(), 'plain');
+          assert.equal(await table.getAttribute('data-header'), 'plain', `${frame}/${fill}: keyboard selection updates the real table`);
+          await select.press('ArrowUp');
+          await select.press('Enter');
+          assert.equal(await select.inputValue(), 'tinted');
+          assert.equal(await table.getAttribute('data-header'), 'tinted');
         }
-        await select.focus();
-        await select.press('ArrowDown');
-        await select.press('Enter');
-        assert.equal(await select.inputValue(), 'plain');
-        assert.equal(await table.getAttribute('data-header'), 'plain', `${frame}/${fill}: keyboard selection updates the real table`);
-        await select.press('ArrowUp');
-        await select.press('Enter');
-        assert.equal(await select.inputValue(), 'tinted');
-        assert.equal(await table.getAttribute('data-header'), 'tinted');
       }
-    }
-    console.log(`Native select option contrast in ${theme}: at least ${minimum.toFixed(2)}:1`);
-    if (screenshots) await select.locator('..').screenshot({ path: `${screenshots}/native-select-${theme}.png` });
-  } finally { await page.close(); }
+      if (screenshots && gIdx === 1) await select.locator('..').screenshot({ path: `${screenshots}/native-select-${theme}.png` });
+      return minimum;
+    } finally { await page.close(); }
+  }));
+  console.log(`Native select option contrast in ${theme}: at least ${Math.min(...mins).toFixed(2)}:1`);
 });
 
 for (const width of [390, 1440]) test(`Navigation stays reachable on Intro and after route changes at ${width}px`, async () => {
@@ -1011,9 +1044,9 @@ function sharedMarkCorners() {
 }
 
 test("Sheet marks of neighboring panels meet at every shared corner", async () => {
-  const rows = [];
-  for (const width of [1440, 390]) {
+  const rows = (await Promise.all([1440, 390].map(async width => {
     const page = await open("example/dashboard", width);
+    const localRows = [];
     try {
       await page.frameLocator("iframe").first().locator(".layout-stats").first().waitFor();
       const panel = await settings(page);
@@ -1026,13 +1059,14 @@ test("Sheet marks of neighboring panels meet at every shared corner", async () =
         for (const mark of marks) {
           await page.evaluate(next => window.kisoAppearance.save(next), { ...look, cornerMarks: mark, markClearance: "sheet", markScope: "panels" });
           await page.waitForFunction(mark => [...document.querySelectorAll("iframe")].every(frame => !frame.contentDocument?.querySelector(".layout-stats") || frame.contentDocument.documentElement.dataset.cornerMarks === mark && frame.contentDocument.documentElement.dataset.markClearance === "sheet"), mark);
-          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
           const corners = await page.evaluate(sharedMarkCorners);
-          rows.push({ mark, preset, width, corners: corners.length, offset: Math.max(0, ...corners.map(corner => corner.offset)) });
+          localRows.push({ mark, preset, width, corners: corners.length, offset: Math.max(0, ...corners.map(corner => corner.offset)) });
         }
       }
+      return localRows;
     } finally { await page.close(); }
-  }
+  }))).flat();
   console.log(["mark type | preset | width | corners checked | max offset", ...rows.map(row => `${row.mark} | ${row.preset} | ${row.width} | ${row.corners} | ${row.offset.toFixed(2)}`)].join("\n"));
   for (const mark of new Set(rows.map(row => row.mark))) assert(rows.some(row => row.mark === mark && row.corners > 0), `${mark} marks share corners on the dashboard`);
   assert.deepEqual(rows.filter(row => row.offset > 0.5), [], "Marks at a shared corner coincide within 0.5px");

@@ -1,0 +1,298 @@
+// In-process parallel executor for browser checks and gallery tests.
+// Runs each file's hooks in isolation while scheduling independent tests across
+// a shared fresh Chromium pool and in-memory static HTTP server.
+import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { performance } from 'node:perf_hooks';
+import { installFastHooks } from './fast-hooks.mjs';
+import { createSharedRuntime, repoRoot } from './test-runtime.mjs';
+
+const VALID_ENGINES = new Set(['chromium', 'firefox', 'webkit']);
+
+const DIRECT_SCRIPTS = new Set([
+  'check-filter-input-browser.mjs',
+  'check-lifecycle-browser.mjs',
+  'check-tabs-sections-browser.mjs',
+  'check-touch-browser.mjs',
+]);
+
+// Files whose tests share a single mutable page/context across sibling test() calls.
+const SERIAL_FILES = new Set([
+  'check-chart-range-browser.mjs',
+  'check-phone-components-browser.mjs',
+  'check-time-range-live-browser.mjs',
+  'appearance-share.test.mjs',
+]);
+
+// Priority boost (higher starts earlier) for historically slow files so they
+// saturate cores immediately instead of forming a late tail.
+const PRIORITY = new Map([
+  ['corner-marks-browser.test.mjs', 100],
+  ['appearance-browser.test.mjs', 95],
+  ['generator-browser.test.mjs', 90],
+  ['check-appearance-frames-browser.mjs', 85],
+  ['check-panel-shadows-browser.mjs', 80],
+  ['layout-browser.test.mjs', 75],
+  ['combinations-browser.test.mjs', 70],
+  ['check-chip-input-browser.mjs', 65],
+  ['check-guided-inputs-browser.mjs', 60],
+  ['check-metric-labels-browser.mjs', 55],
+  ['check-inline-fields-browser.mjs', 50],
+  ['check-dialog-spacing-browser.mjs', 45],
+]);
+
+export function sanitizeBrowserEnv() {
+  if (process.env.BROWSER && !VALID_ENGINES.has(process.env.BROWSER)) {
+    delete process.env.BROWSER;
+  }
+}
+
+export async function runTestSuites({
+  files,
+  kind = 'all',
+  browsers = 8,
+  scale2Browsers = 2,
+  scale16Browsers = 1,
+  concurrency = 24,
+  namePatterns = [],
+  quiet = false,
+  runtime: externalRuntime = null,
+}) {
+  sanitizeBrowserEnv();
+  installFastHooks();
+
+  const tStart = performance.now();
+  const ownsRuntime = !externalRuntime;
+  const runtime = externalRuntime || await createSharedRuntime({
+    kind,
+    browsers,
+    scale2Browsers,
+    scale16Browsers,
+  });
+  globalThis.__KISO_RUNTIME__ = runtime;
+  const tRuntimeReady = performance.now();
+
+  const directFiles = [];
+  const suiteFiles = [];
+  for (const file of files) {
+    const abs = resolve(repoRoot, file);
+    if (DIRECT_SCRIPTS.has(basename(abs))) directFiles.push(abs);
+    else suiteFiles.push(abs);
+  }
+
+  // Load node:test suites sequentially to collect each file's hooks & tests cleanly.
+  const suites = [];
+  for (const abs of suiteFiles) {
+    const base = basename(abs);
+    const collector = {
+      file: abs,
+      name: base,
+      priority: PRIORITY.get(base) || 10,
+      serial: SERIAL_FILES.has(base),
+      befores: [],
+      afters: [],
+      beforeEaches: [],
+      afterEaches: [],
+      tests: [],
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      durationMs: 0,
+      remaining: 0,
+      afterDone: false,
+    };
+    globalThis.__KISO_COLLECTOR__ = collector;
+    try {
+      await import(`${pathToFileURL(abs).href}?run=${tStart}`);
+    } finally {
+      globalThis.__KISO_COLLECTOR__ = null;
+    }
+    if (collector.beforeEaches.length || collector.afterEaches.length) {
+      collector.serial = true;
+    }
+    if (namePatterns.length) {
+      const regexes = namePatterns.map(p => new RegExp(p));
+      collector.tests = collector.tests.filter(t => regexes.some(r => r.test(t.name)));
+    }
+    suites.push(collector);
+  }
+  const tLoaded = performance.now();
+
+  const failures = [];
+  const testDurations = [];
+
+  // Run all suites' before() hooks in parallel!
+  await Promise.all(suites.map(async suite => {
+    const b0 = performance.now();
+    try {
+      for (const fn of suite.befores) await fn();
+    } catch (err) {
+      suite.beforeError = err;
+    }
+    suite.durationMs += performance.now() - b0;
+  }));
+  const tBefores = performance.now();
+
+  // Build work queue: longest-priority suites first.
+  const queue = [];
+
+  // Direct scripts run as standalone async jobs in the same pool.
+  for (const abs of directFiles) {
+    const base = basename(abs);
+    queue.push({
+      priority: PRIORITY.get(base) || 30,
+      run: async () => {
+        const t0 = performance.now();
+        try {
+          await import(`${pathToFileURL(abs).href}?run=${tStart}`);
+          const dt = performance.now() - t0;
+          testDurations.push({ file: base, name: base, ms: dt, ok: true });
+          return { file: base, passed: 1, failed: 0, skipped: 0, ms: dt };
+        } catch (err) {
+          const dt = performance.now() - t0;
+          failures.push({ file: base, name: base, error: err });
+          testDurations.push({ file: base, name: base, ms: dt, ok: false });
+          return { file: base, passed: 0, failed: 1, skipped: 0, ms: dt };
+        }
+      },
+    });
+  }
+
+  async function finishSuite(suite) {
+    if (suite.afterDone) return;
+    suite.afterDone = true;
+    const a0 = performance.now();
+    for (const fn of suite.afters) {
+      try { await fn(); } catch (err) { failures.push({ file: suite.name, name: 'after()', error: err }); suite.failed++; }
+    }
+    suite.durationMs += performance.now() - a0;
+  }
+
+  for (const suite of suites) {
+    if (suite.beforeError) {
+      for (const t of suite.tests) {
+        suite.failed++;
+        failures.push({ file: suite.name, name: t.name, error: suite.beforeError });
+      }
+      await finishSuite(suite);
+      continue;
+    }
+    if (!suite.tests.length) {
+      await finishSuite(suite);
+      continue;
+    }
+
+    if (suite.serial) {
+      queue.push({
+        priority: suite.priority,
+        run: async () => {
+          for (const t of suite.tests) {
+            if (t.opts?.skip) { suite.skipped++; continue; }
+            const t0 = performance.now();
+            try {
+              for (const fn of suite.beforeEaches) await fn();
+              await t.fn();
+              for (const fn of suite.afterEaches) await fn();
+              const dt = performance.now() - t0;
+              suite.passed++;
+              suite.durationMs += dt;
+              testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: true });
+            } catch (err) {
+              const dt = performance.now() - t0;
+              suite.failed++;
+              suite.durationMs += dt;
+              failures.push({ file: suite.name, name: t.name, error: err });
+              testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: false });
+            }
+          }
+          await finishSuite(suite);
+        },
+      });
+    } else {
+      suite.remaining = suite.tests.length;
+      for (const t of suite.tests) {
+        queue.push({
+          priority: suite.priority,
+          run: async () => {
+            if (t.opts?.skip) {
+              suite.skipped++;
+            } else {
+              const t0 = performance.now();
+              try {
+                await t.fn();
+                const dt = performance.now() - t0;
+                suite.passed++;
+                suite.durationMs += dt;
+                testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: true });
+              } catch (err) {
+                const dt = performance.now() - t0;
+                suite.failed++;
+                suite.durationMs += dt;
+                failures.push({ file: suite.name, name: t.name, error: err });
+                testDurations.push({ file: suite.name, name: t.name, ms: dt, ok: false });
+              }
+            }
+            suite.remaining--;
+            if (suite.remaining === 0) await finishSuite(suite);
+          },
+        });
+      }
+    }
+  }
+
+  queue.sort((a, b) => b.priority - a.priority);
+  let cursor = 0;
+  let directPassed = 0;
+  let directFailed = 0;
+
+  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+    while (cursor < queue.length) {
+      const item = queue[cursor++];
+      const res = await item.run();
+      if (res) {
+        directPassed += res.passed;
+        directFailed += res.failed;
+      }
+    }
+  });
+  await Promise.all(workers);
+  const tTestsDone = performance.now();
+
+  if (ownsRuntime) {
+    await runtime.close();
+    globalThis.__KISO_RUNTIME__ = null;
+  }
+  const tEnd = performance.now();
+
+  let passed = directPassed;
+  let failed = directFailed;
+  let skipped = 0;
+  for (const s of suites) {
+    passed += s.passed;
+    failed += s.failed;
+    skipped += s.skipped;
+  }
+
+  if (!quiet && failures.length) {
+    for (const f of failures) {
+      console.error(`FAIL [${f.file}] ${f.name}\n  ${f.error?.stack || f.error}`);
+    }
+  }
+
+  return {
+    passed,
+    failed,
+    skipped,
+    total: passed + failed + skipped,
+    failures,
+    testDurations,
+    phases: {
+      runtimeReady_ms: +(tRuntimeReady - tStart).toFixed(1),
+      loadModules_ms: +(tLoaded - tRuntimeReady).toFixed(1),
+      befores_ms: +(tBefores - tLoaded).toFixed(1),
+      tests_ms: +(tTestsDone - tBefores).toFixed(1),
+      cleanup_ms: +(tEnd - tTestsDone).toFixed(1),
+      total_ms: +(tEnd - tStart).toFixed(1),
+    },
+  };
+}
