@@ -3,6 +3,7 @@ import { after } from "node:test";
 import { test } from "./shard.mjs";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
+import { decodePng } from "../../../scripts/lib/png.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const fullSweep = process.env.KISO_FULL_SWEEP === "1";
@@ -36,75 +37,122 @@ async function open(scale, look) {
   await page.reload();
   await page.locator(".layout-stats").first().waitFor();
   await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
-  return { page, lab: await context.newPage(), close: () => context.close() };
+  return { page, session, offCache: new Map(), close: async () => { await session.detach().catch(() => {}); await context.close(); } };
 }
 
-async function measure({ page, lab }, look, scale) {
-  await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
-  await page.waitForFunction(look => document.documentElement.dataset.cornerMarks === look.cornerMarks && document.documentElement.dataset.markSize === look.markSize, look);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const shot = async () => (await page.screenshot({ type: "png" })).toString("base64");
-  const on = await shot();
-  const hide = await page.addStyleTag({ content: "*, *::after { --color-corner-mark: transparent !important; }" });
-  const off = await shot();
-  await hide.evaluate(node => node.remove());
-  return lab.evaluate(async ({ on, off, scale, straight }) => {
-    const load = async data => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = canvas.getContext("2d");
-      context.drawImage(bitmap, 0, 0);
-      return context.getImageData(0, 0, bitmap.width, bitmap.height);
-    };
-    const a = await load(on), b = await load(off), w = a.width, h = a.height;
-    const ink = new Uint8Array(w * h);
-    let strong = 0;
-    for (let i = 0; i < w * h; i++) {
-      ink[i] = Math.max(Math.abs(a.data[i * 4] - b.data[i * 4]), Math.abs(a.data[i * 4 + 1] - b.data[i * 4 + 1]), Math.abs(a.data[i * 4 + 2] - b.data[i * 4 + 2]));
-      strong = Math.max(strong, ink[i]);
-    }
-    const on_ = i => ink[i] * 2 >= strong && strong > 0;
-    const range = values => values.length ? Math.max(...values) - Math.min(...values) : 0;
-    const tally = values => Object.entries(values.reduce((counts, value) => ({ ...counts, [value.toFixed(2)]: (counts[value.toFixed(2)] ?? 0) + 1 }), {})).map(([value, count]) => `${count} of ${value}`).join(", ");
-    if (!straight) {
-      const seen = new Uint8Array(w * h), shapes = [];
-      for (let start = 0; start < w * h; start++) {
-        if (!on_(start) || seen[start]) continue;
-        const queue = [start];
-        let x0 = w, x1 = 0, y0 = h, y1 = 0, area = 0, tone = 0;
-        seen[start] = 1;
-        while (queue.length) {
-          const i = queue.pop(), x = i % w, y = (i - x) / w;
-          area++;
-          tone = Math.max(tone, ink[i]);
-          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-          for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
-            const n = ny * w + nx;
-            if (on_(n) && !seen[n]) { seen[n] = 1; queue.push(n); }
+function analyzeMarkDiff(a, b, scale, straight) {
+  const w = a.width, h = a.height, n = w * h;
+  const a32 = new Uint32Array(a.data.buffer, a.data.byteOffset, n);
+  const b32 = new Uint32Array(b.data.buffer, b.data.byteOffset, n);
+  const ad = a.data, bd = b.data;
+  const ink = new Uint8Array(n);
+  let strong = 0;
+  for (let i = 0; i < n; i++) {
+    if (a32[i] === b32[i]) continue;
+    const j = i * 4;
+    const d0 = Math.abs(ad[j] - bd[j]), d1 = Math.abs(ad[j + 1] - bd[j + 1]), d2 = Math.abs(ad[j + 2] - bd[j + 2]);
+    const v = d0 > d1 ? (d0 > d2 ? d0 : d2) : (d1 > d2 ? d1 : d2);
+    ink[i] = v;
+    if (v > strong) strong = v;
+  }
+  const on_ = i => ink[i] * 2 >= strong && strong > 0;
+  const range = values => values.length ? Math.max(...values) - Math.min(...values) : 0;
+  const tally = values => Object.entries(values.reduce((counts, value) => ({ ...counts, [value.toFixed(2)]: (counts[value.toFixed(2)] ?? 0) + 1 }), {})).map(([value, count]) => `${count} of ${value}`).join(", ");
+  if (!straight) {
+    const seen = new Uint8Array(n), shapes = [];
+    for (let start = 0; start < n; start++) {
+      if (!on_(start) || seen[start]) continue;
+      const queue = [start];
+      let x0 = w, x1 = 0, y0 = h, y1 = 0, area = 0, tone = 0;
+      seen[start] = 1;
+      while (queue.length) {
+        const i = queue.pop(), x = i % w, y = (i - x) / w;
+        area++;
+        if (ink[i] > tone) tone = ink[i];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const yMin = y > 0 ? y - 1 : 0, yMax = y + 1 < h ? y + 1 : h - 1;
+        const xMin = x > 0 ? x - 1 : 0, xMax = x + 1 < w ? x + 1 : w - 1;
+        for (let ny = yMin; ny <= yMax; ny++) {
+          const row = ny * w;
+          for (let nx = xMin; nx <= xMax; nx++) {
+            const nb = row + nx;
+            if (on_(nb) && !seen[nb]) { seen[nb] = 1; queue.push(nb); }
           }
         }
-        if (x0 === 0 || y0 === 0 || x1 === w - 1 || y1 === h - 1) continue;
-        const reach = Math.max(x1 - x0, y1 - y0) + 1;
-        shapes.push({ arm: reach / scale, stroke: area / reach / scale, tone });
       }
-      return { marks: shapes.length, stroke: range(shapes.map(shape => shape.stroke)), arm: range(shapes.map(shape => shape.arm)), tone: range(shapes.map(shape => shape.tone)), arms: tally(shapes.map(shape => shape.arm)) };
+      if (x0 === 0 || y0 === 0 || x1 === w - 1 || y1 === h - 1) continue;
+      const reach = Math.max(x1 - x0, y1 - y0) + 1;
+      shapes.push({ arm: reach / scale, stroke: area / reach / scale, tone });
     }
-    const across = new Uint16Array(w * h), down = new Uint16Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0, from = 0; x <= w; x++) if (x === w || !on_(y * w + x)) { for (let k = from; k < x; k++) across[y * w + k] = from === 0 || x === w ? 0 : x - from; from = x + 1; }
-    for (let x = 0; x < w; x++) for (let y = 0, from = 0; y <= h; y++) if (y === h || !on_(y * w + x)) { for (let k = from; k < y; k++) down[k * w + x] = from === 0 || y === h ? 0 : y - from; from = y + 1; }
-    const vertex = 1.5 * scale, strokes = [], arms = [], tones = [];
-    const arm = (own, other, step, lines, length) => {
-      for (let line = 0; line < lines; line++) for (let k = 0, from = -1, tone = 0; k <= length; k++) {
-        const i = step === 1 ? line * w + k : k * w + line;
-        const part = k < length && own[i] > other[i] && other[i] > 0 && other[i] <= vertex;
-        if (part) { if (from < 0) from = k; tone = Math.max(tone, ink[i]); strokes.push(other[i] / scale); }
-        else if (from >= 0) { arms.push((k - from) / scale); tones.push(tone); from = -1; tone = 0; }
+    return { marks: shapes.length, stroke: range(shapes.map(s => s.stroke)), arm: range(shapes.map(s => s.arm)), tone: range(shapes.map(s => s.tone)), arms: tally(shapes.map(s => s.arm)) };
+  }
+  const across = new Uint16Array(n), down = new Uint16Array(n);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0, from = 0; x <= w; x++) {
+      if (x === w || !on_(row + x)) {
+        if (x > from && from > 0 && x < w) {
+          const len = x - from;
+          for (let k = from; k < x; k++) across[row + k] = len;
+        }
+        from = x + 1;
       }
-    };
-    arm(across, down, 1, h, w);
-    arm(down, across, w, w, h);
-    return { marks: arms.length, stroke: range(strokes), arm: range(arms), tone: range(tones), arms: tally(arms) };
-  }, { on, off, scale, straight: look.cornerMarks === "ticks" || look.cornerMarks === "brackets" });
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0, from = 0; y <= h; y++) {
+      if (y === h || !on_(y * w + x)) {
+        if (y > from && from > 0 && y < h) {
+          const len = y - from;
+          for (let k = from; k < y; k++) down[k * w + x] = len;
+        }
+        from = y + 1;
+      }
+    }
+  }
+  const vertex = 1.5 * scale, strokes = [], arms = [], tones = [];
+  const arm = (own, other, step, lines, length) => {
+    for (let line = 0; line < lines; line++) for (let k = 0, from = -1, tone = 0; k <= length; k++) {
+      const i = step === 1 ? line * w + k : k * w + line;
+      const part = k < length && own[i] > other[i] && other[i] > 0 && other[i] <= vertex;
+      if (part) { if (from < 0) from = k; if (ink[i] > tone) tone = ink[i]; strokes.push(other[i] / scale); }
+      else if (from >= 0) { arms.push((k - from) / scale); tones.push(tone); from = -1; tone = 0; }
+    }
+  };
+  arm(across, down, 1, h, w);
+  arm(down, across, w, w, h);
+  return { marks: arms.length, stroke: range(strokes), arm: range(arms), tone: range(tones), arms: tally(arms) };
+}
+
+async function getPanelClip(page) {
+  return page.evaluate(() => {
+    const els = [document.querySelector(".card.layout-stats"), ...document.querySelectorAll("[data-pane-id]")].map(e => e.getBoundingClientRect());
+    const x = Math.max(0, Math.floor(Math.min(...els.map(r => r.left)) - 28));
+    const y = Math.max(0, Math.floor(Math.min(...els.map(r => r.top)) - 28));
+    const right = Math.ceil(Math.max(...els.map(r => r.right)) + 28);
+    const bottom = Math.ceil(Math.max(...els.map(r => r.bottom)) + 28);
+    return { x, y, width: right - x, height: bottom - y, scale: 1 };
+  });
+}
+
+async function measure(view, look, scale) {
+  const { page, session, offCache } = view;
+  await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
+  await page.waitForFunction(look => Object.entries(look).every(([k, v]) => document.documentElement.dataset[k] === v), look);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  const cacheKey = `${look.cornerStyle}|${look.frameScope}|${look.markClearance}`;
+  let cached = offCache.get(cacheKey);
+  if (!cached) {
+    const clip = await getPanelClip(page);
+    const hide = await page.addStyleTag({ content: "*, *::after { --color-corner-mark: transparent !important; }" });
+    const { data } = await session.send("Page.captureScreenshot", { format: "png", clip, optimizeForSpeed: true });
+    await hide.evaluate(node => node.remove());
+    cached = { clip, offImg: decodePng(data) };
+    offCache.set(cacheKey, cached);
+  }
+  const { data } = await session.send("Page.captureScreenshot", { format: "png", clip: cached.clip, optimizeForSpeed: true });
+  const onImg = decodePng(data);
+  return analyzeMarkDiff(onImg, cached.offImg, scale, look.cornerMarks === "ticks" || look.cornerMarks === "brackets");
 }
 
 const every = { cornerMarks: ["ticks", "brackets", "arcs", "diagonal", "dots"], markClearance: ["sheet", "normal"], markSize: ["small", "medium", "large"], cornerStyle: ["square", "rounded", "asym", "pixel"], frameScope: ["panels", "outer"] };
@@ -124,11 +172,20 @@ const report = rows => console.log(["marks clearance size corner frames | scale 
 
 for (const scale of [1, 2]) test(`Corner marks of one setting match on every side at ${scale}x`, async () => {
   const looks = combos(fullSweep ? every : sample).filter(pairs);
-  const view = await open(scale, looks[0]);
-  const rows = [];
-  try {
-    for (const look of looks) rows.push({ look, scale, ...await measure(view, look, scale) });
-  } finally { await view.close(); }
+  const byGroup = new Map();
+  for (const look of looks) {
+    const key = `${look.cornerStyle}|${look.frameScope}`;
+    if (!byGroup.has(key)) byGroup.set(key, []);
+    byGroup.get(key).push(look);
+  }
+  const rows = (await Promise.all([...byGroup.values()].map(async groupLooks => {
+    const view = await open(scale, groupLooks[0]);
+    const localRows = [];
+    try {
+      for (const look of groupLooks) localRows.push({ look, scale, ...await measure(view, look, scale) });
+    } finally { await view.close(); }
+    return localRows;
+  }))).flat();
   report(rows);
   assert.deepEqual(rows.filter(row => row.marks < 8).map(row => name(row.look)), [], "Every setting draws marks to measure");
   assert.deepEqual(rows.filter(row => row.stroke > 0.5 || row.arm > 0.5 || row.tone > 8).map(row => name(row.look)), [], "Stroke width and arm length stay within 0.5px, colour within 8 levels");
@@ -148,7 +205,7 @@ test("Sheet brackets keep one stroke at a fractional display scale", async () =>
   assert.deepEqual(rows.filter(row => row.arm > 1 / scale + 0.01).map(row => name(row.look)), [], "Arm length stays within one device pixel");
 });
 
-async function corner({ page, lab }, look, scale) {
+async function corner({ page, session }, look, scale) {
   await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
   await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), look);
   const panel = await page.evaluate(() => {
@@ -158,60 +215,66 @@ async function corner({ page, lab }, look, scale) {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, gap: parseFloat(getComputedStyle(el).getPropertyValue("--presentation-grid-gap")) };
   });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const pad = 24, clip = { x: panel.x - pad, y: panel.y - pad, width: 2 * pad, height: 2 * pad };
-  const on = (await page.screenshot({ clip, type: "png" })).toString("base64");
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  const pad = 24, clip = { x: panel.x - pad, y: panel.y - pad, width: 2 * pad, height: 2 * pad, scale: 1 };
+  const on = decodePng((await session.send("Page.captureScreenshot", { format: "png", clip, optimizeForSpeed: true })).data);
   const hide = await page.addStyleTag({ content: "[data-probe]::after { --color-corner-mark: transparent !important; background-color: transparent !important; outline-color: transparent !important; }" });
-  const off = (await page.screenshot({ clip, type: "png" })).toString("base64");
+  const off = decodePng((await session.send("Page.captureScreenshot", { format: "png", clip, optimizeForSpeed: true })).data);
   await hide.evaluate(node => node.remove());
-  return lab.evaluate(async ({ on, off, scale, edge, slant, gap, ticks }) => {
-    const load = async data => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = canvas.getContext("2d");
-      context.drawImage(bitmap, 0, 0);
-      return context.getImageData(0, 0, bitmap.width, bitmap.height);
-    };
-    const a = await load(on), b = await load(off), w = a.width;
-    const ink = [];
-    for (let i = 0; i < w * a.height; i++) ink.push(Math.max(...[0, 1, 2].map(c => Math.abs(a.data[i * 4 + c] - b.data[i * 4 + c]))));
-    const strong = Math.max(...ink);
-    const points = ink.flatMap((value, i) => value * 3 >= strong && strong > 0 ? [[i % w - edge, Math.floor(i / w) - edge]] : []);
-    if (!points.length) return null;
-    const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
-    const run = (key, other) => {
-      const counts = new Map();
-      for (const p of points) counts.set(p[other], (counts.get(p[other]) ?? 0) + 1);
-      const [at, length] = [...counts].sort((p, q) => q[1] - p[1])[0];
-      const along = points.filter(p => p[other] === at).map(p => p[key]);
-      return { length: length / scale, at: at / scale, to: (Math.max(...along) + 1) / scale };
-    };
-    return {
-      outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
-      box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
-      gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1))) / scale,
-      past: points.filter(([x, y]) => (ticks ? x < -(gap / 2 + 1) * scale && y < -(gap / 2 + 1) * scale : x < -(gap / 2 + 1) * scale || y < -(gap / 2 + 1) * scale) || x < -gap * scale || y < -gap * scale).length,
-      strong,
-      across: run(0, 1),
-      down: run(1, 0),
-      stroke: Math.min(...[0, 1].flatMap(axis => {
-        const sums = new Map();
-        ink.forEach((value, i) => { const at = axis ? Math.floor(i / w) : i % w; if (value) sums.set(at, (sums.get(at) ?? 0) + value / strong); });
-        const keys = [...sums.keys()];
-        return [...sums].filter(([at]) => at !== Math.min(...keys) && at !== Math.max(...keys)).map(([, sum]) => sum);
-      })) / slant / scale,
-    };
-  }, { on, off, scale, edge: pad * scale, slant: look.cornerMarks === "diagonal" ? Math.SQRT2 : 1, gap: panel.gap, ticks: look.cornerMarks === "ticks" });
+  const w = on.width, h = on.height, edge = pad * scale, slant = look.cornerMarks === "diagonal" ? Math.SQRT2 : 1, gap = panel.gap, ticks = look.cornerMarks === "ticks";
+  const ink = new Uint8Array(w * h);
+  let strong = 0;
+  for (let i = 0; i < w * h; i++) {
+    const j = i * 4;
+    const v = Math.max(Math.abs(on.data[j] - off.data[j]), Math.abs(on.data[j + 1] - off.data[j + 1]), Math.abs(on.data[j + 2] - off.data[j + 2]));
+    ink[i] = v;
+    if (v > strong) strong = v;
+  }
+  const points = [];
+  for (let i = 0; i < w * h; i++) {
+    if (ink[i] * 3 >= strong && strong > 0) points.push([i % w - edge, Math.floor(i / w) - edge]);
+  }
+  if (!points.length) return null;
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  const run = (key, other) => {
+    const counts = new Map();
+    for (const p of points) counts.set(p[other], (counts.get(p[other]) ?? 0) + 1);
+    const [at, length] = [...counts].sort((p, q) => q[1] - p[1])[0];
+    const along = points.filter(p => p[other] === at).map(p => p[key]);
+    return { length: length / scale, at: at / scale, to: (Math.max(...along) + 1) / scale };
+  };
+  return {
+    outer: [-Math.min(...xs) / scale, -Math.min(...ys) / scale],
+    box: [(Math.max(...xs) - Math.min(...xs) + 1) / scale, (Math.max(...ys) - Math.min(...ys) + 1) / scale],
+    gap: Math.min(...points.map(([x, y]) => Math.max(-x - 1, -y - 1))) / scale,
+    past: points.filter(([x, y]) => (ticks ? x < -(gap / 2 + 1) * scale && y < -(gap / 2 + 1) * scale : x < -(gap / 2 + 1) * scale || y < -(gap / 2 + 1) * scale) || x < -gap * scale || y < -gap * scale).length,
+    strong,
+    across: run(0, 1),
+    down: run(1, 0),
+    stroke: Math.min(...[0, 1].flatMap(axis => {
+      const sums = new Map();
+      for (let i = 0; i < w * h; i++) {
+        const value = ink[i];
+        if (value) { const at = axis ? Math.floor(i / w) : i % w; sums.set(at, (sums.get(at) ?? 0) + value / strong); }
+      }
+      const keys = [...sums.keys()];
+      const minK = Math.min(...keys), maxK = Math.max(...keys);
+      return [...sums].filter(([at]) => at !== minK && at !== maxK).map(([, sum]) => sum);
+    })) / slant / scale,
+  };
 }
 
 test("Drawing sheet moves each mark out and joins tick arms at the corner", async () => {
   const scale = 2, pixel = 1 / scale + 0.01;
   const looks = combos({ markSize: every.markSize, cornerMarks: ["ticks", "brackets", "arcs", "diagonal"], markClearance: ["normal", "sheet"], cornerStyle: ["square"], frameScope: ["panels"] });
-  const view = await open(scale, looks[0]);
+  const byStyle = ["ticks", "brackets", "arcs", "diagonal"].map(s => looks.filter(l => l.cornerMarks === s));
   const marks = {};
-  try {
-    for (const look of looks) marks[name(look)] = await corner(view, look, scale);
-  } finally { await view.close(); }
+  await Promise.all(byStyle.map(async group => {
+    const view = await open(scale, group[0]);
+    try {
+      for (const look of group) marks[name(look)] = await corner(view, look, scale);
+    } finally { await view.close(); }
+  }));
   const at = (look, markClearance) => marks[name({ ...look, markClearance })];
   const arm = (look, mark) => look.cornerMarks === "ticks" ? Math.max(mark.across.length, mark.down.length) : Math.max(...mark.box) - 1;
   const rows = looks.filter(look => look.markClearance === "normal").map(look => {
@@ -246,11 +309,15 @@ test("Every mark style draws one stroke width at each size", async () => {
     ...combos({ markSize: every.markSize, cornerMarks: ["ticks", "brackets", "arcs", "diagonal"], markClearance: ["normal"], cornerStyle: ["square"], frameScope: ["panels"] }),
     ...combos({ markSize: every.markSize, cornerMarks: ["arcs"], markClearance: ["normal"], cornerStyle: ["rounded"], frameScope: ["panels"] }),
   ];
-  const view = await open(scale, looks[0]);
-  const rows = [];
-  try {
-    for (const look of looks) rows.push({ look, ...await corner(view, look, scale) });
-  } finally { await view.close(); }
+  const groups = every.markSize.map(sz => looks.filter(l => l.markSize === sz));
+  const rows = (await Promise.all(groups.map(async group => {
+    const view = await open(scale, group[0]);
+    const local = [];
+    try {
+      for (const look of group) local.push({ look, ...await corner(view, look, scale) });
+    } finally { await view.close(); }
+    return local;
+  }))).flat();
   for (const row of rows) row.stroke *= row.strong / rows.find(other => other.look.cornerMarks === "ticks" && other.look.markSize === row.look.markSize).strong;
   console.log(["marks size corner | stroke", ...rows.map(row => `${row.look.cornerMarks} ${row.look.markSize} ${row.look.cornerStyle} | ${row.stroke?.toFixed(2)}`)].join("\n"));
   for (const size of every.markSize) {
@@ -259,10 +326,10 @@ test("Every mark style draws one stroke width at each size", async () => {
   }
 });
 
-async function sheetGroup({ page, lab }, look, scale) {
+async function sheetGroup({ page, session }, look, scale) {
   await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), look);
   await page.waitForFunction(look => Object.entries(look).every(([key, value]) => document.documentElement.dataset[key] === value), look);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const geo = await page.evaluate(() => {
     const rect = element => { const r = element.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
     const stats = document.querySelector(".card.layout-stats");
@@ -278,44 +345,44 @@ async function sheetGroup({ page, lab }, look, scale) {
       styled: [...document.querySelectorAll("*")].filter(element => [...element.style].some(name => name.startsWith("--mark-edge-") || name.startsWith("--mark-line-"))).length,
     };
   });
-  const on = (await page.screenshot({ type: "png" })).toString("base64");
+  const a = decodePng((await session.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data);
   const hide = await page.addStyleTag({ content: "*, *::after { --color-corner-mark: transparent !important; }" });
-  const off = (await page.screenshot({ type: "png" })).toString("base64");
+  const b = decodePng((await session.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data);
   await hide.evaluate(node => node.remove());
-  const shapes = await lab.evaluate(async ({ on, off, scale }) => {
-    const load = async data => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = canvas.getContext("2d");
-      context.drawImage(bitmap, 0, 0);
-      return context.getImageData(0, 0, bitmap.width, bitmap.height);
-    };
-    const a = await load(on), b = await load(off), w = a.width, h = a.height;
-    const ink = new Uint8Array(w * h);
-    let strong = 0;
-    for (let i = 0; i < w * h; i++) {
-      ink[i] = Math.max(Math.abs(a.data[i * 4] - b.data[i * 4]), Math.abs(a.data[i * 4 + 1] - b.data[i * 4 + 1]), Math.abs(a.data[i * 4 + 2] - b.data[i * 4 + 2]));
-      strong = Math.max(strong, ink[i]);
-    }
-    const lit = i => strong > 0 && ink[i] * 2 >= strong;
-    const seen = new Uint8Array(w * h), shapes = [];
-    for (let start = 0; start < w * h; start++) {
-      if (!lit(start) || seen[start]) continue;
-      const queue = [start];
-      let x0 = w, x1 = 0, y0 = h, y1 = 0;
-      seen[start] = 1;
-      while (queue.length) {
-        const i = queue.pop(), x = i % w, y = (i - x) / w;
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-        for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
-          const n = ny * w + nx;
-          if (lit(n) && !seen[n]) { seen[n] = 1; queue.push(n); }
+  const w = a.width, h = a.height, n = w * h;
+  const a32 = new Uint32Array(a.data.buffer, a.data.byteOffset, n);
+  const b32 = new Uint32Array(b.data.buffer, b.data.byteOffset, n);
+  const ink = new Uint8Array(n);
+  let strong = 0;
+  for (let i = 0; i < n; i++) {
+    if (a32[i] === b32[i]) continue;
+    const j = i * 4;
+    const v = Math.max(Math.abs(a.data[j] - b.data[j]), Math.abs(a.data[j + 1] - b.data[j + 1]), Math.abs(a.data[j + 2] - b.data[j + 2]));
+    ink[i] = v;
+    if (v > strong) strong = v;
+  }
+  const lit = i => strong > 0 && ink[i] * 2 >= strong;
+  const seen = new Uint8Array(n), shapes = [];
+  for (let start = 0; start < n; start++) {
+    if (!lit(start) || seen[start]) continue;
+    const queue = [start];
+    let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    seen[start] = 1;
+    while (queue.length) {
+      const i = queue.pop(), x = i % w, y = (i - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const yMin = y > 0 ? y - 1 : 0, yMax = y + 1 < h ? y + 1 : h - 1;
+      const xMin = x > 0 ? x - 1 : 0, xMax = x + 1 < w ? x + 1 : w - 1;
+      for (let ny = yMin; ny <= yMax; ny++) {
+        const row = ny * w;
+        for (let nx = xMin; nx <= xMax; nx++) {
+          const nb = row + nx;
+          if (lit(nb) && !seen[nb]) { seen[nb] = 1; queue.push(nb); }
         }
       }
-      shapes.push({ left: x0 / scale, top: y0 / scale, right: (x1 + 1) / scale, bottom: (y1 + 1) / scale });
     }
-    return shapes;
-  }, { on, off, scale });
+    shapes.push({ left: x0 / scale, top: y0 / scale, right: (x1 + 1) / scale, bottom: (y1 + 1) / scale });
+  }
   return { ...geo, shapes };
 }
 

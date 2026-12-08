@@ -225,12 +225,15 @@ try {
   console.log('Desktop: continuous typing, IN completion, segment/group editing, cancellation, IME, focus, disabled state and legacy ChipInput passed.');
   await page.close();
 
-  for (const width of [320, 390]) {
-    for (const colorScheme of ['light', 'dark']) {
-      const context = await browser.newContext({ hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), viewport: { width, height: 844 }, colorScheme });
-      const mobile = await context.newPage();
-      await mobile.route('https://fonts.googleapis.com/**', route => route.abort());
-      mobile.on('pageerror', error => errors.push(error.message));
+  const mobileCases = [];
+  for (const width of [320, 390]) for (const colorScheme of ['light', 'dark']) mobileCases.push({ width, colorScheme });
+  await Promise.all(mobileCases.map(async ({ width, colorScheme }) => {
+    const context = await browser.newContext({ hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), viewport: { width, height: 844 }, colorScheme });
+    const mobile = await context.newPage();
+    const mobileErrors = [];
+    await mobile.route('https://fonts.googleapis.com/**', route => route.abort());
+    mobile.on('pageerror', error => mobileErrors.push(error.message));
+    try {
       await mobile.goto(`http://127.0.0.1:${server.httpServer.address().port}/scripts/fixtures/filter-input.html`);
       const filter = mobile.locator('[data-slot="filter-input"]');
       const field = mobile.getByRole('combobox', { name: 'Find replicas' });
@@ -289,11 +292,10 @@ try {
       await field.press('Enter');
       assert.equal(JSON.parse(await mobile.getByRole('status', { name: 'Filter state' }).textContent())[0].value, 'long'.repeat(30));
       assert(await mobile.evaluate(width => document.documentElement.scrollWidth <= width, width), 'Long values must wrap on mobile');
-      assert.deepEqual(errors, []);
+      assert.deepEqual(mobileErrors, []);
       console.log(`${width}/${colorScheme}: touch viewport suggestions, IN, nested groups, touch targets, editing, disabled state and overflow passed.${engine === 'firefox' ? ' Firefox hasTouch only; isMobile is unsupported.' : ''}`);
-      await context.close();
-    }
-  }
+    } finally { await context.close(); }
+  }));
 } finally {
   await browser?.close();
   await server.close();

@@ -59,7 +59,7 @@ test('Header toggle works without header content and follows the narrow breakpoi
     assert(await page.getByRole('dialog').getByRole('link', { name: 'Overview', exact: true }).isVisible());
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    assert(await page.getByRole('button', { name: 'Open navigation' }).evaluate(element => element === document.activeElement), 'Focus returns to the menu button');
+    await page.waitForFunction(el => el === document.activeElement, await page.getByRole('button', { name: 'Open navigation' }).elementHandle());
     await page.setViewportSize({ width: 1280, height: 900 });
     assert(await expand.isVisible());
     assert.equal(await expand.getAttribute('aria-expanded'), 'false');

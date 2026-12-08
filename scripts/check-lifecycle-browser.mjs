@@ -16,15 +16,27 @@ try {
   await server.listen();
   const url = `http://127.0.0.1:${server.httpServer.address().port}/scripts/fixtures/lifecycle.html`;
   browser = await chromium.launch();
-  for (const hasTouch of [true, false]) {
-    for (const width of [768, 1280]) {
-      for (const colorScheme of ['light', 'dark']) {
-        const context = await browser.newContext({ hasTouch, viewport: { width, height: 600 }, colorScheme });
-        const page = await context.newPage();
+  const desktopCases = [];
+  for (const hasTouch of [true, false]) for (const width of [768, 1280]) for (const colorScheme of ['light', 'dark']) {
+    desktopCases.push({ hasTouch, width, colorScheme });
+  }
+  const appearances = [
+    { cornerStyle: 'pixel', borderStyle: 'solid' },
+    { cornerStyle: 'pixel', borderStyle: 'double' },
+    { cornerStyle: 'pixel', borderStyle: 'bevel' },
+    { cornerStyle: 'rounded', borderStyle: 'solid' },
+    { cornerStyle: 'square', borderStyle: 'manga' },
+    { cornerStyle: 'square', borderStyle: 'brush' },
+  ];
+
+  await Promise.all([
+    ...desktopCases.map(async ({ hasTouch, width, colorScheme }) => {
+      const context = await browser.newContext({ hasTouch, viewport: { width, height: 600 }, colorScheme });
+      const page = await context.newPage();
+      try {
         await page.goto(url);
         const stop = page.getByRole('button', { name: 'Stop', exact: true });
         await stop.waitFor();
-        // A late web font moves the buttons after they are measured.
         await page.evaluate(() => document.fonts.ready);
         const label = `${hasTouch ? 'touch' : 'desktop'}-${width}-${colorScheme}`;
         assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), hasTouch);
@@ -89,114 +101,100 @@ try {
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Restart');
         console.log(`${label}: sizing, hit-testing, activation, disabled state, and keyboard focus passed.`);
-        await context.close();
-      }
-    }
-  }
+      } finally { await context.close(); }
+    }),
+    ...[true, false].map(async hasTouch => {
+      const context = await browser.newContext({ hasTouch, viewport: { width: 390, height: 700 } });
+      const page = await context.newPage();
+      try {
+        await page.goto(url);
+        const label = `${hasTouch ? 'touch' : 'desktop'}-390`;
+        const more = page.getByRole('button', { name: 'More actions' });
+        await more.waitFor();
+        assert.equal(await page.getByRole('button', { name: 'Stop', exact: true }).isVisible(), false, `${label}: actions leave the row`);
+        assert(await page.getByRole('group', { name: 'Status' }).isVisible(), `${label}: status stays`);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: no sideways scroll`);
+        const activate = locator => hasTouch ? locator.tap() : locator.click();
+        await activate(more);
+        const sheet = page.getByRole('dialog', { name: 'Actions' });
+        await sheet.waitFor();
+        if (screenshots) await page.screenshot({ path: `${screenshots}/${label}-sheet.png` });
+        assert(await sheet.getByRole('button', { name: 'Start', exact: true }).isDisabled());
+        assert(await sheet.getByRole('button', { name: 'Remove', exact: true }).isVisible(), `${label}: destructive action in the sheet`);
+        const stop = sheet.getByRole('button', { name: 'Stop', exact: true });
+        const sheetBox = await sheet.boundingBox();
+        assert((await stop.boundingBox()).width > sheetBox.width / 2, `${label}: full-width action`);
+        await activate(stop);
+        await sheet.waitFor({ state: 'detached' });
+        assert.equal(await page.locator('output').textContent(), 'Stop', `${label}: the action runs and the sheet closes`);
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'More actions', null, { timeout: 2000 })
+          .catch(() => assert.fail(`${label}: focus returns to the trigger`));
 
-  // A phone keeps the status and moves every action into a sheet.
-  for (const hasTouch of [true, false]) {
-    const context = await browser.newContext({ hasTouch, viewport: { width: 390, height: 700 } });
-    const page = await context.newPage();
-    await page.goto(url);
-    const label = `${hasTouch ? 'touch' : 'desktop'}-390`;
-    const more = page.getByRole('button', { name: 'More actions' });
-    await more.waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Stop', exact: true }).isVisible(), false, `${label}: actions leave the row`);
-    assert(await page.getByRole('group', { name: 'Status' }).isVisible(), `${label}: status stays`);
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: no sideways scroll`);
-    const activate = locator => hasTouch ? locator.tap() : locator.click();
-    await activate(more);
-    const sheet = page.getByRole('dialog', { name: 'Actions' });
-    await sheet.waitFor();
-    if (screenshots) await page.screenshot({ path: `${screenshots}/${label}-sheet.png` });
-    assert(await sheet.getByRole('button', { name: 'Start', exact: true }).isDisabled());
-    assert(await sheet.getByRole('button', { name: 'Remove', exact: true }).isVisible(), `${label}: destructive action in the sheet`);
-    const stop = sheet.getByRole('button', { name: 'Stop', exact: true });
-    const sheetBox = await sheet.boundingBox();
-    assert((await stop.boundingBox()).width > sheetBox.width / 2, `${label}: full-width action`);
-    await activate(stop);
-    await sheet.waitFor({ state: 'detached' });
-    assert.equal(await page.locator('output').textContent(), 'Stop', `${label}: the action runs and the sheet closes`);
-    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'More actions', null, { timeout: 2000 })
-      .catch(() => assert.fail(`${label}: focus returns to the trigger`));
-
-    // An action that owns its confirmation keeps it: the dialog opens over the sheet.
-    await page.goto(`${url}?confirm`);
-    await activate(more);
-    await activate(sheet.getByRole('button', { name: 'Remove', exact: true }));
-    const confirm = page.getByRole('alertdialog', { name: 'Remove it?' });
-    await confirm.waitFor();
-    await page.waitForTimeout(100);
-    assert(await confirm.isVisible(), `${label}: the confirmation survives the sheet`);
-    if (hasTouch) await page.touchscreen.tap(4, 4); else await page.mouse.click(4, 4);
-    assert(await confirm.isVisible(), `${label}: a backdrop tap keeps the confirmation open`);
-    assert(await confirm.evaluate(element => element.contains(document.activeElement)), `${label}: a backdrop tap keeps focus in the confirmation`);
-    await activate(confirm.getByRole('button', { name: 'Confirm remove' }));
-    await confirm.waitFor({ state: 'detached' });
-    assert.equal(await page.locator('output').textContent(), 'Removed', `${label}: the confirmation runs`);
-    console.log(`${label}: actions sheet passed.`);
-    await context.close();
-  }
-
-  // On a phone the status badges wrap as separate shapes, so the cluster keeps
-  // no clip or contour of its own and each badge shows all four borders.
-  const appearances = [
-    { cornerStyle: 'pixel', borderStyle: 'solid' },
-    { cornerStyle: 'pixel', borderStyle: 'double' },
-    { cornerStyle: 'pixel', borderStyle: 'bevel' },
-    { cornerStyle: 'rounded', borderStyle: 'solid' },
-    { cornerStyle: 'square', borderStyle: 'manga' },
-    { cornerStyle: 'square', borderStyle: 'brush' },
-  ];
-  for (const colorScheme of ['light', 'dark']) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 700 }, colorScheme });
-    const page = await context.newPage();
-    await page.goto(url);
-    await page.getByRole('group', { name: 'Status' }).waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    for (const { cornerStyle, borderStyle } of appearances) {
-      const label = `${colorScheme}-390-${cornerStyle}-${borderStyle}`;
-      await page.evaluate(({ cornerStyle, borderStyle }) => {
-        Object.assign(document.documentElement.dataset, {
-          cornerStyle, cornerSize: 'small', borderStyle, panelFill: 'translucent', frameScope: 'all',
-        });
-      }, { cornerStyle, borderStyle });
-      const cluster = page.getByRole('group', { name: 'Status' });
-      assert.deepEqual(await cluster.evaluate(element => {
-        const style = getComputedStyle(element);
-        return [style.clipPath, getComputedStyle(element, '::after').content, style.borderTopWidth];
-      }), ['none', 'none', '0px'], `${label}: the cluster carries no clip, contour, or frame`);
-      const badges = cluster.locator('.badge');
-      assert.equal(await badges.count(), 2);
-      assert(await badges.evaluateAll(items => items.every(item => {
-        const style = getComputedStyle(item);
-        const rect = item.getBoundingClientRect();
-        return ['Top', 'Right', 'Bottom', 'Left'].every(side => parseFloat(style[`border${side}Width`]) >= 1)
-          && item === document.elementFromPoint(rect.right - 2, rect.top + rect.height / 2);
-      })), `${label}: every badge shows all four borders`);
-      // A neutral badge shows the standard border, in the wrapped cluster and alone.
-      const borders = element => {
-        const style = getComputedStyle(element);
-        return ['Top', 'Right', 'Bottom', 'Left'].map(side => [style[`border${side}Width`], style[`border${side}Color`], style[`border${side}Style`]]);
-      };
-      const neutral = await cluster.locator('.badge', { hasText: 'Health unverified' }).evaluate(borders);
-      assert(neutral.every(([width, color, style]) => parseFloat(width) >= 1 && style !== 'none' && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent'),
-        `${label}: the neutral status badge shows a border on all four sides`);
-      const standardBorder = await page.evaluate(() => {
-        const probe = document.body.appendChild(document.createElement('div'));
-        probe.style.borderColor = 'var(--color-border)';
-        const color = getComputedStyle(probe).borderTopColor;
-        probe.remove();
-        return color;
-      });
-      assert((await page.locator('#standalone').evaluate(borders)).every(([width, color, style]) => parseFloat(width) >= 1 && style !== 'none' && color === standardBorder),
-        `${label}: a standalone neutral badge shows the standard border color`);
-      if (screenshots) await page.screenshot({ path: `${screenshots}/${label}.png`, clip: { x: 0, y: 0, width: 390, height: 140 } });
-    }
-    console.log(`${colorScheme}-390: wrapped status badges keep their own borders.`);
-    await context.close();
-  }
+        await page.goto(`${url}?confirm`);
+        await activate(more);
+        await activate(sheet.getByRole('button', { name: 'Remove', exact: true }));
+        const confirm = page.getByRole('alertdialog', { name: 'Remove it?' });
+        await confirm.waitFor();
+        await page.waitForTimeout(100);
+        assert(await confirm.isVisible(), `${label}: the confirmation survives the sheet`);
+        if (hasTouch) await page.touchscreen.tap(4, 4); else await page.mouse.click(4, 4);
+        assert(await confirm.isVisible(), `${label}: a backdrop tap keeps the confirmation open`);
+        assert(await confirm.evaluate(element => element.contains(document.activeElement)), `${label}: a backdrop tap keeps focus in the confirmation`);
+        await activate(confirm.getByRole('button', { name: 'Confirm remove' }));
+        await confirm.waitFor({ state: 'detached' });
+        assert.equal(await page.locator('output').textContent(), 'Removed', `${label}: the confirmation runs`);
+        console.log(`${label}: actions sheet passed.`);
+      } finally { await context.close(); }
+    }),
+    ...['light', 'dark'].map(async colorScheme => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 700 }, colorScheme });
+      const page = await context.newPage();
+      try {
+        await page.goto(url);
+        await page.getByRole('group', { name: 'Status' }).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        for (const { cornerStyle, borderStyle } of appearances) {
+          const label = `${colorScheme}-390-${cornerStyle}-${borderStyle}`;
+          await page.evaluate(({ cornerStyle, borderStyle }) => {
+            Object.assign(document.documentElement.dataset, {
+              cornerStyle, cornerSize: 'small', borderStyle, panelFill: 'translucent', frameScope: 'all',
+            });
+          }, { cornerStyle, borderStyle });
+          const cluster = page.getByRole('group', { name: 'Status' });
+          assert.deepEqual(await cluster.evaluate(element => {
+            const style = getComputedStyle(element);
+            return [style.clipPath, getComputedStyle(element, '::after').content, style.borderTopWidth];
+          }), ['none', 'none', '0px'], `${label}: the cluster carries no clip, contour, or frame`);
+          const badges = cluster.locator('.badge');
+          assert.equal(await badges.count(), 2);
+          assert(await badges.evaluateAll(items => items.every(item => {
+            const style = getComputedStyle(item);
+            const rect = item.getBoundingClientRect();
+            return ['Top', 'Right', 'Bottom', 'Left'].every(side => parseFloat(style[`border${side}Width`]) >= 1)
+              && item === document.elementFromPoint(rect.right - 2, rect.top + rect.height / 2);
+          })), `${label}: every badge shows all four borders`);
+          const borders = element => {
+            const style = getComputedStyle(element);
+            return ['Top', 'Right', 'Bottom', 'Left'].map(side => [style[`border${side}Width`], style[`border${side}Color`], style[`border${side}Style`]]);
+          };
+          const neutral = await cluster.locator('.badge', { hasText: 'Health unverified' }).evaluate(borders);
+          assert(neutral.every(([width, color, style]) => parseFloat(width) >= 1 && style !== 'none' && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent'),
+            `${label}: the neutral status badge shows a border on all four sides`);
+          const standardBorder = await page.evaluate(() => {
+            const probe = document.body.appendChild(document.createElement('div'));
+            probe.style.borderColor = 'var(--color-border)';
+            const color = getComputedStyle(probe).borderTopColor;
+            probe.remove();
+            return color;
+          });
+          assert((await page.locator('#standalone').evaluate(borders)).every(([width, color, style]) => parseFloat(width) >= 1 && style !== 'none' && color === standardBorder),
+            `${label}: a standalone neutral badge shows the standard border color`);
+          if (screenshots) await page.screenshot({ path: `${screenshots}/${label}.png`, clip: { x: 0, y: 0, width: 390, height: 140 } });
+        }
+        console.log(`${colorScheme}-390: wrapped status badges keep their own borders.`);
+      } finally { await context.close(); }
+    }),
+  ]);
 } finally {
   await browser?.close();
   await server.close();

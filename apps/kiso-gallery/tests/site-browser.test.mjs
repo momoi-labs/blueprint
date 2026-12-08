@@ -58,7 +58,7 @@ test("SiteHeader sticks, follows the band under it and folds into a menu", async
     await header.waitFor();
     assert.equal(await header.getAttribute("data-tone"), "inverse");
     await frame.evaluate(element => element.scrollTop = element.scrollHeight);
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => document.querySelector(".site-demo-frame .site-header")?.getAttribute("data-tone") !== "inverse");
     assert.notEqual(await header.getAttribute("data-tone"), "inverse");
     const offset = await header.evaluate(element => element.getBoundingClientRect().top - element.parentElement.getBoundingClientRect().top);
     assert(offset < 2, `The header stays at the top, ${offset}px`);

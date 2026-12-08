@@ -45,8 +45,7 @@ function attachErrorCollector(page) {
   return errors;
 }
 
-async function getPool(viewport) {
-  if (pools.has(viewport.name)) return pools.get(viewport.name);
+async function createViewportPool(viewport) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     colorScheme: "dark",
@@ -67,7 +66,12 @@ async function getPool(viewport) {
   example.setDefaultTimeout(15_000);
   const exampleErrors = attachErrorCollector(example);
 
-  const pool = { context, gallery, galleryErrors, example, exampleErrors, initializedGallery: false, initializedExample: false };
+  return { context, gallery, galleryErrors, example, exampleErrors, initializedGallery: false, initializedExample: false };
+}
+
+async function getPool(viewport) {
+  if (pools.has(viewport.name)) return pools.get(viewport.name);
+  const pool = await createViewportPool(viewport);
   pools.set(viewport.name, pool);
   return pool;
 }
@@ -300,137 +304,122 @@ async function applyCombinationToStorage(page, state) {
 }
 
 async function validateCombination(name, state) {
-  for (const viewport of viewports) {
-    const pool = await getPool(viewport);
-    pool.galleryErrors.length = 0;
-    pool.exampleErrors.length = 0;
-
-    if (!pool.initializedGallery) {
+  await Promise.all(viewports.map(async viewport => {
+    const pool = await createViewportPool(viewport);
+    try {
       await pool.gallery.goto(`${url}#theme`);
       await pool.gallery.locator(".catalog-generator").waitFor();
-      pool.initializedGallery = true;
-    }
+      await applyCombinationToStorage(pool.gallery, state);
+      await pool.gallery.reload();
+      await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Theme generator" }).waitFor();
+      if (state.projectConfig) await pool.gallery.locator(".gen-project-bar").waitFor();
+      else assert.equal(await pool.gallery.locator(".gen-project-bar").count(), 0, `${name} [${viewport.name}] #theme: no project bar for preset`);
+      await pool.gallery.frameLocator(".gen-frame iframe").locator(".layout-stats").waitFor();
+      await pool.gallery.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
-    await applyCombinationToStorage(pool.gallery, state);
-    if (new URL(pool.gallery.url()).hash !== "#theme") {
-      await pool.gallery.evaluate(() => { window.location.hash = "#theme"; });
-    }
-    await pool.gallery.reload();
-    await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Theme generator" }).waitFor();
-    if (state.projectConfig) await pool.gallery.locator(".gen-project-bar").waitFor();
-    else assert.equal(await pool.gallery.locator(".gen-project-bar").count(), 0, `${name} [${viewport.name}] #theme: no project bar for preset`);
-    await pool.gallery.frameLocator(".gen-frame iframe").locator(".layout-stats").waitFor();
-    await pool.gallery.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(pool.gallery.mainFrame(), {
-      label: `${name} [${viewport.name}] #theme`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["shell header", ".catalog-header"],
-        ["main region", ".catalog-main.catalog-generator"],
-        ["page title", '.catalog-heading [data-slot="page-header-title"]'],
-        ["generator rail", ".gen-rail"],
-        ["generator preview", ".gen-preview"],
-        ["preview iframe", ".gen-frame iframe"],
-      ],
-      interactiveSelector: ".catalog-heading button, .gen-rail button",
-    });
-
-    const previewFrame = pool.gallery.frames().find(frame => frame.url().includes("phone-frame"));
-    assert.ok(previewFrame, `${name} [${viewport.name}] #theme: preview iframe attached`);
-    await previewFrame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(previewFrame, {
-      label: `${name} [${viewport.name}] #theme iframe`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["iframe shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
-        ["iframe main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
-        ["iframe dashboard stats", ".layout-stats"],
-      ],
-      interactiveSelector: "main button, main a, header button",
-    });
-
-    await pool.gallery.evaluate(() => { window.location.hash = "#components/button"; });
-    await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Button" }).waitFor();
-    await pool.gallery.locator(".catalog-detail .catalog-preview button").first().waitFor();
-    await pool.gallery.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(pool.gallery.mainFrame(), {
-      label: `${name} [${viewport.name}] #components/button`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["shell header", ".catalog-header"],
-        ["main region", ".catalog-main.catalog-detail"],
-        ["page title", '.catalog-heading [data-slot="page-header-title"]'],
-        ["component preview", ".catalog-preview"],
-      ],
-      interactiveSelector: ".catalog-preview button",
-    });
-
-    if (!pool.initializedExample) {
-      await pool.example.goto(`${url}?phone-frame#example/dashboard`);
-      pool.initializedExample = true;
-    } else {
-      await pool.example.evaluate(() => {
-        window.kisoAppearance.apply(window.kisoAppearance.read());
-        window.dispatchEvent(new StorageEvent("storage", { key: "kiso-gallery-appearance", storageArea: localStorage }));
-        window.location.hash = "#example/dashboard";
+      await auditFrame(pool.gallery.mainFrame(), {
+        label: `${name} [${viewport.name}] #theme`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["shell header", ".catalog-header"],
+          ["main region", ".catalog-main.catalog-generator"],
+          ["page title", '.catalog-heading [data-slot="page-header-title"]'],
+          ["generator rail", ".gen-rail"],
+          ["generator preview", ".gen-preview"],
+          ["preview iframe", ".gen-frame iframe"],
+        ],
+        interactiveSelector: ".catalog-heading button, .gen-rail button",
       });
+
+      const previewFrame = pool.gallery.frames().find(frame => frame.url().includes("phone-frame"));
+      assert.ok(previewFrame, `${name} [${viewport.name}] #theme: preview iframe attached`);
+      await previewFrame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await auditFrame(previewFrame, {
+        label: `${name} [${viewport.name}] #theme iframe`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["iframe shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
+          ["iframe main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
+          ["iframe dashboard stats", ".layout-stats"],
+        ],
+        interactiveSelector: "main button, main a, header button",
+      });
+
+      await pool.gallery.evaluate(() => { window.location.hash = "#components/button"; });
+      await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Button" }).waitFor();
+      await pool.gallery.locator(".catalog-detail .catalog-preview button").first().waitFor();
+      await pool.gallery.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await auditFrame(pool.gallery.mainFrame(), {
+        label: `${name} [${viewport.name}] #components/button`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["shell header", ".catalog-header"],
+          ["main region", ".catalog-main.catalog-detail"],
+          ["page title", '.catalog-heading [data-slot="page-header-title"]'],
+          ["component preview", ".catalog-preview"],
+        ],
+        interactiveSelector: ".catalog-preview button",
+      });
+
+      await pool.example.goto(`${url}?phone-frame#example/dashboard`);
+      await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Overview" }).waitFor();
+      await pool.example.locator(".layout-stats").waitFor();
+      await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await auditFrame(pool.example.mainFrame(), {
+        label: `${name} [${viewport.name}] #example/dashboard`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
+          ["main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
+          ["page title", '[data-slot="page-header-title"]'],
+          ["dashboard stats", ".layout-stats"],
+        ],
+        interactiveSelector: "main button, main a, header button",
+      });
+
+      await pool.example.evaluate(() => { window.location.hash = "#example/crud"; });
+      await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Products" }).waitFor();
+      await pool.example.locator(".list-filters").waitFor();
+      await pool.example.locator("table tbody tr").first().waitFor();
+      await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await auditFrame(pool.example.mainFrame(), {
+        label: `${name} [${viewport.name}] #example/crud`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
+          ["main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
+          ["page title", '[data-slot="page-header-title"]'],
+          ["products table", "table"],
+        ],
+        interactiveSelector: "main button, main input, main a",
+      });
+
+      await pool.example.evaluate(() => { window.location.hash = "#example/landing"; });
+      await pool.example.locator("#storefront-title").waitFor();
+      await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await auditFrame(pool.example.mainFrame(), {
+        label: `${name} [${viewport.name}] #example/landing`,
+        expectedForWidth: state.expectedForWidth,
+        requiredSelectors: [
+          ["landing brand header", ".studio-hero .brand"],
+          ["main region", 'main, [data-slot="app-shell-main"]'],
+          ["hero title", "#storefront-title"],
+          ["product card", ".studio-live-example"],
+        ],
+        interactiveSelector: ".intro-actions button, .intro-actions a",
+      });
+
+      assert.deepEqual(pool.galleryErrors, [], `${name} [${viewport.name}]: gallery errors`);
+      assert.deepEqual(pool.exampleErrors, [], `${name} [${viewport.name}]: example errors`);
+    } finally {
+      await pool.context.close();
     }
-    await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Overview" }).waitFor();
-    await pool.example.locator(".layout-stats").waitFor();
-    await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(pool.example.mainFrame(), {
-      label: `${name} [${viewport.name}] #example/dashboard`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
-        ["main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
-        ["page title", '[data-slot="page-header-title"]'],
-        ["dashboard stats", ".layout-stats"],
-      ],
-      interactiveSelector: "main button, main a, header button",
-    });
-
-    await pool.example.evaluate(() => { window.location.hash = "#example/crud"; });
-    await pool.example.locator('[data-slot="page-header-title"]', { hasText: "Products" }).waitFor();
-    await pool.example.locator(".list-filters").waitFor();
-    await pool.example.locator("table tbody tr").first().waitFor();
-    await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(pool.example.mainFrame(), {
-      label: `${name} [${viewport.name}] #example/crud`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["shell header", 'header, [data-slot="app-shell-header"], .app-shell-header'],
-        ["main region", '.app-shell > main, .app-shell > [data-slot="app-shell-main"]'],
-        ["page title", '[data-slot="page-header-title"]'],
-        ["products table", "table"],
-      ],
-      interactiveSelector: "main button, main input, main a",
-    });
-
-    await pool.example.evaluate(() => { window.location.hash = "#example/landing"; });
-    await pool.example.locator("#storefront-title").waitFor();
-    await pool.example.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-
-    await auditFrame(pool.example.mainFrame(), {
-      label: `${name} [${viewport.name}] #example/landing`,
-      expectedForWidth: state.expectedForWidth,
-      requiredSelectors: [
-        ["landing brand header", ".studio-hero .brand"],
-        ["main region", 'main, [data-slot="app-shell-main"]'],
-        ["hero title", "#storefront-title"],
-        ["product card", ".studio-live-example"],
-      ],
-      interactiveSelector: ".intro-actions button, .intro-actions a",
-    });
-
-    assert.deepEqual(pool.galleryErrors, [], `${name} [${viewport.name}]: gallery errors`);
-    assert.deepEqual(pool.exampleErrors, [], `${name} [${viewport.name}]: example errors`);
-  }
+  }));
 }
 
 test("Theme Generator renders all 11 gallery presets", async () => {

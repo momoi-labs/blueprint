@@ -10,6 +10,7 @@ packages/kiso/tokens/
 packages/kiso/LICENSE
 packages/kiso/README.md
 packages/kiso-react/dist/
+scripts/fixtures/dist/
 *.tgz
 
 # Local review screenshots and temporary prototypes.

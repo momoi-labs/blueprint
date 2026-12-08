@@ -1,13 +1,13 @@
-// Runs the gallery tests under the machine's browser lock (see lock.mjs).
+// Runs the gallery tests under the machine's browser lock (see lock.mjs) using
+// a shared in-memory static server and fresh Chromium pool.
 // Usage: node scripts/run-gallery-tests.mjs [--test-name-pattern=regex ...] [test file ...]
-// --test-name-pattern needs at least one test file. Each test times out after
-// 7 minutes, or 15 with KISO_FULL_SWEEP=1. KISO_TEST_SHARD passes through.
-// KISO_TEST_CONCURRENCY overrides the default of 4 files at a time.
-import { spawn } from 'node:child_process';
-import { globSync } from 'node:fs';
-import { basename } from 'node:path';
+// --test-name-pattern needs at least one test file. KISO_FULL_SWEEP and
+// KISO_TEST_SHARD pass through. KISO_TEST_CONCURRENCY overrides concurrency.
+import { existsSync, globSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lockBrowser } from './lock.mjs';
+import { runTestSuites } from './lib/suite-runner.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const files = [];
@@ -25,28 +25,34 @@ if (patterns.length && !files.length) {
 }
 if (!files.length) files.push(...globSync('apps/kiso-gallery/tests/*.test.mjs', { cwd: root }).sort());
 
-const isSweep = file => basename(file) === 'generator-browser.test.mjs';
-const batches = [files.filter(file => !isSweep(file)), files.filter(isSweep)].filter(batch => batch.length);
+const shard = process.env.KISO_TEST_SHARD;
+if (shard) {
+  const [index, total] = shard.split('/').map(Number);
+  if (!(index >= 1 && index <= total)) throw new Error(`Invalid KISO_TEST_SHARD=${shard}, expected i/n with 1 <= i <= n`);
+  const sharded = files.filter((_, position) => position % total === index - 1);
+  files.splice(0, files.length, ...sharded);
+}
+if (!files.length) { console.log('No gallery tests to run.'); process.exit(0); }
 
-const timeout = process.env.KISO_FULL_SWEEP === '1' ? 900000 : 420000;
-const concurrency = Math.max(1, Number(process.env.KISO_TEST_CONCURRENCY) || 4);
-const nodeArgs = ['--test', `--test-concurrency=${concurrency}`, `--test-timeout=${timeout}`, ...patterns.map(pattern => `--test-name-pattern=${pattern}`)];
+if (!existsSync(resolve(root, 'apps/kiso-gallery/dist/index.html'))) {
+  console.error('Built gallery missing. Run `npm run build:gallery` first.');
+  process.exit(2);
+}
+
+const concurrency = Math.max(1, Number(process.env.KISO_TEST_CONCURRENCY) || 12);
+const browsers = Math.min(8, Math.max(2, files.length));
 
 await lockBrowser();
+const started = Date.now();
+const res = await runTestSuites({
+  files,
+  kind: 'gallery',
+  browsers,
+  scale2Browsers: files.some(f => f.includes('corner-marks')) ? 4 : 1,
+  scale16Browsers: files.some(f => f.includes('corner-marks')) ? 1 : 0,
+  concurrency,
+  namePatterns: patterns,
+});
 
-let child;
-let stopped = false;
-for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () => {
-    stopped = true;
-    child?.kill(signal);
-  });
-
-let status = 0;
-for (const batch of batches) {
-  if (stopped) break;
-  child = spawn(process.execPath, [...nodeArgs, ...batch], { cwd: root, stdio: 'inherit' });
-  const code = await new Promise(resolve => child.on('close', code => resolve(code ?? 1)));
-  status ||= code;
-}
-process.exit(stopped ? 1 : status);
+console.log(`\nGallery tests: ${res.passed} passed, ${res.failed} failed, ${res.skipped} skipped in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+process.exit(res.failed > 0 ? 1 : 0);
