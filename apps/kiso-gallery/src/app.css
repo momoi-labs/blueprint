@@ -50,6 +50,13 @@
 .layout-standalone .layout-login { min-height: 100%; }
 /* Inside the frame the page is the whole screen. */
 .layout-phone-document .layout-preview-caption { display: none; }
+/* At a desktop size the template's panels cover the corner and leave a
+   fragment of the signature, so the shell skips it. The phone preview keeps
+   it. */
+[data-background-style="momoi"] .layout-preview:not(.layout-phone-document *) > .app-shell:has(.dashboard-grid)::before { content: none; }
+@media (min-width: 700px) {
+  [data-background-style="momoi"] .layout-phone-document .layout-preview > .app-shell:has(.dashboard-grid)::before { content: none; }
+}
 .layout-scene-controls label { white-space: nowrap; flex-wrap: wrap; max-width: 100%; }
 /* On a narrow screen the controls wrap and shrink rather than widen the page. */
 .layout-scene-controls .select { width: auto; min-width: 0; max-width: 100%; }

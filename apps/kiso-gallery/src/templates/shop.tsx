@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Suspense, lazy, useState, type ReactNode } from "react";
 import { ChartLine, FileText, LayoutDashboard, Package, type LucideIcon } from "lucide-react";
 import {
   Badge,
@@ -7,13 +7,15 @@ import {
   type ConsoleCrumb,
 } from "@momoi-labs/kiso-react";
 import { ShopMark } from "./shop-mark";
-import { ChartsLayout } from "./charts";
 import { ProductScreens, consoleLayouts, consoleScreens, crudPath, defaultLayout, readTab, type ConsoleScreen, type DetailTab } from "./crud";
 import { DashboardLayout } from "./dashboard";
-import { LoginLayout, loginResults, type LoginResult } from "./login";
-import { ReportLayout } from "./report";
-import { ReportsLayout } from "./reports";
+import { loginResults, type LoginResult } from "./login-meta";
 import { products as catalog, reports, shopHref, stockState, type Product } from "./shop-data";
+
+const ChartsLayout = lazy(() => import("./charts").then(m => ({ default: m.ChartsLayout })));
+const LoginLayout = lazy(() => import("./login").then(m => ({ default: m.LoginLayout })));
+const ReportLayout = lazy(() => import("./report").then(m => ({ default: m.ReportLayout })));
+const ReportsLayout = lazy(() => import("./reports").then(m => ({ default: m.ReportsLayout })));
 
 export const shopName = "Tabi & Smoke";
 
@@ -51,7 +53,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
   const [products, setProducts] = useState(catalog);
   const [selected, setSelected] = useState(catalog[0].sku);
   const at = readShopPath(path);
-  if (at.page === "login") return <LoginLayout key={at.result} result={at.result} onSignedIn={() => onNavigate("dashboard")} />;
+  if (at.page === "login") return <Suspense fallback={null}><LoginLayout key={at.result} result={at.result} onSignedIn={() => onNavigate("dashboard")} /></Suspense>;
 
   const product = products.find(item => item.sku === selected) ?? catalog[0];
   const crud = (screen: ConsoleScreen, tab?: DetailTab) => crudPath(screen, at.chosen, tab);
@@ -119,9 +121,9 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
       }}
     >
       {at.page === "dashboard" ? <DashboardLayout products={products} go={onNavigate} open={open} />
-        : at.page === "charts" ? <ChartsLayout />
-        : at.page === "reports" ? <ReportsLayout go={onNavigate} />
-        : at.page === "report" ? <ReportLayout report={at.report} products={products} />
+        : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout /></Suspense>
+        : at.page === "reports" ? <Suspense fallback={null}><ReportsLayout go={onNavigate} /></Suspense>
+        : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} /></Suspense>
         : <ProductScreens screen={at.screen} layout={at.layout} tab={at.tab} products={products} product={product}
             go={(screen, tab) => onNavigate(crud(screen, tab))} open={open} onCreate={create} onSave={save} />}
     </ConsoleShell>
