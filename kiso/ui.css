@@ -408,7 +408,7 @@ fieldset.form-body { border: 0; margin: 0; }
   margin-block-start: auto;
   padding: var(--spacing-md) var(--spacing-lg);
   border-block-start: 1px solid var(--color-border);
-  background: var(--color-card);
+  background: var(--color-muted);
   color: var(--color-card-foreground);
   border-end-start-radius: inherit; border-end-end-radius: inherit;
 }
@@ -431,6 +431,31 @@ fieldset.form-body { border: 0; margin: 0; }
 .form-actions-message strong { font-weight: var(--type-weight-semibold); }
 .form-actions-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); margin-inline-start: auto; }
 .form-scroll { min-block-size: 0; overflow: auto; scroll-padding-block-end: calc(var(--spacing-4xl) * 2); }
+/* A padded panel names its padding, so actions that end it reach its edges
+   and bottom corners, like CardFooter. */
+.card-body { --form-actions-bleed: var(--presentation-panel-padding); }
+:is(.card > .card-body:nth-last-child(1 of :not(.panel-shadow)), .detail-tabs [role="tabpanel"]:not(.form-scroll)) > .form:not(.form-scroll):last-child > .form-actions:last-child,
+:is(.card > .card-body:nth-last-child(1 of :not(.panel-shadow)), .detail-tabs [role="tabpanel"]:not(.form-scroll)) > :is(.stack, .stack-sm, .stack-xs, div:not([class])):last-child > .form:not(.form-scroll):last-child > .form-actions:last-child {
+  margin-inline: calc(-1 * var(--form-actions-bleed, 0px));
+  margin-block-end: calc(-1 * var(--form-actions-bleed, 0px));
+  border-end-start-radius: var(--appearance-footer-start, var(--radius-surface));
+  border-end-end-radius: var(--radius-surface);
+}
+/* A wrapped form takes the space its siblings leave, so its actions rest on
+   the panel's bottom edge. */
+.detail-tabs [role="tabpanel"]:not(.form-scroll):not(.detail-logs, .detail-pane, [hidden]):has(> :is(.stack, .stack-sm, .stack-xs, div:not([class])):last-child > .form:not(.form-scroll):last-child > .form-actions:last-child) {
+  display: flex; flex-direction: column;
+}
+.detail-tabs [role="tabpanel"]:not(.form-scroll) > :is(.stack, .stack-sm, .stack-xs, div:not([class])):last-child:has(> .form:not(.form-scroll):last-child > .form-actions:last-child) {
+  display: flex; flex-direction: column; flex: 1 0 auto;
+}
+.detail-tabs [role="tabpanel"]:not(.form-scroll) > :is(.stack, .stack-sm, .stack-xs, div:not([class])):last-child > .form:not(.form-scroll):last-child:has(> .form-actions:last-child) { flex: 1 0 auto; min-block-size: 0; }
+/* The panel scrolls itself from 1024px, so sticky actions offset its padding. */
+@media (min-width: 1024px) {
+  .detail-tabs [role="tabpanel"]:not(.form-scroll) > :is(.stack, .stack-sm, .stack-xs, div:not([class])):last-child > .form:not(.form-scroll):last-child > .form-actions:last-child[data-sticky="true"] {
+    inset-block-end: calc(-1 * var(--form-actions-bleed, 0px));
+  }
+}
 .form :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: var(--spacing-lg) calc(var(--spacing-4xl) * 2); }
 
 .field { display: grid; gap: var(--spacing-xs); }
@@ -2080,10 +2105,11 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
    minimum size is zero, so the list keeps its own height explicitly. */
 .detail-tabs [role="tablist"] { max-width: 100%; overflow-x: auto; padding-inline: var(--spacing-xl); }
 .detail-tabs > [data-slot="tabs"] > [role="tablist"] { min-height: min-content; }
-.detail-tabs [role="tabpanel"] { min-width: 0; min-height: 0; overflow: auto; padding: var(--spacing-xl); }
+.detail-tabs [role="tabpanel"] { --form-actions-bleed: var(--spacing-xl); min-width: 0; min-height: 0; overflow: auto; padding: var(--form-actions-bleed); }
 /* A panel with its own scroller, a log or a thread, takes the card out to
    its edges. */
 .detail-tabs [role="tabpanel"]:is(.detail-logs, .detail-pane) {
+  --form-actions-bleed: 0px;
   display: grid; grid-template-rows: minmax(0, 1fr);
   overflow: hidden; padding: 0;
 }
@@ -2093,7 +2119,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 .detail-tabs [role="tabpanel"][hidden] { display: none; }
 /* A panel that holds a form gives its padding to the form's body, so a
    sticky FormActions spans the panel and rests on its bottom edge. */
-.detail-tabs [role="tabpanel"]:has(> .form) { padding: 0; }
+.detail-tabs [role="tabpanel"]:has(> .form) { --form-actions-bleed: 0px; padding: 0; }
 .detail-tabs .form-body { padding: var(--spacing-xl); }
 .detail-tabs [role="tabpanel"]:has(> :is(.empty, .table-wrap):only-child) { padding: 0; }
 .detail-tabs [role="tabpanel"] > .empty:only-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
@@ -2141,7 +2167,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 }
 @media (max-width: 720px) {
   .detail-tabs [role="tablist"] { padding-inline: var(--spacing-lg); }
-  .detail-tabs [role="tabpanel"] { padding: var(--spacing-lg); }
+  .detail-tabs [role="tabpanel"] { --form-actions-bleed: var(--spacing-lg); }
   .detail-tabs .form-body { padding: var(--spacing-lg); }
   .detail-tabs [role="tabpanel"]:is(.detail-logs, .detail-pane) { padding: 0; }
 }
