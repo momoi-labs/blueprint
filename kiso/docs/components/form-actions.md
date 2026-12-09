@@ -99,6 +99,14 @@ Form fills at least the panel height and pushes actions to its bottom.
 </TabsContent>
 ```
 
+When a padded CardContent or detail tab panel ends with a Form, and that Form
+ends with FormActions, the actions reach the panel's side and bottom edges and
+take its bottom corners, like CardFooter. This also works when one vertical
+wrapper (a `stack` or a plain `div`) holds the Form, for example an intro
+paragraph and the Form inside a `stack`. A row wrapper such as `between`
+keeps the padding. A sticky bar keeps that edge. FormActions with content
+after it stays inside the padding.
+
 Keep an outer Card's corner marks outside the scrolling region. Do not nest
 FormActions inside CardFooter or DialogFooter; it provides its own border and
 padding. CardFooter stays a general visual container without form status.
@@ -152,8 +160,8 @@ with `.lines(width)` so the actions scroll with a Page. See
 
 Spacing uses `--spacing-sm`, `--spacing-md`, and `--spacing-lg`. Scroll spacing
 uses `--spacing-4xl`. Text uses `--type-size-label` and
-`--type-weight-semibold`. The base uses `--color-card`,
-`--color-card-foreground`, and `--color-border`. Warning uses
+`--type-weight-semibold`. The base uses `--color-muted`, like CardFooter,
+with `--color-card-foreground` and `--color-border`. Warning uses
 `--color-warning-surface` and `--color-warning-border`; danger uses
 `--color-danger-surface` and `--color-danger-border`.
 
