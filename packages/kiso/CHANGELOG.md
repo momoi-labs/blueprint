@@ -1,5 +1,46 @@
 # @momoi-labs/kiso
 
+## 1.18.1
+
+### Patch Changes
+
+- 13fca3d: Keep Large curved brackets whole on 1x displays. With a 1px line, the bend of
+  the curve faded to half tone and the mark looked broken into pieces. On 1x
+  displays curved brackets now draw a 1.25px line. Denser displays keep
+  the 1px line.
+- 687bc16: FormActions at the end of a padded CardContent or detail tab panel now reaches
+  the panel's side and bottom edges and takes its bottom corners, like
+  CardFooter. Before, it floated inside the panel padding with square corners.
+  It works with the Form as the panel's last child or inside one vertical
+  wrapper (`stack` or a plain `div`), and a sticky bar keeps the edge while the
+  panel scrolls. Actions with content after them keep the padding. In a detail
+  tab panel, a short wrapped form fills the panel height, so its actions rest on
+  the bottom edge.
+  
+  Neutral FormActions now uses the CardFooter band color, `--color-muted`, in
+  place of the card color.
+- c62c28c: Fix corner mark shapes under Drawing sheet clearance. Ticks join their two
+  arms where the frame's edge lines cross, so they read as a corner instead of
+  two loose lines. Curved brackets keep their shape and move out to the grid
+  gap center like brackets do. Diagonal ticks start where the gap center lines
+  cross and point at their own panel, so four panels form one X and no mark
+  reaches into a neighbour. Mark sizes share one scale: every style draws a
+  2px, 4px, or 8px arm, and the gap to the corner stays 2px at every size, so
+  a larger mark grows in length without moving away from the corner. Every
+  style draws the same 1px line at every size. Small diagonal ticks no longer
+  look thin, and Large or rounded curved brackets no longer look thick. Legacy
+  dots keep their earlier size and place.
+- 9cb0b3d: Original ticks under Drawing sheet now mark only the outer edge of a panel
+  group. Each group corner gets one corner tick, and each gutter gets one short
+  tick where it meets the outer edge. Crossings inside the group stay clear, so
+  the grid no longer shows T and + marks between panels. `AppShellMain` measures
+  the groups and treats a `data-frame="none"` block as one panel, so an
+  unframed table under a heading gets one tick above the heading and none at the
+  table top. A heading between two grids starts a new group, so each grid keeps
+  its own corners. Other mark styles do not change, and panels outside `AppShellMain`
+  keep their four corner ticks.
+- 70815db: Clarify how to fit segmented radio groups on narrow phones.
+
 ## 1.18.0
 
 ### Minor Changes
