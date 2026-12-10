@@ -8,6 +8,7 @@ import { Search } from "lucide-react";
 import { Dialog as DialogPrimitive, VisuallyHidden } from "radix-ui";
 
 import { DialogOverlay, DialogPortal } from "./dialog.js";
+import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
 
 // The palette owns its overlay, focus, and in-palette keys. Matching is the
 // product's: render the items that match the query. The shortcut that opens it
@@ -49,6 +50,7 @@ function CommandPalette({
   const composing = React.useRef(false);
   const listId = React.useId();
   const listRef = React.useRef<HTMLDivElement>(null);
+  const registerLayer = useOverlayLayer("layer", undefined, props.modal !== false);
   // A palette opened by a shortcut or a controlled button has no Radix
   // trigger, so remember where focus was and return it there. The input
   // takes focus as it mounts, so read it while rendering the open state.
@@ -64,6 +66,7 @@ function CommandPalette({
       <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
+          ref={registerLayer}
           aria-modal="true"
           onCloseAutoFocus={(event) => {
             const target = returnFocus.current;
@@ -72,6 +75,7 @@ function CommandPalette({
           onEscapeKeyDown={(event) => {
             if (composing.current || event.isComposing || event.keyCode === 229) event.preventDefault();
           }}
+          onKeyDown={(event) => handleOverlayContentKeyDown(event)}
           data-slot="command-palette-content"
           className={cn("palette kiso-react-palette", className)}
         >

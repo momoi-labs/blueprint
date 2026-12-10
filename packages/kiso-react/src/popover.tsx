@@ -4,11 +4,21 @@
 import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Popover as PopoverPrimitive } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
+
+import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
+
+const PopoverModalContext = React.createContext(false);
 
 function Popover({
+  modal = false,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+  return (
+    <PopoverModalContext.Provider value={modal}>
+      <PopoverPrimitive.Root data-slot="popover" modal={modal} {...props} />
+    </PopoverModalContext.Provider>
+  );
 }
 
 function PopoverTrigger({
@@ -33,15 +43,21 @@ function PopoverContent({
   className,
   align = "start",
   sideOffset = 4,
+  onKeyDown,
+  ref,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const modal = React.useContext(PopoverModalContext);
+  const registerLayer = useOverlayLayer("layer", undefined, modal);
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
         className={cn("kiso-react-popover kiso-react-floating", className)}
+        onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       />
     </PopoverPrimitive.Portal>

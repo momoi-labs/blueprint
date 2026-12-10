@@ -84,7 +84,7 @@ export function Chart({ data, series, label, variant = "line", layout: requested
     : formatChartTime
   const frame = React.useRef<HTMLElement>(null)
   const fillCtx = React.useContext(ChartFillContext)
-  const appearance = useChartAppearance(frame, { chartStyle, chartLine, chartFill }, layoutProp, legendProp, fillCtx)
+  const appearance = useChartAppearance(frame, { chartStyle, chartLine, chartFill }, layoutProp, legendProp, Boolean(fillCtx))
   const { line, fill, mono, legend } = appearance
   // An inherited split cannot hold a stack, so a stacked chart keeps one plot.
   const layout = !layoutProp && appearance.layout === "split" && variant === "stacked-area" ? "standard" : appearance.layout

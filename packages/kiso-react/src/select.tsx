@@ -5,6 +5,9 @@ import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Check } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
+
+import { useOverlayLayer } from "./overlay-layer.js";
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />;
@@ -42,11 +45,14 @@ function SelectContent({
   children,
   position = "popper",
   sideOffset = 4,
+  ref,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const registerLayer = useOverlayLayer("layer", undefined, true);
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         data-slot="select-content"
         position={position}
         sideOffset={sideOffset}

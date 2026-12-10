@@ -5,6 +5,9 @@ import { PanelShadow } from "./panel-shadow.js"
 import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
+
+import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
 
 import {
   DialogBody,
@@ -17,10 +20,16 @@ import {
   DialogDescription,
 } from "./dialog.js";
 
+const DrawerModalContext = React.createContext(true);
+
 // A Drawer is a Dialog anchored to an edge: same task semantics, same
 // accessible name, different placement.
-function Drawer({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="drawer" {...props} />;
+function Drawer({ modal = true, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return (
+    <DrawerModalContext.Provider value={modal}>
+      <DialogPrimitive.Root data-slot="drawer" modal={modal} {...props} />
+    </DrawerModalContext.Provider>
+  );
 }
 
 function DrawerTrigger({
@@ -33,18 +42,24 @@ function DrawerContent({
   className,
   placement = "bottom",
   children,
+  onKeyDown,
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   placement?: "bottom" | "side";
 }) {
+  const modal = React.useContext(DrawerModalContext);
+  const registerLayer = useOverlayLayer("layer", undefined, modal);
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         aria-modal="true"
         data-slot="drawer-content"
         data-placement={placement}
         className={cn("kiso-react-drawer marked", className)}
+        onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       >
         <PanelShadow />
