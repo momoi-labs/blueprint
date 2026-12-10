@@ -3,6 +3,7 @@
 import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Popover as PopoverPrimitive } from "radix-ui";
+import { useOverlayLayer } from "./overlay-layer.js";
 import { Spinner } from "./spinner.js";
 
 export type ComboboxOption = {
@@ -154,6 +155,7 @@ export function Combobox({
   }
 
   let index = -1;
+  const registerLayer = useOverlayLayer("layer");
   return (
     <PopoverPrimitive.Root open={visible} onOpenChange={next => { if (!next) setOpen(false); }}>
       <PopoverPrimitive.Anchor asChild>
@@ -185,6 +187,7 @@ export function Combobox({
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={registerLayer}
           data-slot="combobox-content"
           className="menu combobox-content kiso-react-floating"
           data-mono={mono || undefined}
