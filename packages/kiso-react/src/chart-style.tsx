@@ -103,38 +103,59 @@ export function useChartPresentation(ref: React.RefObject<HTMLElement | null>, l
   return { layout: layout ?? inherited.layout, legend: legend ?? inherited.legend }
 }
 
+type ChartAppearance = {
+  line: ChartLine
+  fill: ChartFill
+  mono: boolean
+  layout: ChartLayout
+  legend: ChartLegendPlacement
+}
+
+function readChartAppearanceFrom(element: Element): ChartAppearance {
+  const style = getComputedStyle(element)
+  const rawLine = style.getPropertyValue("--chart-line").trim()
+  const rawFill = style.getPropertyValue("--chart-fill").trim()
+  const nextMono = style.getPropertyValue("--chart-palette").trim() === "mono"
+  const rawLayout = style.getPropertyValue("--chart-layout").trim()
+  const rawLegend = style.getPropertyValue("--chart-legend").trim()
+  return {
+    line: chartLines.includes(rawLine) ? rawLine as ChartLine : "straight",
+    fill: chartFills.includes(rawFill) ? rawFill as ChartFill : "none",
+    mono: nextMono,
+    layout: chartLayouts.includes(rawLayout) ? rawLayout as ChartLayout : "standard",
+    legend: chartLegends.includes(rawLegend) ? rawLegend as ChartLegendPlacement : "table",
+  }
+}
+
 export function useChartAppearance(
   ref: React.RefObject<HTMLElement | null>,
   override: ChartTreatmentProps = {},
   layoutProp?: ChartLayout,
   legendProp?: ChartLegendPlacement,
+  seed = false,
 ) {
-  const [state, setState] = React.useState<{ line: ChartLine; fill: ChartFill; mono: boolean; layout: ChartLayout; legend: ChartLegendPlacement }>({
-    line: "straight",
-    fill: "none",
-    mono: false,
-    layout: "standard",
-    legend: "table",
+  const [state, setState] = React.useState<ChartAppearance>(() => {
+    if (seed && typeof document !== "undefined") {
+      return readChartAppearanceFrom(document.documentElement)
+    }
+    return {
+      line: "straight",
+      fill: "none",
+      mono: false,
+      layout: "standard",
+      legend: "table",
+    }
   })
   React.useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
     const read = () => {
-      const style = getComputedStyle(element)
-      const rawLine = style.getPropertyValue("--chart-line").trim()
-      const rawFill = style.getPropertyValue("--chart-fill").trim()
-      const nextMono = style.getPropertyValue("--chart-palette").trim() === "mono"
-      const rawLayout = style.getPropertyValue("--chart-layout").trim()
-      const rawLegend = style.getPropertyValue("--chart-legend").trim()
-      const nextLine = chartLines.includes(rawLine) ? rawLine as ChartLine : "straight"
-      const nextFill = chartFills.includes(rawFill) ? rawFill as ChartFill : "none"
-      const nextLayout = chartLayouts.includes(rawLayout) ? rawLayout as ChartLayout : "standard"
-      const nextLegend = chartLegends.includes(rawLegend) ? rawLegend as ChartLegendPlacement : "table"
+      const next = readChartAppearanceFrom(element)
       setState(current =>
-        current.line === nextLine && current.fill === nextFill && current.mono === nextMono
-        && current.layout === nextLayout && current.legend === nextLegend
+        current.line === next.line && current.fill === next.fill && current.mono === next.mono
+        && current.layout === next.layout && current.legend === next.legend
           ? current
-          : { line: nextLine, fill: nextFill, mono: nextMono, layout: nextLayout, legend: nextLegend },
+          : next,
       )
     }
     read()
