@@ -9,18 +9,29 @@ import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
    longer synchronizes with the Charts left on the grid. Not exported. */
 export const ChartFillContext = React.createContext(false)
 
+type CachedFillDims = { height?: number; width?: number }
+type ResolvedFillDims = { height: number; width?: number }
+
 // The last plot size per chart and window size, so reopening the same panel
 // mounts its Chart once at the right size instead of waiting a frame to measure.
-const fillDims = new Map<string, { height: number; width?: number }>()
+const fillDims = new Map<string, CachedFillDims>()
 
-export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: string, fallback: number) {
+export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: string, fallback: number, fixedHeight?: number) {
   const fill = React.useContext(ChartFillContext)
   const cacheKey = typeof window === "undefined" ? key : `${key}|${window.innerWidth}x${window.innerHeight}`
-  const [dims, setDims] = React.useState<{ height: number; width?: number } | undefined>(() => fill ? fillDims.get(cacheKey) : undefined)
+  const [dims, setDims] = React.useState<ResolvedFillDims | undefined>(() => {
+    if (!fill) return undefined
+    const cached = fillDims.get(cacheKey)
+    if (!cached) return undefined
+    if (fixedHeight !== undefined) return cached.width !== undefined ? { height: fixedHeight, width: cached.width } : undefined
+    return cached.height !== undefined ? { height: cached.height, width: cached.width } : undefined
+  })
+  const lastWidthRef = React.useRef<number | undefined>(dims?.width)
   useIsomorphicLayoutEffect(() => {
     const figure = frame.current
     const box = figure?.parentElement
     if (!fill || !figure || !box || typeof ResizeObserver === "undefined") return
+    let observedPlot: HTMLElement | null = null
     const measure = () => {
       const style = getComputedStyle(box)
       const room = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
@@ -31,19 +42,45 @@ export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: st
       const first = box.firstElementChild, last = box.lastElementChild
       const used = first && last ? last.getBoundingClientRect().bottom - first.getBoundingClientRect().top - opened : room
       const plots = figure.querySelectorAll<HTMLElement>(".chart-plot, .chart-empty")
+      const plot = plots[0] ?? null
+      if (plot && plot !== observedPlot) {
+        if (observedPlot) observer.unobserve(observedPlot)
+        observer.observe(plot)
+        observedPlot = plot
+      }
+      const measuredWidth = plot?.clientWidth || 0
+      const width = measuredWidth > 0 ? measuredWidth : lastWidthRef.current
+      // Wait for positive layout width before mounting a plot so ResponsiveContainer never flips to fixed ComposedChart.
+      if (plot?.classList.contains("chart-plot") && width === undefined) return
+      if (width !== undefined) lastWidthRef.current = width
       const charts = Math.max(1, box.querySelectorAll(":scope > [data-slot='chart']").length)
-      const current = plots[0]?.offsetHeight ?? fallback
-      const width = plots[0]?.clientWidth || undefined
-      const nextHeight = Math.max(fallback, Math.floor(current + (room - used) / charts / Math.max(1, plots.length)))
-      const next = { height: nextHeight, width }
-      fillDims.set(cacheKey, next)
-      setDims(prev => prev && prev.height === next.height && prev.width === next.width ? prev : next)
+      const current = plot?.offsetHeight ?? fallback
+      // Ignore subpixel rounding jitter between integer clientHeight and DOMRect so Firefox doesn't decrement height per tick.
+      const slack = Math.abs(room - used) < 1 ? 0 : room - used
+      const nextHeight = fixedHeight ?? Math.max(fallback, Math.floor(current + slack / charts / Math.max(1, plots.length)))
+      const next: ResolvedFillDims = { height: nextHeight, width }
+      if (!details?.open && width !== undefined) {
+        if (fixedHeight === undefined) fillDims.set(cacheKey, next)
+        else {
+          const existing = fillDims.get(cacheKey)
+          fillDims.set(cacheKey, existing ? { ...existing, width } : { width })
+        }
+      }
+      setDims(prev => (prev && prev.height === next.height && prev.width === next.width ? prev : next))
     }
     const observer = new ResizeObserver(measure)
     observer.observe(box)
+    observer.observe(figure)
+    const initialPlot = figure.querySelector<HTMLElement>(".chart-plot, .chart-empty")
+    if (initialPlot) {
+      observer.observe(initialPlot)
+      observedPlot = initialPlot
+    }
+    // Always verify geometry against the mounted tree before paint so wrapper,
+    // series-count, headline, or legend changes while closed never paint stale sizes.
     measure()
     return () => observer.disconnect()
-  }, [fill, frame, cacheKey, fallback])
+  }, [fill, frame, cacheKey, fallback, fixedHeight])
   const ready = !fill || dims !== undefined || typeof ResizeObserver === "undefined"
   return { fill, height: fill ? dims?.height : undefined, width: fill ? dims?.width : undefined, ready }
 }

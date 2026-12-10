@@ -7,7 +7,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip,
   usePlotArea, useXAxisInverseDataSnapScale, useXAxisScale, useYAxisScale } from "recharts"
 import { ChartLegend, ChartSeriesLabel, type ChartLegendProps } from "./chart-legend.js"
 import { ChartDot, ChartPattern, pixelCurve, useChartAppearance, type ChartLayout, type ChartLine, type ChartLegendPlacement, type ChartTreatmentProps } from "./chart-style.js"
-import { useChartFill } from "./chart-fill.js"
+import { ChartFillContext, useChartFill } from "./chart-fill.js"
 import { chartPinned, clearChartPin, setChartHover, toggleChartPin, useChartPinned, useChartSync } from "./chart-sync.js"
 import { chartColor, chartSlot, formatChartTime, formatChartValue, measured,
   validateChart, type ChartSample, type ChartSeries, type ChartSummaryStat } from "./chart-data.js"
@@ -83,13 +83,14 @@ export function Chart({ data, series, label, variant = "line", layout: requested
     ...(fractional ? { fractionalSecondDigits: 3 as const } : {}), timeZoneName: "longOffset" }).format(timestamp)
     : formatChartTime
   const frame = React.useRef<HTMLElement>(null)
-  const appearance = useChartAppearance(frame, { chartStyle, chartLine, chartFill }, layoutProp, legendProp)
+  const fillCtx = React.useContext(ChartFillContext)
+  const appearance = useChartAppearance(frame, { chartStyle, chartLine, chartFill }, layoutProp, legendProp, fillCtx)
   const { line, fill, mono, legend } = appearance
   // An inherited split cannot hold a stack, so a stacked chart keeps one plot.
   const layout = !layoutProp && appearance.layout === "split" && variant === "stacked-area" ? "standard" : appearance.layout
   const defaultHeight = spark ? 80 : layout === "compact" ? 165 : layout === "split" ? 90 : 200
   // In an expanded DashboardPanel the plot takes the room the dialog leaves.
-  const expanded = useChartFill(frame, `${label}|${layout}|${legend}`, defaultHeight)
+  const expanded = useChartFill(frame, `${label}|${layout}|${legend}`, defaultHeight, heightProp)
   const height = heightProp ?? expanded.height ?? defaultHeight
   const bold = line === "stepped" || line === "curved"
   const [localHighlight, setLocalHighlight] = React.useState<string | null>(null)
@@ -202,18 +203,17 @@ export function Chart({ data, series, label, variant = "line", layout: requested
       if (selectRange) paintDrag()
     },
   }
-  const initialDim = expanded.fill && expanded.width && expanded.height
-    ? { width: expanded.width, height: expanded.height }
-    : undefined
-  const renderPlot = (indices: number[], lane?: ChartSeries) => <div className="chart-plot" style={{ height }}
-    data-range-select={selectRange ? "" : undefined}>
-    {expanded.ready && <ResponsiveContainer width="100%" height="100%" initialDimension={initialDim}>
-      <ComposedChart data={plot} syncId={layout === "split" ? id : undefined} syncMethod="value" accessibilityLayer
+  const textured = fill === "dots" || fill === "squares" || fill === "scanlines"
+  const needsPattern = textured || (mono && variant === "stacked-area")
+  const renderPlot = (indices: number[], lane?: ChartSeries, laneSyncId?: string) => {
+    const direct = !!(expanded.fill && expanded.width)
+    const chartEl = <ComposedChart data={plot} width={direct ? expanded.width : undefined} height={direct ? height : undefined}
+        syncId={layout === "split" ? laneSyncId : undefined} syncMethod="value" accessibilityLayer
         aria-label={lane ? `${label}: ${lane.label}` : label} aria-describedby={`${id}-help`}
         margin={spark ? { top: 4, right: 0, bottom: 0, left: 0 } : { top: 8, right: 20, bottom: 0, left: 0 }} {...pointerHandlers}>
-        <defs>{indices.map(index => <ChartPattern key={series[index]!.key} id={`${id}-fill-${index}`}
+        {needsPattern && <defs>{indices.map(index => <ChartPattern key={series[index]!.key} id={`${id}-fill-${index}`}
           color={chartColor(chartSlot(series[index]!, index))} fill={fill}
-          hatch={mono && variant === "stacked-area" ? chartSlot(series[index]!, index) : undefined} />)}</defs>
+          hatch={mono && variant === "stacked-area" ? chartSlot(series[index]!, index) : undefined} />)}</defs>}
         {!spark && <CartesianGrid vertical={!!mono} stroke="var(--color-border)" strokeWidth={0.5} />}
         <XAxis dataKey="timestamp" type="number" domain={["dataMin", "dataMax"]} scale="time"
           axisLine={false} tickLine={mono && !spark ? { stroke: "var(--color-border-strong)" } : false} tickFormatter={formatTime} minTickGap={spark ? 8 : 48}
@@ -261,10 +261,9 @@ export function Chart({ data, series, label, variant = "line", layout: requested
               line={line} fill={chartColor(slot)} opacity={dimmed ? 0.3 : 1} /> }
           const curve = line === "stepped" ? pixelCurve : line === "curved" && variant === "line" ? "monotone" : "linear"
           // A stack needs an area even without a fill; it uses the tint.
-          const textured = fill === "dots" || fill === "squares" || fill === "scanlines"
           return variant === "stacked-area" || fill !== "none"
             ? <Area key={item.key} {...common} type={curve} stackId={variant === "stacked-area" ? "total" : undefined}
-                fill={textured || (mono && variant === "stacked-area") ? `url(#${id}-fill-${index})` : chartColor(slot)}
+                fill={needsPattern ? `url(#${id}-fill-${index})` : chartColor(slot)}
                 fillOpacity={mono && variant === "stacked-area" ? (dimmed ? 0.15 : slot % 5 === 2 ? 1 : 0.7) : dimmed ? 0.06 : 0.2} />
             : <Line key={item.key} {...common} type={curve} />
         })}
@@ -272,15 +271,18 @@ export function Chart({ data, series, label, variant = "line", layout: requested
           stacked={variant === "stacked-area"} line={line} highlighted={highlighted} pick={!lane || indices[0] === 0 ? pick : undefined}
           readout={!spark && legend !== "sidebar" && (!lane || indices[0] === 0)} formatTime={formatTime} displayValue={displayValue} />
       </ComposedChart>
-    </ResponsiveContainer>}
-    {selectRange && <div className="chart-range-band" hidden aria-hidden="true" />}
-  </div>
+    return <div className="chart-plot" style={{ height }} data-range-select={selectRange ? "" : undefined}>
+      {expanded.ready && (direct ? chartEl : <ResponsiveContainer width="100%" height="100%">{chartEl}</ResponsiveContainer>)}
+      {selectRange && <div className="chart-range-band" hidden aria-hidden="true" />}
+    </div>
+  }
   const legendProps = { data, series, label: text.summary(label), variant: legend, summary, formatValue, formatTime,
     highlightSeries: highlighted, onHighlightSeriesChange: highlight, labels }
   // Only a sidebar follows the inspected timestamp, so only it subscribes.
   const legendContent = legend === "sidebar"
     ? <ChartSidebarLegend group={group} {...legendProps} />
     : <ChartLegend {...legendProps} />
+  const splitSyncKey = layout === "split" ? series.map(item => item.key).join("\0") : ""
   return <figure {...props} ref={element => {
     frame.current = element
     if (typeof ref === "function") return ref(element)
@@ -306,7 +308,9 @@ export function Chart({ data, series, label, variant = "line", layout: requested
         {hasData ? layout === "split" ? series.map((item, index) => <div className="chart-lane" key={item.key}>
           <div className="chart-lane-heading"><ChartSeriesLabel series={item} index={index} />
             <span>{displayValue(data.at(-1)?.values[item.key])}</span></div>
-          {renderPlot([index], item)}
+          <SplitLane syncId={series.length > 1 ? id : undefined} primary={index === 0}
+            active={expanded.ready} syncKey={splitSyncKey}
+            render={laneSyncId => renderPlot([index], item, laneSyncId)} />
         </div>) : renderPlot(series.map((_, index) => index))
           : <div className="chart-empty hatch" style={{ minHeight: height }}>{text.empty}</div>}
       </div>
@@ -325,6 +329,32 @@ export function Chart({ data, series, label, variant = "line", layout: requested
       </table></div>
     </details>
   </figure>
+}
+
+// Enable lane 0's syncId two passive effects after mount or sibling-series
+// changes so sibling split lanes finish registering Recharts tooltipTicks and
+// sync listeners before lane 0 emits TOOLTIP_SYNC_EVENT, without crossing a
+// frame. Wrapping every lane uniformly keeps focus mounted across 2 -> 1 -> 2
+// series updates, and transitioning from rendered state stays idempotent under
+// React.StrictMode's double-effect mount.
+function SplitLane({ syncId, primary, active, syncKey, render }: {
+  syncId: string | undefined
+  primary: boolean
+  active: boolean
+  syncKey: string
+  render: (laneSyncId: string | undefined) => React.ReactNode
+}) {
+  const [state, setState] = React.useState<{ key: string | null; step: number }>({ key: null, step: 0 })
+  const gated = primary && active && syncId !== undefined
+  React.useEffect(() => {
+    if (!gated) {
+      if (state.step !== 0) setState({ key: null, step: 0 })
+      return
+    }
+    if (state.key !== syncKey) setState({ key: syncKey, step: 1 })
+    else if (state.step < 2) setState({ key: syncKey, step: 2 })
+  }, [gated, syncKey, state.key, state.step])
+  return <>{render(gated ? (state.key === syncKey && state.step >= 2 ? syncId : undefined) : syncId)}</>
 }
 
 // Observe Recharts' synchronized tooltip state after render. This keeps the
@@ -393,7 +423,9 @@ function ChartSyncMarker({ group, source, plot, data, series, indices, stacked, 
   }, [pick, area, snap, xScale])
   const mark = React.useRef<SVGGElement>(null)
   const [layer, setLayer] = React.useState<HTMLElement | null>(null)
-  React.useLayoutEffect(() => setLayer(mark.current?.closest<HTMLElement>(".chart-plot") ?? null), [])
+  React.useLayoutEffect(() => {
+    if (pinned !== null && !layer) setLayer(mark.current?.closest<HTMLElement>(".chart-plot") ?? null)
+  }, [pinned, layer])
   const place = (timestamp: number | null) => {
     if (timestamp === null || !xScale || !area) return undefined
     const sample = plot.find(item => item.timestamp === timestamp)
