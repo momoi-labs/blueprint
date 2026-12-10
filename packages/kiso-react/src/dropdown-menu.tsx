@@ -4,11 +4,21 @@
 import * as React from "react";
 import { clsx as cn } from "clsx";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
+
+import { useOverlayLayer } from "./overlay-layer.js";
+
+const DropdownMenuModalContext = React.createContext(true);
 
 function DropdownMenu({
+  modal = true,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+  return (
+    <DropdownMenuModalContext.Provider value={modal}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" modal={modal} {...props} />
+    </DropdownMenuModalContext.Provider>
+  );
 }
 
 function DropdownMenuTrigger({
@@ -25,11 +35,15 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  ref,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const modal = React.useContext(DropdownMenuModalContext);
+  const registerLayer = useOverlayLayer("layer", undefined, modal);
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn("menu kiso-react-floating", className)}

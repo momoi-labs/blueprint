@@ -4,8 +4,10 @@ import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Check, ChevronDown, Layers, Search } from "lucide-react";
 import { Popover as PopoverPrimitive, Slot } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
 
 import { Button } from "./button.js";
+import { useOverlayLayer } from "./overlay-layer.js";
 import { Skeleton } from "./skeleton.js";
 import { Spinner } from "./spinner.js";
 
@@ -141,6 +143,8 @@ function ScopeSwitcher({
   const [open, setOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const levelsRef = React.useRef<HTMLDivElement>(null);
+  const registerLevelsLayer = useOverlayLayer("layer");
+  const composedLevelsRef = useComposedRefs(levelsRef, registerLevelsLayer);
   const tabForward = React.useRef(false);
   const tabOutCompact = () => { tabForward.current = true; setOpen(false); };
   const segments = React.Children.toArray(children).filter(
@@ -163,7 +167,7 @@ function ScopeSwitcher({
           </PopoverPrimitive.Trigger>
           <PopoverPrimitive.Portal>
             <PopoverPrimitive.Content
-              ref={levelsRef}
+              ref={composedLevelsRef}
               aria-label={ariaLabel}
               align="start"
               sideOffset={4}
@@ -223,6 +227,8 @@ function ScopeSegment(props: ScopeSegmentProps) {
   const listId = `${base}-list`;
   const statusId = `${base}-status`;
   const contentRef = React.useRef<HTMLDivElement>(null);
+  const registerSegmentLayer = useOverlayLayer("layer");
+  const composedContentRef = useComposedRefs(contentRef, registerSegmentLayer);
   const targetRef = React.useRef<HTMLElement | null>(null);
   const composing = React.useRef(false);
   const typed = React.useRef({ text: "", at: 0 });
@@ -386,7 +392,7 @@ function ScopeSegment(props: ScopeSegmentProps) {
         {trigger}
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
-            ref={contentRef}
+            ref={composedContentRef}
             data-slot="scope-segment-content"
             aria-label={labels.dialog ?? `Switch ${level.toLocaleLowerCase()}`}
             align="start"

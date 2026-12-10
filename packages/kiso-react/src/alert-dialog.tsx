@@ -4,8 +4,10 @@
 import * as React from "react"
 import { clsx as cn } from "clsx"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
+import { useComposedRefs } from "radix-ui/internal"
 
 import { Button } from "./button.js"
+import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js"
 import { PanelShadow } from "./panel-shadow.js"
 
 function AlertDialog({
@@ -33,10 +35,13 @@ function AlertDialogPortal({
 function AlertDialogOverlay({
   className,
   onMouseDown,
+  ref,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>) {
+  const registerSurface = useOverlayLayer("surface")
   return (
     <AlertDialogPrimitive.Overlay
+      ref={useComposedRefs(ref, registerSurface)}
       data-slot="alert-dialog-overlay"
       // The dialog stays open on a backdrop tap, so focus must stay in it.
       onMouseDown={(event) => {
@@ -55,18 +60,23 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   children,
+  onKeyDown,
+  ref,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  const registerLayer = useOverlayLayer("layer", undefined, true)
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         aria-modal="true"
         data-slot="alert-dialog-content"
         className={cn(
           "kiso-react-dialog marked",
           className
         )}
+        onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       >
         <PanelShadow />
