@@ -3601,7 +3601,11 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
    they need, or onto one scrolling line with data-overflow="scroll". The
    component writes each pane's line (--r), start column (--c) and span (--s).
    =========================================================================== */
+@property --masonry-r { syntax: "<integer> | auto"; inherits: false; initial-value: auto; }
+@property --masonry-e { syntax: "<integer> | auto"; inherits: false; initial-value: auto; }
+@property --masonry-c { syntax: "<integer>"; inherits: false; initial-value: 1; }
 .pane-grid { display: grid; gap: var(--presentation-grid-gap); min-width: 0; }
+.pane-grid[hidden] { display: none; }
 .pane-grid-title { margin: 0; }
 .pane-grid-body {
   --pane-cols: 12;
@@ -3612,13 +3616,26 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
   gap: var(--presentation-grid-gap);
   min-width: 0;
 }
-.pane-grid-body[data-flow="masonry"] { grid-auto-rows: 1px; row-gap: 0; align-items: start; }
+.pane-grid-body[data-flow="masonry"] { row-gap: 0; align-items: start; }
+.pane-grid-body[data-flow="masonry"]:not([data-masonry="tracks"]) { grid-auto-rows: 1px; }
 .pane-grid-body[data-flow="masonry"] > .grid-pane {
-  grid-row: var(--masonry-r, 1) / span var(--masonry-h, 1);
   grid-column: var(--masonry-c, 1) / span var(--s);
   align-self: start;
 }
-.pane-grid-body[data-flow="masonry"] > .pane-grid-rule { grid-row: var(--masonry-r, 1); }
+.pane-grid-body[data-flow="masonry"]:not([data-masonry="tracks"]) > .grid-pane {
+  grid-row: var(--masonry-r, 1) / span var(--masonry-h, 1);
+}
+.pane-grid-body[data-flow="masonry"][data-masonry="tracks"] > .grid-pane {
+  grid-row: var(--masonry-r, auto) / var(--masonry-e, auto);
+}
+.pane-grid-body[data-flow="masonry"] > .pane-grid-rule {
+  grid-row: var(--masonry-r, 1);
+}
+.pane-grid-gap {
+  grid-row: 1; grid-column: 1 / -1; align-self: start; justify-self: stretch; height: 0;
+  contain: size; overflow: hidden; visibility: hidden; pointer-events: none;
+}
+.pane-grid-gap > span { display: block; width: var(--presentation-grid-gap); height: 0; }
 /* The boundary above a row, and the drop target for "start a row". It sits
    in the grid gap, on no track of its own, so rows and columns keep the same
    gap. The rule shows while a pane is dragged or in debug. */
@@ -5424,7 +5441,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   :is(.app-shell, .app-shell > :is(main, [data-slot="app-shell-main"]))::before,
   .app-shell > :is(main, [data-slot="app-shell-main"])::after { content: none !important; }
   .topbar, .sidebar, .app-shell-panel, .bottom-nav, [data-slot="page-header-actions"],
-  .grid-pane > .panel-shadow, .grid-pane-grip, .grid-pane-resizer, .pane-grid-rule, .pane-grid-free, .pane-grid-drop,
+  .grid-pane > .panel-shadow, .grid-pane-grip, .grid-pane-resizer, .pane-grid-rule, .pane-grid-free, .pane-grid-gap, .pane-grid-drop,
   .grid-pane-actions button, .chart-values, .chart-sync-marker, .chart-pin-readout { display: none !important; }
 
   .page { padding: 0; max-width: none; }
