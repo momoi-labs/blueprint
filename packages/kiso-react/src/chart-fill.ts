@@ -4,10 +4,9 @@ import * as React from "react"
 
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
 
-/* True inside an expanded DashboardPanel. A Chart there takes the height its
-   box leaves after the legend and the closed exact-values summary, and no
-   longer synchronizes with the Charts left on the grid. Not exported. */
-export const ChartFillContext = React.createContext(false)
+export type ChartFillSeed = { width?: number; height: number }
+
+export const ChartFillContext = React.createContext<boolean | ChartFillSeed>(false)
 
 type CachedFillDims = { height?: number; width?: number }
 type ResolvedFillDims = { height: number; width?: number }
@@ -16,15 +15,54 @@ type ResolvedFillDims = { height: number; width?: number }
 // mounts its Chart once at the right size instead of waiting a frame to measure.
 const fillDims = new Map<string, CachedFillDims>()
 
+export function estimateExpandedChartDims(pane: HTMLElement | null): ChartFillSeed | null {
+  if (!pane || typeof window === "undefined") return null
+  const paneBody = pane.querySelector<HTMLElement>(":scope > [data-slot='grid-pane-body']")
+  if (!paneBody || paneBody.children.length !== 1) return null
+  const figure = paneBody.firstElementChild
+  if (!(figure instanceof HTMLElement) || figure.dataset.slot !== "chart") return null
+  if (figure.dataset.layout === "split" || figure.dataset.legend === "sidebar") return null
+  const plot = figure.querySelector<HTMLElement>(".chart-plot")
+  if (!plot) return null
+  const rootStyle = getComputedStyle(document.documentElement)
+  const spacingLg = parseFloat(rootStyle.getPropertyValue("--spacing-lg")) || 16
+  const spacingMd = parseFloat(rootStyle.getPropertyValue("--spacing-md")) || 12
+  const phone = window.innerWidth <= 640
+  const inset = phone ? 0 : spacingLg
+  const border = phone ? 0 : 2
+  const bodyPad = phone ? spacingMd : spacingLg
+  const headHeight = spacingMd * 2 + 32 + 1
+  const viewportW = document.documentElement.clientWidth || window.innerWidth
+  const viewportH = document.documentElement.clientHeight || window.innerHeight
+  const dialogInnerW = viewportW - inset * 2 - border
+  const dialogInnerH = viewportH - inset * 2 - border
+  const width = Math.floor(dialogInnerW - bodyPad * 2)
+  const room = dialogInnerH - headHeight - bodyPad * 2
+  const details = figure.querySelector<HTMLDetailsElement>("details.chart-values")
+  const opened = details?.open ? details.offsetHeight - (details.querySelector("summary")?.offsetHeight ?? 0) : 0
+  const figRect = figure.getBoundingClientRect()
+  const nonPlot = figRect.height - plot.offsetHeight - opened
+  const height = Math.floor(room - nonPlot)
+  if (!(width > 120) || !(height > 120)) return null
+  return { width, height }
+}
+
 export function useChartFill(frame: React.RefObject<HTMLElement | null>, key: string, fallback: number, fixedHeight?: number) {
-  const fill = React.useContext(ChartFillContext)
+  const ctx = React.useContext(ChartFillContext)
+  const fill = Boolean(ctx)
+  const seed = typeof ctx === "object" && ctx !== null ? ctx : undefined
   const cacheKey = typeof window === "undefined" ? key : `${key}|${window.innerWidth}x${window.innerHeight}`
   const [dims, setDims] = React.useState<ResolvedFillDims | undefined>(() => {
     if (!fill) return undefined
     const cached = fillDims.get(cacheKey)
-    if (!cached) return undefined
-    if (fixedHeight !== undefined) return cached.width !== undefined ? { height: fixedHeight, width: cached.width } : undefined
-    return cached.height !== undefined ? { height: cached.height, width: cached.width } : undefined
+    if (cached) {
+      if (fixedHeight !== undefined && cached.width !== undefined) return { height: fixedHeight, width: cached.width }
+      if (fixedHeight === undefined && cached.height !== undefined) return { height: cached.height, width: cached.width }
+    }
+    if (seed && seed.width !== undefined && seed.width > 0) {
+      return { height: fixedHeight ?? Math.max(fallback, seed.height), width: seed.width }
+    }
+    return undefined
   })
   const lastWidthRef = React.useRef<number | undefined>(dims?.width)
   useIsomorphicLayoutEffect(() => {

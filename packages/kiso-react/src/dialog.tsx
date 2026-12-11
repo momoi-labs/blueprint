@@ -6,9 +6,18 @@ import { PanelShadow } from "./panel-shadow.js"
 import * as React from "react";
 import { clsx as cn } from "clsx";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import { useComposedRefs } from "radix-ui/internal";
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
+
+const DialogModalContext = React.createContext(true);
+
+function Dialog({ modal = true, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return (
+    <DialogModalContext.Provider value={modal}>
+      <DialogPrimitive.Root data-slot="dialog" modal={modal} {...props} />
+    </DialogModalContext.Provider>
+  );
 }
 
 function DialogTrigger({
@@ -31,10 +40,13 @@ function DialogClose({
 
 function DialogOverlay({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+  const registerSurface = useOverlayLayer("surface");
   return (
     <DialogPrimitive.Overlay
+      ref={useComposedRefs(ref, registerSurface)}
       data-slot="dialog-overlay"
       className={cn("kiso-react-overlay", className)}
       {...props}
@@ -45,15 +57,21 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  onKeyDown,
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const modal = React.useContext(DialogModalContext);
+  const registerLayer = useOverlayLayer("layer", undefined, modal);
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={useComposedRefs(ref, registerLayer)}
         aria-modal="true"
         data-slot="dialog-content"
         className={cn("kiso-react-dialog marked", className)}
+        onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       >
         <PanelShadow />
