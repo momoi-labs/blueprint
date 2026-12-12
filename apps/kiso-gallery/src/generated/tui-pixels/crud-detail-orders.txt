@@ -1,0 +1,12 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products / Shuriken, four point                                           Shop open   ◎
+
+ SHOP
+                      Shuriken, four point                                                                     Edit product
+  ▦ Overview
+▌ ▣ Products       •   Overview    Stock       Orders
+ INSIGHTS
+                        Order            Date            Customer                                 Units  Status
+  ∿ Charts              #4826            Sep 26          Rin Quietstep                                2  ● Shipped
+  ▤ Reports             #4813            Sep 22          Taro Nightwalk                               1  ● Shipped
+                        #4800            Sep 19          Mika Rooftop                                 3  ○ Returned

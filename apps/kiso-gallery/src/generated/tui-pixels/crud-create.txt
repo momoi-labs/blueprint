@@ -1,0 +1,20 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products / New product                                                    Shop open   ◎
+
+ SHOP
+                      New product
+  ▦ Overview          A name, SKU, category, price and opening stock.
+▌ ▣ Products       •
+ INSIGHTS             Name *
+
+  ∿ Charts            SKU *
+  ▤ Reports
+                      Three letters, a dash and four digits.
+                      Category
+                       Tools
+                      Price (USD) *
+
+                      Stock
+                       0
+
+                       Cancel       Create product

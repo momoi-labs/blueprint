@@ -121,6 +121,67 @@ is out of date:
 cargo run --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --json apps/kiso-gallery/src/generated/tui-gallery.json
 ```
 
+## Run the store
+
+From the repository root, open Tabi & Smoke in your terminal.
+
+```sh
+cargo run --release --locked --manifest-path crates/tui-kiso/Cargo.toml --example screens -- --as-of 2026-12-12
+```
+
+The store starts on Overview in the light Stone and SNES look. It draws
+pixels when the terminal advertises Kitty or Sixel graphics. Otherwise,
+it opens in Ratatui text. Kitty works in compatible terminals such as Rex
+and Ghostty. Foot uses Sixel. Graphics through a multiplexer depend on
+the full connection. Text is available over SSH. Pixel mode uses bundled
+Latin fonts. Switch to text for scripts outside their coverage.
+
+| Key | Action |
+| --- | --- |
+| `o`, `p`, `c`, `r` | Open Overview, Products, Charts or Reports |
+| `Tab`, `Shift+Tab`, `Enter` | Focus a control and activate it |
+| `↑`, `↓`, `Page Up`, `Page Down` | Select a row or scroll |
+| `/`, `n`, `e` | Search Products, create a product or edit the open record |
+| `Ctrl+U`, `Ctrl+S` | Clear a field or save a product |
+| `t`, `Space`, `f` | Choose a chart range, pause, or refresh Overview |
+| `←`, `→`, `v`, `s` | Inspect dates, expand the focused chart or expand Stock |
+| `e`, `y`, `w` | Show exact chart values, focus Shop systems or export a report |
+| `b`, `u`, `d` | Open the sidebar or account, or change theme |
+| `g`, `Ctrl+G` | Switch pixels and text. Use Ctrl+G while editing a field |
+| `+`, `-`, `0` | Zoom pixels in, out or reset. Ctrl+plus and Ctrl+minus also work when forwarded by the terminal |
+| `Esc`, `?`, `q` | Go back, open shortcut help or quit |
+
+Use `--page login` for the demo sign-in. The other start pages are
+`dashboard`, `crud`, `charts`, `reports` and `report`. Use `--dark` to
+start in dark mode or `--text` to start in text. A text-only build uses
+`--no-default-features --features crossterm` before `--example screens`.
+
+Open SMK-0303 from Overview, edit Stock to 51, and save. Its warning
+clears on return to Overview. Product changes last for the session.
+In a monthly report, choose **Print report** to write an HTML file in the
+working directory. The directory must support hard links. Open the file
+in a browser to print it. It includes
+the month totals, daily orders and returns, shipping, products and Method.
+
+### Gallery previews
+
+Choose **Pixels** in the gallery's Layout examples. Choose **Compare with
+React** to put the Rust preview beside the web screen with the same theme
+and sample date. Installations of the crate include the fonts and their
+licenses. The store and its preview images live in the repository.
+
+Regenerate the gallery's Rust output after changing the store renderers.
+
+```sh
+cargo run --manifest-path crates/tui-kiso/Cargo.toml --locked --example screens -- --graphics-snapshots apps/kiso-gallery/src/generated/tui-pixels
+cargo run --manifest-path crates/tui-kiso/Cargo.toml --locked --example screens -- --json apps/kiso-gallery/src/generated/tui-screens.json
+```
+
+The graphics export uses a fixed sample date. Omit `--as-of` when you want
+the interactive store to use today's UTC date. With `--as-of`, Refresh
+keeps the given date. The existing
+`--snapshot <dir>` option writes the text gallery as standalone HTML.
+
 ## Migrating
 
 Breaking changes since the pg-probe pin (`49350a4`). Each line is the old

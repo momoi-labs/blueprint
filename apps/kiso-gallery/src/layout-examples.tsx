@@ -1,8 +1,9 @@
 import { rust, tsx } from "../../../kiso/blocks/react-prototype/src/code-highlight";
 import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Monitor, Smartphone, SquareArrowOutUpRight, SquareTerminal, X } from "lucide-react";
+import { Image, Monitor, Smartphone, SquareArrowOutUpRight, SquareTerminal, X } from "lucide-react";
 import { TuiScreen, useTuiGallery, type TuiData } from "./tui-gallery";
+import { TuiPixels } from "./tui-pixels";
 import screensUrl from "./generated/tui-screens.json?url";
 import { docsUrl, templates, type SourceFile, type Template } from "./templates/catalog";
 import { loginResults } from "./templates/login";
@@ -58,7 +59,7 @@ function PageSelect({ page }: { page: string }) {
 }
 
 function AppExample({ route }: { route: string }) {
-  const { theme, setTheme } = useContext(DeviceContext);
+  const { theme, setTheme, device } = useContext(DeviceContext);
   const path = route.split("/").slice(1).join("/");
   const at = readShopPath(path);
   const navigate = (next: string) => {
@@ -70,9 +71,13 @@ function AppExample({ route }: { route: string }) {
     : at.page === "crud" ? { page: "crud", state: at.screen === "detail" ? "detail" : at.screen === "list" || at.screen === "empty" ? "list" : "create" }
     : at.page === "report" ? { page: "report", state: at.report.id }
     : { page: at.page, state: "default" };
+  const pixels = at.page === "login" ? undefined
+    : at.page === "crud" ? `crud-${at.screen}${tab ? `-${tab}` : ""}`
+    : `${tui.page}-${tui.state}`;
+  const title = shopPages.find(([value]) => value === at.page)![1];
   const id = useId();
   return (
-    <section data-page-width="full" aria-label={shopPages.find(([value]) => value === at.page)![1]}>
+    <section data-page-width="full" aria-label={title}>
       <div className="layout-preview-caption">
         <div className="row-wrap layout-scene-controls">
           <PageSelect page={at.page} />
@@ -92,21 +97,22 @@ function AppExample({ route }: { route: string }) {
                 {consoleScreens.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
               </SelectContent>
             </Select>
-            <RadioGroup label="Layout" variant="segmented" className="layout-scene" value={at.layout}
+            {device !== "pixels" && <RadioGroup label="Layout" variant="segmented" className="layout-scene" value={at.layout}
               onValueChange={value => navigate(crudPath(at.screen, value, tab))}>
               {consoleLayouts.map(value => <RadioGroupItem key={value} value={value} label={value[0].toUpperCase() + value.slice(1)} />)}
-            </RadioGroup>
+            </RadioGroup>}
+          </>}
+          {(at.page === "crud" || pixels && device === "pixels") &&
             <RadioGroup label="Theme" variant="segmented" className="layout-scene" value={theme} onValueChange={setTheme}>
               {themes.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
-            </RadioGroup>
-          </>}
+            </RadioGroup>}
         </div>
         <div className="row-wrap layout-scene-controls">
-          <DeviceSwitch tui={tui !== undefined} />
+          <DeviceSwitch tui pixels={pixels !== undefined} />
           <OpenAlone route={route} />
         </div>
       </div>
-      <LayoutPreview route={route} tui={tui}>
+      <LayoutPreview route={route} tui={tui} pixels={pixels} title={title}>
         <ShopApp path={path} onNavigate={navigate} theme={theme} onThemeChange={setTheme} />
       </LayoutPreview>
     </section>
@@ -136,20 +142,21 @@ export const standalone = frameParams.has("frame");
 
 /* How the example is shown: at desktop width, in a phone, or in a
    terminal, drawn by tui-kiso. */
-export type Device = "desktop" | "phone" | "tui";
-const devices: Device[] = ["desktop", "phone", "tui"];
+export type Device = "desktop" | "phone" | "tui" | "pixels";
+const devices: Device[] = ["desktop", "phone", "tui", "pixels"];
 type DeviceView = { device: Device; choose: (device: Device) => void; tui: TuiData | "failed" | null; accent: string; theme: string; setTheme: (theme: string) => void };
 const DeviceContext = createContext<DeviceView>({ device: "desktop", choose: () => {}, tui: null, accent: "", theme: "", setTheme: () => {} });
 
 // Sits in each example's caption row, so the preview keeps the height.
 // The terminal is offered where the example has terminal screens.
-function DeviceSwitch({ tui = false }: { tui?: boolean }) {
+function DeviceSwitch({ tui = false, pixels = false }: { tui?: boolean; pixels?: boolean }) {
   const { device, choose } = useContext(DeviceContext);
   if (phoneFrame) return null;
-  return <RadioGroup label="Preview device" variant="segmented" className="layout-device" value={device === "tui" && !tui ? "desktop" : device} onValueChange={value => choose(value as Device)}>
+  return <RadioGroup label="Preview device" variant="segmented" className="layout-device" value={(device === "tui" && !tui) || (device === "pixels" && !pixels) ? "desktop" : device} onValueChange={value => choose(value as Device)}>
     <RadioGroupItem value="desktop" label="Desktop" icon={<Monitor className="icon" />} />
     <RadioGroupItem value="phone" label="Phone" icon={<Smartphone className="icon" />} />
     {tui && <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" />} />}
+    {pixels && <RadioGroupItem value="pixels" label="Pixels" icon={<Image className="icon" />} />}
   </RadioGroup>;
 }
 
@@ -160,7 +167,7 @@ const phoneSize = [390, 844] as const;
 /* Draws its child at its own size, then scales it down to fit the stage,
    so a whole screen shows without scrolling. Without a size, the child's
    own size is measured, as for a terminal screen. */
-function Scaled({ size, fill = false, className, children }: { size?: readonly [number, number]; fill?: boolean | "both"; className?: string; children: ReactNode }) {
+function Scaled({ size, fill = false, fitWidth = false, className, children }: { size?: readonly [number, number]; fill?: boolean | "both"; fitWidth?: boolean; className?: string; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<{ scale: number; width: number; height: number; drawWidth: number; drawHeight: number } | null>(null);
@@ -176,8 +183,9 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
       if (!base || !low || width <= 0 || height <= 0) return;
       const grow = size && fill === "both" ? Math.max(1, base / width, low / height) : 0;
       const w = grow ? Math.floor(width * grow) : size && fill ? Math.max(base, Math.floor(low * width / height)) : base;
-      const h = grow ? Math.floor(height * grow) : low;
-      const scale = Math.min(1, width / w, height / h);
+      const naturalHeight = grow ? Math.floor(height * grow) : low;
+      const scale = Math.min(1, width / w, fitWidth ? 1 : height / naturalHeight);
+      const h = fitWidth ? Math.round(height / scale) : naturalHeight;
       setFit({ scale, width: Math.floor(w * scale), height: Math.floor(h * scale), drawWidth: w, drawHeight: h });
     };
     measure();
@@ -185,7 +193,7 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
     observer.observe(room);
     observer.observe(screen);
     return () => observer.disconnect();
-  }, [size, fill]);
+  }, [size, fill, fitWidth]);
   return <div ref={stage} className={`layout-stage ${className ?? ""}`}>
     <div className="layout-scaled" style={fit ? { width: fit.width, height: fit.height } : undefined}>
       <div ref={inner} className="layout-scaled-screen"
@@ -196,7 +204,10 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
   </div>;
 }
 
-function ExampleFrame({ route, title, onNavigate }: { route: string; title: string; onNavigate?: (route: string) => void }) {
+function ExampleFrame({ route, title, onNavigate, comparison }: { route: string; title: string; onNavigate?: (route: string) => void; comparison?: "light" | "dark" }) {
+  const src = (next: string) => comparison
+    ? `${window.location.pathname}?phone-frame&terminal-comparison=${comparison}#${next}`
+    : frameUrl(next);
   const frame = useRef<HTMLIFrameElement>(null);
   const [first] = useState(route);
   const shown = useRef(route);
@@ -205,22 +216,28 @@ function ExampleFrame({ route, title, onNavigate }: { route: string; title: stri
     shown.current = route;
     try {
       const inner = frame.current?.contentWindow;
-      if (inner && inner.location.hash !== `#${route}`) inner.location.replace(frameUrl(route));
+      if (inner && inner.location.hash !== `#${route}`) inner.location.replace(src(route));
     } catch {
       return;
     }
-  }, [route]);
+  }, [route, comparison]);
   const watch = () => {
     const inner = frame.current?.contentWindow;
     if (!inner || !onNavigate) return;
     inner.addEventListener("hashchange", () => onNavigate(inner.location.hash.slice(1)));
   };
-  return <iframe ref={frame} title={title} src={frameUrl(first)} onLoad={watch} />;
+  return <iframe ref={frame} title={title} src={src(first)} onLoad={watch} />;
 }
 
-function LayoutPreview({ route, tui, children }: { route: string; tui?: { page: string; state: string }; children: ReactNode }) {
+function LayoutPreview({ route, tui, pixels, title, children }: { route: string; tui?: { page: string; state: string }; pixels?: string; title?: string; children: ReactNode }) {
   const view = useContext(DeviceContext);
   if (phoneFrame) return <div className="layout-preview">{children}</div>;
+  if (view.device === "pixels" && pixels && title) {
+    return <TuiPixels id={pixels} title={title} theme={view.theme} frame={(mode, size) =>
+      <Scaled className="layout-pixels-react" size={size} fitWidth>
+        <ExampleFrame key={mode} route={route} comparison={mode} title={`React comparison of ${title}`} />
+      </Scaled>} />;
+  }
   const terminal = view.device === "tui" && tui
     ? <TuiScreen data={view.tui} page={tui.page} state={tui.state} accent={view.accent} theme={view.theme} />
     : null;
@@ -335,7 +352,7 @@ function TemplateList() {
         <div className="layout-row-info">
           <div className="layout-row-title">
             <h2 className="t-h2" id="layout-app">{shopName}</h2>
-            <span className="muted t-label">{appTemplates.length} pages · Desktop, phone and TUI</span>
+            <span className="muted t-label">{appTemplates.length} pages · Desktop, phone and terminal</span>
           </div>
           <p className="muted">
             One application on ConsoleShell: the back office of a small shop that sells tools for ninjas.

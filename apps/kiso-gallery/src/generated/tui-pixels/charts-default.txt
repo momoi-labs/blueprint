@@ -1,0 +1,51 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Charts                                                                    Shop open   ◎
+
+ SHOP
+                      Charts
+  ▦ Overview          Sales and stock in the range, and the systems behind the shop.                      Ⅱ  Last 30 days
+  ▣ Products       •
+ INSIGHTS
+                       Orders per day                                                   ↗    Units sold by category
+▌ ∿ Charts             14  │⣀⣀⣀⡀                           ⣀⣀⡠⠤⠤⠤⠔⠒⠒⠒⠒⠉⠉⠉⠉⠉⠉⠒⠒⠒⠒⠢⠤⠤⠤⢄⣀⣀      Throwing                ▌     96
+  ▤ Reports                │   ⠈⠉⠑⠒⠒⠒⠒⠤⠤⠤⢄⡀     ⣀⠤⠤⠤⠤⠒⠒⠒⠒⠉⠉                            ⠉⠉⠉   Vanishing              ▌      88
+                           │              ⠈⠉⠉⠉⠉⠉                                             Tools              ▌          71
+                       0   │••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••   Footwear                      41
+                           └──────────────────────────────────────────────────────────────   Apparel      ▌                29
+                       11-13                            11-28                        12-12   Climbing     ▌                23
+                       Orders                            Returns
+                       ▸ View exact values
+
+
+                       Stock by category                                                ↗    Shipping
+
+                       400 │                                                                 Orders sh…                ▌  96%
+                           │••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••   Orders per day in the range
+                           │                                                        ⠈⠉⠉⠉⠉⠉   ▂▂▁           ▁▂▄▄▆▆███▆▆▄▄▂▁▁
+                       0   │                                                                 ███▇▇▅▅▄▄▄▅▅▇▇████████████████
+                           └──────────────────────────────────────────────────────────────   ██████████████████████████████
+                       11-13                            11-28                        12-12
+                       Throwing              Footwear               Vanishing
+                       ▸ View exact values
+
+
+                       Shop systems
+
+                        Route                                               Repository
+                        best-gear.ninja                                     tabiandsmoke/storefront
+                        https://best-gear.ninja                             git.best-gear.ninja/storefront · branch: main
+
+                                                                            Image
+                                                                            storefront:2026.09.18
+                                                                            Built 18 Sep, 142 MB
+
+                        Service                                             Service
+                        shop-web                                            shop-orders
+                        3 replicas · port: 8000                             1 replica
+
+                        Database                                            Cache · failed
+                        shop-db                                             shop-cache
+                        postgres:17 · volume: shop-data                     redis:7
+
+                       Repository builds Image. Route forwards to Web. Image deploys Web and Orders. Web and Orders use
+                       Database. Web uses the failed Cache.

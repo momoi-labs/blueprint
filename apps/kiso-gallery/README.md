@@ -5,6 +5,13 @@ It opens an introduction to Kiso at `/`. Components are at `/#components`.
 Layout tabs at `/#example` show a dashboard,
 a list-detail screen, workspace settings, a login screen and a printable
 report. Each composition uses sample data. Preview actions do not save, authenticate or send requests.
+
+Choose **Pixels** on Overview, Products, Charts, or Reports to inspect
+output from the Rust store. **Compare with React** opens the live web
+example alongside it at the same sample date and theme. Choose **Wide**
+or **Compact**, or read the terminal text below the comparison. Run the
+Cargo command shown below the preview to try the store with your keyboard
+and mouse.
 The component navigation stays available across all layouts.
 The approved Kiso lockup appears in the open desktop sidebar. When the sidebar
 is closed, or on smaller screens, it appears in the header. The introduction shows

@@ -1,0 +1,17 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products                                                                  Shop open   ◎
+
+ SHOP
+                      Products                                                                               Create product
+  ▦ Overview
+▌ ▣ Products       •   Search by name or SKU
+ INSIGHTS
+                        Product                                SKU                      Price       Stock  Status
+  ∿ Charts              Shuriken, four point                   SHU-0406                $24.00         182  ● In stock
+  ▤ Reports             Kunai, classic                         KUN-0101                $18.50          64  ● In stock
+                        Smoke bomb, grey                       SMK-0303                $12.00           0  ● Out of stock
+                        Grappling hook, 15 m                   GRP-0015                $89.00           9  ○ Low stock
+                        Tabi boots, split toe                  TAB-0042                $54.00          31  ● In stock
+                        Water shoes, mizugumo                  MIZ-0007               $120.00           4  ○ Low stock
+                        Night suit, midnight blue              SUT-0021                $64.00          48  ● In stock
+                        7 of 7 products

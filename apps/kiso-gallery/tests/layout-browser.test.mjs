@@ -628,6 +628,87 @@ test("The terminal switch shows Reports and each monthly report", async () => {
   } finally { await page.close(); }
 });
 
+test("Pixels compares the Rust report with the same month in React", async () => {
+  const page = await open(1280, "default", "light");
+  try {
+    await page.goto(`${url}#example/report/2026-08`);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: "Pixels", exact: true }).click();
+    const preview = dialog.getByRole("region", { name: "Rust pixel preview of Monthly report" });
+    await preview.locator('img[src*="report-2026-08-wide-light"]').waitFor();
+    await dialog.getByRole("radio", { name: "Compact", exact: true }).click();
+    await dialog.getByRole("radio", { name: "Dark", exact: true }).click();
+    await preview.locator('img[src*="report-2026-08-compact-dark"]').evaluate(image => image.decode());
+    await dialog.getByRole("button", { name: "Compare with React" }).click();
+    const web = page.frameLocator('.layout-pixels-react iframe');
+    await web.getByText("$57.31", { exact: true }).waitFor();
+    assert.equal(await web.locator("html").getAttribute("data-theme"), "dark");
+    await dialog.getByText("Read the terminal text", { exact: true }).click();
+    assert.match(await dialog.locator(".layout-pixels-text").textContent(), /\$57\.31/);
+    await dialog.getByRole("radio", { name: "TUI", exact: true }).click();
+    await dialog.locator(".tui-screen").waitFor();
+  } finally { await page.close(); }
+});
+
+const terminalComparisonLook = {
+  accent: "stone", neutral: "snes", primary: "accent", typeface: "inter", technicalText: "mono",
+  controlStyle: "flat", progressStyle: "segmented", panelLabels: "none",
+  chartPalette: "mono", chartLine: "straight", chartFill: "none",
+  borderStyle: "solid", shadowStyle: "none", cornerStyle: "square", cornerMarks: "ticks",
+  cornerSize: "small", markSize: "medium", visualStyle: "default",
+  outerShadowStyle: "inherit", outerBorderStyle: "solid", outerCornerStyle: "inherit",
+  outerCornerMarks: "inherit", frameScope: "all", markScope: "panels", shadowScope: "first",
+  markClearance: "sheet", backgroundStyle: "guides", backgroundStrength: "visible",
+  backgroundPlacement: "inside", diagramBackgroundStyle: "inherit",
+  diagramBackgroundStrength: "inherit", frameDetail: "medium", paperTone: "theme",
+  chromeTone: "surface", panelFill: "glass", brandStripe: "none", chartLayout: "standard",
+  chartLegend: "table", appShell: "default", appShellOuter: "auto", shellBottom: "default",
+  shellBottomStyle: "none", shellRight: "default", brandBar: "separate", headerVariant: "default",
+  headerSize: "default", pageWidth: "contained", pageAlign: "center",
+};
+
+for (const [width, theme] of [[390, "dark"], [1280, "light"]]) {
+  test(`Pixels uses the comparison preset and matches the React viewport at ${width}px`, async () => {
+    const saved = { accent: "gold", cornerStyle: "rounded" };
+    const page = await open(width, "default", theme, false, saved);
+    try {
+      await page.goto(`${url}#example/dashboard`);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "Pixels", exact: true }).click();
+      const rust = dialog.getByRole("region", { name: "Rust pixel preview of Overview" });
+      await rust.locator("img").evaluate(img => img.decode());
+      const stored = () => page.evaluate(() => localStorage.getItem("kiso-gallery-appearance"));
+      const before = await stored();
+      await dialog.getByRole("button", { name: "Compare with React" }).click();
+      const react = dialog.locator(".layout-pixels-react");
+      const web = react.frameLocator("iframe");
+      await web.getByRole("heading", { name: "Overview", level: 1 }).waitFor();
+      const expected = { ...terminalComparisonLook, theme };
+      assert.deepEqual(await web.locator("html").evaluate((html, keys) =>
+        Object.fromEntries(keys.map(key => [key, html.dataset[key]])), Object.keys(expected)), expected);
+      assert.equal(await stored(), before);
+      assert.equal(await page.locator("html").getAttribute("data-accent"), saved.accent);
+
+      const imageWidth = await rust.locator("img").evaluate(img => img.getBoundingClientRect().width);
+      const client = await rust.evaluate(el => [el.clientWidth, el.clientHeight]);
+      const screen = await react.locator("iframe").boundingBox();
+      assert(screen && Math.abs(screen.width - imageWidth) <= 1, "Both renderers use the same scale");
+      assert(Math.abs(screen.width - client[0]) <= 1 && Math.abs(screen.height - client[1]) <= 1,
+        "The iframe fills the same viewport as the Rust preview");
+      const boxes = await Promise.all([rust.boundingBox(), react.boundingBox()]);
+      assert.equal(boxes[0].width, boxes[1].width);
+      assert.equal(boxes[0].height, boxes[1].height);
+      if (width === 390) assert(boxes[1].y >= boxes[0].y + boxes[0].height);
+
+      await rust.focus();
+      await page.keyboard.press("PageDown");
+      await page.waitForFunction(() => document.querySelector(".layout-pixels-image").scrollTop > 0);
+      await web.getByRole("link", { name: "View all products" }).click();
+      await web.getByRole("heading", { name: "Products", level: 1 }).waitFor();
+    } finally { await page.close(); }
+  });
+}
+
 for (const [name, path, saved] of [
   ["auto spacing", "?phone-frame#example/crud", {}],
   ["compact spacing", "?phone-frame#example/crud", { appShellOuter: "compact" }],
