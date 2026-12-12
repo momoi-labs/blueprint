@@ -131,6 +131,40 @@ impl Widget for Checkbox<'_> {
     }
 }
 
+impl crate::Component for Checkbox<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        let rect = Rect { width: area.width.min(2), height: 1, ..area };
+        let rect = rect.intersection(area).intersection(frame.area);
+        if rect.is_empty() {
+            return;
+        }
+        let left = area.x.checked_sub(1).filter(|&x| {
+            frame.cell((x, area.y)).is_some_and(|cell| {
+                cell.symbol() == " " && cell.bg == frame[(rect.x, rect.y)].bg
+            })
+        });
+        #[cfg(feature = "graphics")]
+        let surface = frame.surface(self.theme, rect.x, rect.y);
+        let mut line = self.line(area.width.saturating_add(1));
+        if left.is_none() {
+            line.spans[0] = Span::raw(" ");
+        }
+        if area.width == 1 {
+            line.spans.truncate(2);
+        }
+        draw(frame, area, &[line]);
+        #[cfg(feature = "graphics")]
+        {
+            let focus_bar = self.flags.focused && !self.flags.disabled
+                && (!self.flags.selection || self.flags.invalid);
+            let x = left.filter(|_| focus_bar).unwrap_or(rect.x);
+            frame.layer(Rect::new(x, rect.y, rect.right() - x, 1), crate::component_frame::Paint::Check {
+                checked: self.checked, mixed: self.indeterminate, flags: self.flags, surface,
+            });
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

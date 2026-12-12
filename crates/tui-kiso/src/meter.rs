@@ -25,6 +25,10 @@ pub(crate) fn bounds(range: Option<(f64, f64)>) -> Option<(f64, f64)> {
     (a.is_finite() && b.is_finite()).then(|| (a.min(b), a.max(b)))
 }
 
+pub(crate) fn scale_factor(lo: f64, hi: f64) -> f64 {
+    if (hi - lo).is_finite() { 1. } else { 0.5 }
+}
+
 /// The fill of a track: the accent, or the color of the tone. The accent is
 /// `link`, not `primary`: `primary` is a light fill on some light themes and
 /// loses its contrast as a mark, while `link` keeps it on every accent.
@@ -151,10 +155,14 @@ impl<'a> Meter<'a> {
 
     /// The row `width` cells wide.
     pub fn line(&self, width: usize) -> Line<'static> {
+        self.line_with_width(width, cells(&self.shown()))
+    }
+
+    fn line_with_width(&self, width: usize, value_width: usize) -> Line<'static> {
         let shown = self.shown();
         let label = self.label_width.unwrap_or_else(|| cells(&self.label)).min(width / 3);
         let tone = tone_of(self.tone, self.value, self.limits);
-        row(self.theme, (self.indent, width), (&self.label, label), self.share(), tone, (&shown, cells(&shown)))
+        row(self.theme, (self.indent, width), (&self.label, label), self.share(), tone, (&shown, value_width))
     }
 
     /// How much of the track the value fills, from 0 to 1.
@@ -291,6 +299,22 @@ impl<'a> BarGauge<'a> {
         u16::try_from(1 + self.rows.len().max(1)).unwrap_or(u16::MAX)
     }
 
+    fn meters(&self, width: usize) -> Vec<(Meter<'a>, usize)> {
+        let shown: Vec<String> = self.rows.iter().map(|(_, v)| v.map_or_else(|| NOT_COLLECTED.to_owned(), self.format)).collect();
+        let value_width = shown.iter().map(|s| cells(s)).max().unwrap_or(0);
+        let label_width = self.rows.iter().map(|(l, _)| cells(l)).max().unwrap_or(0).min(width / 3);
+        let valid = self.max.is_finite() && self.max > 0.0;
+        self.rows.iter().zip(shown).map(|((label, value), shown)| {
+            let meter = Meter::new(self.theme, label, *value)
+                .range(0., if valid { self.max } else { 0. })
+                .value_text(shown)
+                .tone(tone_of(Tone::Neutral, *value, self.limits))
+                .label_width(label_width)
+                .indent(self.indent);
+            (meter, value_width)
+        }).collect()
+    }
+
     /// The caption and the rows, `width` cells wide.
     pub fn lines(&self, width: usize) -> Vec<Line<'static>> {
         let t = self.theme;
@@ -299,14 +323,8 @@ impl<'a> BarGauge<'a> {
             lines.push(Line::from(fit(vec![Span::raw(" ".repeat(self.indent)), Span::styled("No measurements.", t.muted())], width)));
             return lines;
         }
-        let shown: Vec<String> = self.rows.iter().map(|(_, v)| v.map_or_else(|| NOT_COLLECTED.to_owned(), self.format)).collect();
-        let value_width = shown.iter().map(|s| cells(s)).max().unwrap_or(0);
-        let label_width = self.rows.iter().map(|(l, _)| cells(l)).max().unwrap_or(0).min(width / 3);
-        let valid = self.max.is_finite() && self.max > 0.0;
-        for ((label, value), shown) in self.rows.iter().zip(&shown) {
-            let share = value.map(|v| if valid { (v / self.max).clamp(0.0, 1.0) } else { 0.0 });
-            let tone = tone_of(Tone::Neutral, *value, self.limits);
-            lines.push(row(t, (self.indent, width), (label, label_width), share, tone, (shown, value_width)));
+        for (meter, width_of_value) in self.meters(width) {
+            lines.push(meter.line_with_width(width, width_of_value));
         }
         lines
     }
@@ -317,6 +335,41 @@ impl Widget for BarGauge<'_> {
         let area = area.intersection(buf.area);
         for (dy, line) in self.lines(usize::from(area.width)).iter().take(usize::from(area.height)).enumerate() {
             buf.set_line(area.x, area.y + dy as u16, line, area.width);
+        }
+    }
+}
+
+#[cfg(feature = "graphics")]
+impl Meter<'_> {
+    fn track(&self, area: Rect, frame: &mut crate::ComponentFrame, value_width: usize) {
+        let Some(fraction) = self.share() else { return };
+        let label = self.label_width.unwrap_or_else(|| cells(&self.label)).min(usize::from(area.width) / 3);
+        let left = self.indent + label + 2;
+        let width = usize::from(area.width).saturating_sub(left + 2 + value_width);
+        if width >= 4 && area.height > 0 {
+            let ink = fill_rgb(self.theme, tone_of(self.tone, self.value, self.limits));
+            frame.layer(Rect::new(area.x + left as u16, area.y, width as u16, 1),
+                crate::component_frame::Paint::Meter { fraction, ink, surface: crate::surface::under(self.theme, frame, area.x, area.y) });
+        }
+    }
+}
+
+impl crate::Component for Meter<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        let area = area.intersection(frame.area);
+        self.clone().render(area, frame);
+        #[cfg(feature = "graphics")]
+        self.track(area, frame, cells(&self.shown()));
+    }
+}
+
+impl crate::Component for BarGauge<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        let area = area.intersection(frame.area);
+        self.clone().render(area, frame);
+        #[cfg(feature = "graphics")]
+        for ((meter, width), row) in self.meters(usize::from(area.width)).into_iter().zip(area.rows().skip(1)) {
+            meter.track(row, frame, width);
         }
     }
 }

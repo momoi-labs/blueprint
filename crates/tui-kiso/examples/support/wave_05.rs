@@ -159,7 +159,7 @@ pub fn search_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     caption(t, buf, area, 15, "For a field above a list, draw a FilterInput on the same Search.");
 }
 
-fn log() -> Vec<LogLine<'static>> {
+pub(super) fn log() -> Vec<LogLine<'static>> {
     let rows: [(&str, Level, &str, &str); 14] = [
         ("12:00:01", Level::Info, "INFO", "starting postgres 18.1 on pg-main-1"),
         ("12:00:01", Level::Debug, "DEBUG", "loaded config from /etc/postgresql/18/main"),

@@ -7,14 +7,14 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
 
-use ratatui::backend::TestBackend;
+use tui_kiso::ComponentFrame;
 use ratatui::buffer::{Buffer, Cell};
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Rect};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Widget;
-use ratatui::{Frame, Terminal};
+
 use tui_kiso::{
     braille, fact, scramble, set_background, set_foreground, step, Act, Backdrop, Badge, BarGauge, Border, Button, ButtonState,
     ButtonVariant, Canvas, Card, CommandPalette, CardVariant, Chart, ChartLegend, Columns, Dot, Field, FilterEdit, Filters, Form, Grid,
@@ -28,7 +28,7 @@ const PRODUCT: &str = env!("CARGO_PKG_NAME");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Each component, and what its page shows.
-const PAGES: [(&str, &str); 72] = [
+const PAGES: [(&str, &str); 88] = [
     ("Theme", "Token colors at this depth, and the look of titles and rules."),
     ("Grid", "The areas of a page, on tracks of whole columns. It draws nothing."),
     ("AppShell", "The areas of a screen. It draws nothing."),
@@ -86,7 +86,7 @@ const PAGES: [(&str, &str); 72] = [
     ("StepList", "The steps of a run, one row each, with a detail."),
     ("Lifecycle", "A detail header: status, verbs and the destructive action."),
     ("Diagram", "A few boxes and arrows, placed by layer and row."),
-    ("Chart", "Series across a window, in braille, with a scale and a legend."),
+    ("Chart", "Series across a time window, with a scale and a legend."),
     ("Sparkline", "The shape of one series in a cell; the number is beside it."),
     ("Meter", "A measurement against a known limit, on one row."),
     ("BarGauge", "Labelled measurements on one scale, values aligned right."),
@@ -94,16 +94,32 @@ const PAGES: [(&str, &str); 72] = [
     ("Alert", "A message about this view: a tint, a glyph and a title per tone."),
     ("LoudAlert", "A loud alert as a diagnostic: simple, detailed or full."),
     ("Toast", "Notices, spinners and the steps of a run."),
-    ("Spinner", "A braille frame with an optional label. The app counts the ticks."),
+    ("Spinner", "An activity indicator with an optional label. The app counts the ticks."),
     ("Skeleton", "Blocks that stand for content on its way. The app owns time."),
     ("EmptyState", "A region with nothing in it: what is empty and what to do."),
     ("Modal", "A dialog over the dimmed page, opened with enter."),
     ("Question", "A question with facts, what happens, and buttons."),
     ("Drawer", "A panel over the page from one edge, for a record's details."),
     ("Popover", "Details next to what they are about, over a lit page."),
+    ("ConsoleShell", "A header, a navigation area and the selected view."),
+    ("ListPage", "Filter records and open a detail without losing the query."),
+    ("FormPage", "Edit a record, validate the name and save or cancel."),
+    ("DetailPage", "Inspect one machine and switch between its views."),
+    ("PaneGrid", "Select a pane, move it or resize it within the grid."),
+    ("BottomNav", "Primary destinations in the footer of a compact view."),
+    ("CodeEditor", "Edit a short configuration with Textarea."),
+    ("FileDropzone", "Enter a local path to check a file before using it."),
+    ("MediaPreview", "Inspect a file and its local path before opening it."),
+    ("Tooltip", "Show help beside the focused action."),
+    ("SiteSection", "Site header, section heading, content and footer."),
+    ("FeatureGrid", "A row of related facts in joined panels."),
+    ("FeatureList", "A short list of facts with an accent rule."),
+    ("PerspectiveStack", "Cycle through overlapping document previews."),
+    ("Slide", "Step through one slide at a time."),
+    ("PresenterView", "Current slide, next slide and presenter notes."),
 ];
 /// The sidebar groups: a title and how many pages of `PAGES` it takes, in order.
-const GROUPS: [(&str, usize); 8] = [("Foundations", 7), ("Navigation", 11), ("Actions", 5), ("Forms", 19), ("Data", 15), ("Charts", 5), ("Feedback", 6), ("Overlays", 4)];
+const GROUPS: [(&str, usize); 11] = [("Foundations", 7), ("Navigation", 11), ("Actions", 5), ("Forms", 19), ("Data", 15), ("Charts", 5), ("Feedback", 6), ("Overlays", 4), ("Compositions", 5), ("Local controls", 5), ("Site and slides", 6)];
 /// The index of a page, by name, so the order of `PAGES` is free to change.
 const fn page(name: &str) -> usize {
     let (name, mut i) = (name.as_bytes(), 0);
@@ -143,8 +159,10 @@ const PANEL: u16 = Grid::span(3);
 const BESIDE: u16 = 67;
 
 const USAGE: &str = "\
-Usage: gallery [--accent <name>] [--light] [--256] [--snapshot <dir>] [--json <file>]
+Usage: gallery [--text] [--page <name>] [--accent <name>] [--light] [--256] [--snapshot <dir>] [--json <file>]
 
+  --text             Start in text mode. Press g to switch, ctrl+g while typing.
+  --page <name>      Focus one component, for example Chart.
   --accent <name>    violet, terracotta, teal, cobalt, nocturne, tangerine,
                      red, gold, lime, plum, stone, steel, pine or snes. Default: gold.
   --light            Start with the light theme.
@@ -155,7 +173,7 @@ Usage: gallery [--accent <name>] [--light] [--256] [--snapshot <dir>] [--json <f
                      the Kiso site, then exit.";
 
 /// The states the Kiso site shows under a page, after the page itself.
-const SITE_STATES: [(&str, usize, &str); 17] = [
+const SITE_STATES: [(&str, usize, &str); 52] = [
     ("21-form-select", FORM, "Changed select"),
     ("20-form-typing", FORM, "Typing"),
     ("23-help", page("Modal"), "Help over a page"),
@@ -173,6 +191,41 @@ const SITE_STATES: [(&str, usize, &str); 17] = [
     ("35-chart-80", CHART, "At 80 by 24"),
     ("70-loud-detailed-error", page("LoudAlert"), "Detailed"),
     ("70-loud-full-error", page("LoudAlert"), "Full"),
+    ("41-form-list", FORM, "Open select"),
+    ("42-modal-open", page("Modal"), "Rename"),
+    ("43-question-open", page("Question"), "Confirm"),
+    ("44-palette-open", page("CommandPalette"), "Open"),
+    ("45-palette-filter", page("CommandPalette"), "Filtered"),
+    ("46-palette-empty", page("CommandPalette"), "No results"),
+    ("47-menu-open", page("DropdownMenu"), "Open"),
+    ("48-drawer-open", page("Drawer"), "Open"),
+    ("49-popover-open", page("Popover"), "Open"),
+    ("50-scope-open", page("ScopeSwitcher"), "Open"),
+    ("51-scope-filter", page("ScopeSwitcher"), "Filtered"),
+    ("52-detail-select", page("DetailSelect"), "Disabled skipped"),
+    ("39-dashboard-80", page("Dashboard"), "At 80 by 24"),
+    ("40-dashboard-rail", page("Dashboard"), "With rail"),
+    ("25-light", page("Theme"), "Switch mode"),
+    ("36-appearance", CARD, "Appearance alongside"),
+    ("37-appearance-100", CARD, "Appearance over page"),
+    ("38-table-stripes", page("Table"), "Stripes"),
+    ("53-picker-page", page("ThemePicker"), "Open"),
+    ("54-drawer-80", page("Drawer"), "At 80 by 24"),
+    ("55-modal-80", page("Modal"), "Rename at 80 by 24"),
+    ("56-scope-80", page("ScopeSwitcher"), "At 80 by 24"),
+    ("57-popover-80", page("Popover"), "At 80 by 24"),
+    ("58-modal-rail", page("Modal"), "With rail"),
+    ("59-drawer-rail", page("Drawer"), "With rail"),
+    ("60-palette-rail", page("CommandPalette"), "With rail"),
+    ("61-menu-rail", page("DropdownMenu"), "With rail"),
+    ("62-popover-rail", page("Popover"), "With rail"),
+    ("63-page-full", page("Dashboard"), "Full width"),
+    ("64-page-contained", page("Dashboard"), "Contained"),
+    ("65-page-center", page("Skeleton"), "Centered"),
+    ("66-page-end", page("Grid"), "End aligned"),
+    ("67-look-code", CARD, "Appearance code"),
+    ("68-page-rail", page("Page"), "With rail"),
+    ("69-card-rail", CARD, "With rail"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -195,6 +248,7 @@ struct App {
     looks: Vec<Field>,
     panel: Option<usize>,
     form: Form,
+    form_accepted: bool,
     filters: Filters,
     /// The open overlay of a wave 8 page: its selected row or button, and
     /// what was typed into it.
@@ -209,10 +263,15 @@ struct App {
     range: usize,
     /// The level, the severity and the position of the loud alert page.
     loud: (usize, usize, usize),
+    demo: demo::Demo,
     quit: bool,
 }
 
 impl App {
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
     fn new(theme: Theme, accent: usize, light: bool) -> Self {
         Self {
             theme,
@@ -225,6 +284,7 @@ impl App {
             looks: APPEARANCE.into_iter().map(|(label, values)| Field::select(label, values.iter().copied())).collect(),
             panel: None,
             form: demo_form(),
+            form_accepted: false,
             filters: demo_filters(),
             overlay: None,
             query: String::new(),
@@ -233,6 +293,7 @@ impl App {
             scroll: Scroll::default(),
             range: 1,
             loud: (0, 0, 0),
+            demo: demo::Demo::new("Theme"),
             quit: false,
         }
     }
@@ -255,8 +316,7 @@ impl App {
         }
         // Help opens over any layer: F1 always, ? wherever it is not text.
         let name = PAGES[self.page].0;
-        let typing = (self.main && self.page == FORM && self.picker.is_none() && !self.filters.is_open())
-            || (self.overlay.is_some() && wave_08::types(name));
+        let typing = self.editing().is_some();
         if key.code == KeyCode::F(1) || (key.code == KeyCode::Char('?') && !typing) {
             self.layer = Some(Layer::Help);
             return;
@@ -311,32 +371,63 @@ impl App {
             }
             return;
         }
-        if (ctrl && key.code == KeyCode::Char('p')) || (key.code == KeyCode::Char('/') && !typing && self.overlay.is_none()) {
+        if ctrl && key.code == KeyCode::Char('p') {
             self.overlay = None;
             self.query.clear();
             return self.find = Some(0);
         }
         if let Some(pick) = self.overlay {
             let rows = wave_08::rows(&self.theme, name, &self.query);
+            if key.code == KeyCode::Enter {
+                if wave_08::types(name) && rows == 0 { return; }
+                if name == "Modal" && pick == 1 && self.query.trim().is_empty() { return; }
+                self.demo.confirm(&self.theme, &self.query, pick);
+            }
             match key.code {
                 KeyCode::Esc | KeyCode::Enter => {
                     self.overlay = None;
                     self.query.clear();
                 }
-                KeyCode::Up | KeyCode::Left => self.overlay = Some(pick.saturating_sub(1)),
-                KeyCode::Down | KeyCode::Right => self.overlay = Some((pick + 1).min(rows.saturating_sub(1))),
-                KeyCode::Backspace if wave_08::types(name) => _ = self.query.pop(),
-                KeyCode::Char(c) if wave_08::types(name) => {
+                KeyCode::Up | KeyCode::Left | KeyCode::BackTab => self.overlay = Some(pick.saturating_sub(if name == "DropdownMenu" && pick == 4 { 2 } else { 1 })),
+                KeyCode::Down | KeyCode::Right | KeyCode::Tab => self.overlay = Some((pick + if name == "DropdownMenu" && pick == 2 { 2 } else { 1 }).min(rows.saturating_sub(1))),
+                KeyCode::Backspace if wave_08::types(name) => {
+                    self.query.pop();
+                    if name != "Modal" { self.overlay = Some(0); }
+                }
+                KeyCode::Char('u') if ctrl && wave_08::types(name) => {
+                    self.query.clear();
+                    self.overlay = Some(wave_08::first(name));
+                }
+                KeyCode::Char(c) if !ctrl && wave_08::types(name) => {
                     self.query.push(c);
-                    self.overlay = Some(0);
+                    if name != "Modal" { self.overlay = Some(0); }
                 }
                 _ => {}
             }
             return;
         }
+        if self.main && name == "AccentSelector" {
+            let mut picker = tui_kiso::AccentSelector::new(&self.theme, self.accent);
+            if picker.key(key.code) {
+                self.select_accent(picker.selected());
+                return;
+            }
+        }
+        if self.main && self.demo.key(key) {
+            return;
+        }
+        if key.code == KeyCode::Char('/') && !typing {
+            self.query.clear();
+            self.find = Some(0);
+            return;
+        }
         if self.main {
             match key.code {
-                KeyCode::Enter | KeyCode::Char('o') if wave_08::opens(name) => return self.overlay = Some(wave_08::first(name)),
+                KeyCode::Enter | KeyCode::Char('o') if wave_08::opens(name) => {
+                    if name == "Modal" { self.query = self.demo.machine.clone(); }
+                    self.overlay = Some(if name == "ScopeSwitcher" { self.demo.scope } else { wave_08::first(name) });
+                    return;
+                }
                 KeyCode::Enter if name == "ThemePicker" => return self.picker = Some(ThemePicker::new(self.accent, self.light)),
                 KeyCode::Left | KeyCode::Right if name == "LoudAlert" => {
                     let count = wave_04::LEVELS.len();
@@ -362,11 +453,15 @@ impl App {
             }
         }
         if self.main && self.page == FORM {
+            self.scroll.follow();
+            self.form_accepted = false;
             match self.form.key(key) {
                 Act::Cancel => self.main = false,
-                Act::Submit | Act::Press(_) => self.form = demo_form(),
+                Act::Press(0) => self.form = demo_form(),
+                Act::Submit | Act::Press(_) => self.submit(),
                 Act::None => {}
             }
+            if self.form.button().is_some() { self.scroll.by(isize::MAX); }
             return;
         }
         match key.code {
@@ -391,7 +486,12 @@ impl App {
     }
 
     fn open(&mut self, page: usize) {
-        self.page = page.min(PAGES.len() - 1);
+        let next = page.min(PAGES.len() - 1);
+        if self.page != next {
+            self.demo = demo::Demo::new(PAGES[next].0);
+            self.form_accepted = false;
+        }
+        self.page = next;
         self.scroll.top();
     }
 
@@ -476,16 +576,16 @@ Backdrop::new(&theme, Canvas::{canvas})
             .focused(!self.main)
     }
 
-    fn draw(&self, f: &mut Frame) {
+    fn draw(&self, buf: &mut ComponentFrame) -> demo::Hits {
+        let mut hits = demo::Hits::default();
         let t = &self.themed();
-        let screen = f.area();
-        let buf = f.buffer_mut();
+        let screen = buf.area;
         // No fill: the terminal's background, set with OSC 11, shows through.
         let sidebar = self.sidebar();
         let shell = AppShell::new(screen).side(Side::Left).sidebar(sidebar.width());
         if shell.too_small() {
             shell.message(t, buf);
-            return;
+            return hits;
         }
         let areas = shell.areas();
         let foot = areas.footer;
@@ -517,26 +617,41 @@ Backdrop::new(&theme, Canvas::{canvas})
         Title::new(t, title).render(main, buf);
         put(buf, main, 1, Line::styled(about, t.muted()));
         let area = Rect { y: main.y + 3, height: main.height.saturating_sub(3), ..main };
-        self.content(buf, area);
+        hits.sidebar = side;
+        hits.body = area;
+        self.content(buf, area, &mut hits);
+        if self.overlay.is_none() {
+            let status = if self.page == FORM && self.form_accepted {
+                "Form accepted. No deployment was sent."
+            } else {
+                self.demo.status()
+            };
+            if !status.is_empty() {
+                put(buf, area, area.height.saturating_sub(1), Line::styled(status, t.strong()));
+            }
+        }
         if !glow {
             pattern_under_page(buf, &canvas.1, canvas.0, area, backdrop);
         }
 
-        let keys: Vec<(&str, &str)> = match (self.layer, self.main) {
-            (Some(_), _) => vec![("any key", "close")],
+        let hints = self.demo.hints();
+        let can_try = hints.is_some();
+        let keys: Vec<(&str, &str)> = match (self.layer, self.main, hints) {
+            (Some(_), _, _) => vec![("any key", "close")],
             _ if self.overlay.is_some() || self.find.is_some() => vec![("↑/↓", "choose"), ("enter", "pick"), ("esc", "close")],
-            (None, true) if wave_08::opens(name) => vec![("enter", "open"), ("tab", "components"), ("?", "help"), ("esc", "back")],
-            (None, true) if self.page == FORM => {
+            (None, true, _) if wave_08::opens(name) => vec![("enter", "open"), ("tab", "components"), ("?", "help"), ("esc", "back")],
+            (None, true, Some(hints)) => hints,
+            (None, true, _) if self.page == FORM => {
                 vec![("tab", "next"), ("shift+tab", "back"), ("←/→", "choose"), ("ctrl+s", "send"), ("esc", "back")]
             }
             _ if self.panel.is_some() => vec![("↑/↓", "option"), ("←/→", "value"), ("e", "export"), ("s", "close")],
             _ if self.filters.is_open() => vec![("↑/↓", "facet"), ("←/→", "choose"), ("enter", "keep"), ("esc", "cancel")],
-            (None, true) if self.page == FILTERS => vec![("f", "filters"), ("tab", "components"), ("?", "help"), ("esc", "back")],
-            (None, true) if name == "LoudAlert" => vec![("←/→", "level"), ("↑/↓", "severity"), ("p", "position"), ("tab", "components"), ("?", "help"), ("esc", "back")],
-            (None, true) if self.ranged() => vec![("←/→", "range"), ("tab", "components"), ("t", "theme"), ("?", "help"), ("esc", "back")],
-            (None, true) => vec![("j/k", "scroll"), ("tab", "components"), ("t", "theme"), ("s", "appearance"), ("e", "export"), ("?", "help"), ("esc", "back")],
+            (None, true, _) if self.page == FILTERS => vec![("f", "filters"), ("tab", "components"), ("?", "help"), ("esc", "back")],
+            (None, true, _) if name == "LoudAlert" => vec![("←/→", "level"), ("↑/↓", "severity"), ("p", "position"), ("tab", "components"), ("?", "help"), ("esc", "back")],
+            (None, true, _) if self.ranged() => vec![("←/→", "range"), ("tab", "components"), ("t", "theme"), ("?", "help"), ("esc", "back")],
+            (None, true, _) => vec![("j/k", "scroll"), ("tab", "components"), ("t", "theme"), ("s", "appearance"), ("e", "export"), ("?", "help"), ("esc", "back")],
             // Without the sidebar, ←→ go through the components.
-            (None, false) => {
+            (None, false, _) => {
                 let browse = if side.is_some() { "j/k" } else { "←/→" };
                 vec![(browse, "component"), ("enter", "open"), ("/", "find"), ("t", "theme"), ("s", "appearance"), ("e", "export"), ("?", "help"), ("q", "quit")]
             }
@@ -552,9 +667,13 @@ Backdrop::new(&theme, Canvas::{canvas})
         if let Some(picker) = &self.picker {
             picker.view(t).render(screen, buf);
         }
-        if let Some(pick) = self.overlay {
-            wave_08::overlay(t, buf, screen, area, name, pick, &self.query);
-        }
+        let overlay_hits = self.overlay.map(|pick| {
+            let mut hits = demo::Hits::default();
+            for (rect, index) in wave_08::overlay(t, buf, area, name, pick, &self.query, self.demo.scope) {
+                hits.add(rect, index.map_or(demo::Action::Ignore, demo::Action::Overlay));
+            }
+            hits
+        });
         if name == "LoudAlert" {
             if let (_, Some(side)) = wave_04::POSITIONS[self.loud.2] {
                 wave_04::loud_alert(t, self.loud.0, self.loud.1, |alert| alert.render(alert.area(screen, side), buf));
@@ -577,11 +696,17 @@ Backdrop::new(&theme, Canvas::{canvas})
             }
             None => {}
         }
+        self.register_targets(&mut hits, buf, can_try, overlay_hits);
+        hits
     }
 
-    fn content(&self, buf: &mut Buffer, area: Rect) {
+    fn content(&self, buf: &mut ComponentFrame, area: Rect, hits: &mut demo::Hits) {
         let t = &self.themed();
         let width = usize::from(area.width);
+        if self.demo.live {
+            self.demo.draw(t, buf, area, hits, self.main);
+            return;
+        }
         match PAGES[self.page].0 {
             "Theme" => self.theme_page(width).view(t, &self.scroll).render(area, buf),
             "Header" => wave_07::header_page(t, buf, area),
@@ -606,8 +731,17 @@ Backdrop::new(&theme, Canvas::{canvas})
                 }
                 let selected = if self.main { self.form.item() } else { None };
                 page.view(t, &self.scroll).selected(selected).render(area, buf);
+                for i in 0..page.items() {
+                    if let Some(field) = page.item_area(i, area, &self.scroll) {
+                        hits.add(field, demo::Action::Field(i));
+                        if let tui_kiso::Control::Radio(options, _) = &self.form.fields[i].input {
+                            hits.labels(buf, field, options.iter().map(String::as_str), |choice| demo::Action::FormRadio(i,choice));
+                        }
+                    }
+                }
                 let row = item.and_then(|item| page.item_area(item, area, &self.scroll));
                 if let Some(list) = row.and_then(|row| self.form.list(t, Rect { height: 1, ..row }, label)) {
+                    hits.options(list.area(area), self.form.focused().and_then(|f| f.list).unwrap_or_default());
                     list.render(area, buf);
                 }
             }
@@ -627,13 +761,13 @@ Backdrop::new(&theme, Canvas::{canvas})
             "DropdownMenu" => wave_08::backdrop_page(t, buf, area, "Enter opens the actions of the selected row."),
             "Drawer" => wave_08::backdrop_page(t, buf, area, "Enter opens the details of the selected row from the right edge."),
             "Popover" => wave_08::popover_page(t, buf, area),
-            "ScopeSwitcher" => wave_08::scope_page(t, buf, area, self.main),
+            "ScopeSwitcher" => wave_08::scope_page(t, buf, area, self.main, self.demo.scope),
             "DetailSelect" => wave_08::detail_select_page(t, buf, area, self.detail, self.main),
             "Detail" => detail_page(t, width).view(t, &self.scroll).render(area, buf),
             "Chart" => chart_page(t, buf, area),
-            "Sparkline" => sparkline_page(t, width).view(t, &self.scroll).render(area, buf),
-            "Meter" => meter_page(t, width).view(t, &self.scroll).render(area, buf),
-            "BarGauge" => bar_gauge_page(t, width).view(t, &self.scroll).render(area, buf),
+            "Sparkline" => sparkline_page(t, buf, area, &self.scroll),
+            "Meter" => meter_page(t, buf, area, &self.scroll),
+            "BarGauge" => bar_gauge_page(t, buf, area, &self.scroll),
             "Card" => card_page(t, buf, area),
             "Stat" => stat_page(t, buf, area),
             "Badge" => tone_badge_page(t, buf, area),
@@ -650,7 +784,7 @@ Backdrop::new(&theme, Canvas::{canvas})
             "Diagram" => wave_06::diagram_page(t, buf, area),
             "TimeRangeControl" => wave_06::time_range_page(t, buf, area, self.range),
             "Dashboard" => wave_06::dashboard_page(t, buf, area, self.range),
-            "AccentSelector" => wave_10::accent_selector_page(t, buf, area),
+            "AccentSelector" => wave_10::accent_selector_page(t, buf, area, self.accent),
             "BrandMark" => wave_10::brand_mark_page(t, buf, area),
             "Label" => wave_02::label_page(t, buf, area),
             "Input" => wave_02::input_page(t, buf, area),
@@ -675,7 +809,8 @@ Backdrop::new(&theme, Canvas::{canvas})
             "Combobox" => wave_03::combobox_page(t, buf, area),
             "ChipInput" => wave_03::chip_input_page(t, buf, area),
             "IconButton" => wave_03::icon_button_page(t, buf, area),
-            _ => grid_page(t, buf, area),
+            "Grid" => grid_page(t, buf, area),
+            _ => unreachable!("missing gallery component"),
         }
     }
 
@@ -899,28 +1034,28 @@ fn card_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     }
 }
 
-fn stat_page(t: &Theme, buf: &mut Buffer, area: Rect) {
+fn stat_page(t: &Theme, buf: &mut ComponentFrame, area: Rect) {
     caption(t, buf, area, 0, "In a card, with a delta and a note");
     let stat = Stat::new(t, "Tasks completed", "186").delta(Badge::new(t, Tone::Success, "+18.6%")).note("32 more than last month");
     if let Some(rect) = inside(area, 0, 2, 34, stat.height()) {
-        stat.render(rect, buf);
+        buf.draw(stat, rect);
     }
     caption(t, buf, area, 8, "Without a card, in a row of facts");
     for (i, (label, value)) in [("Projects", "24"), ("Tasks", "186"), ("On time", "94.2%")].into_iter().enumerate() {
         let stat = Stat::new(t, label, value).card(false);
         if let Some(rect) = inside(area, i as u16 * 15, 10, 13, stat.height()) {
-            stat.render(rect, buf);
+            buf.draw(stat, rect);
         }
     }
     caption(t, buf, area, 14, "Loading keeps the height. A trend sits under the value");
     let stat = Stat::new(t, "Tasks completed", "").note("").loading(true).tick(1);
     if let Some(rect) = inside(area, 0, 16, 34, stat.height()) {
-        stat.render(rect, buf);
+        buf.draw(stat, rect);
     }
     let trend = Sparkline::new(t, wave(40, 60.0, 20.0, 0.0)).primary(true);
     let stat = Stat::new(t, "Queries/s", "1,284").delta(Badge::new(t, Tone::Success, "+4.2%")).trend(trend).note("last hour");
     if let Some(rect) = inside(area, 36, 16, 34, stat.height()) {
-        stat.render(rect, buf);
+        buf.draw(stat, rect);
     }
 }
 
@@ -952,9 +1087,9 @@ fn dot_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     put(buf, area, 9, named);
 }
 
-fn button_page(t: &Theme, buf: &mut Buffer, area: Rect) {
+fn button_page(t: &Theme, buf: &mut ComponentFrame, area: Rect) {
     // A button starts one column in, so the focus bars have room.
-    let row = |buf: &mut Buffer, dy: u16, name: &str, buttons: &[Button]| {
+    let row = |buf: &mut ComponentFrame, dy: u16, name: &str, buttons: &[Button]| {
         let height = buttons.iter().map(Button::height).max().unwrap_or(1);
         if inside(area, 0, dy, 1, height + 2).is_none() {
             return;
@@ -963,7 +1098,7 @@ fn button_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         let mut x = 1;
         for button in buttons {
             if let Some(rect) = inside(area, x, dy + 2, button.width(), button.height()) {
-                button.render(rect, buf);
+                buf.draw(*button, rect);
             }
             x += 14;
         }
@@ -982,7 +1117,7 @@ fn button_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     row(buf, 12, "Size sm, one row, for a card footer, a toolbar or a table", &variants.map(|button| button.size(Size::Sm)));
 }
 
-fn switch_page(t: &Theme, buf: &mut Buffer, area: Rect) {
+fn switch_page(t: &Theme, buf: &mut ComponentFrame, area: Rect) {
     let rows = [
         ("off", Switch::new(t, false)),
         ("on", Switch::new(t, true)),
@@ -996,7 +1131,7 @@ fn switch_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         let dy = i as u16 * 2;
         if let Some(rect) = inside(area, 17, dy, switch.width(), 1) {
             caption(t, buf, area, dy, name);
-            switch.render(rect, buf);
+            buf.draw(switch, rect);
         }
     }
 }
@@ -1037,7 +1172,7 @@ fn demo_form() -> Form {
         Field::checkbox("Start on boot"),
     ];
     let mut form = Form::new(fields, 2);
-    form.focus = 2;
+    form.focus_at(2);
     form
 }
 
@@ -1147,7 +1282,7 @@ fn wave(n: usize, base: f64, swing: f64, phase: f64) -> Vec<f64> {
     }).collect()
 }
 
-fn chart_page(t: &Theme, buf: &mut Buffer, area: Rect) {
+fn chart_page(t: &Theme, buf: &mut ComponentFrame, area: Rect) {
     let mut replica: Vec<Option<f64>> = wave(60, 30.0, 12.0, 2.0).into_iter().map(Some).collect();
     // The collector missed a few samples: the line breaks there.
     for sample in &mut replica[34..39] {
@@ -1164,17 +1299,18 @@ fn chart_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         .range(0.0, 100.0)
         .format(|v| format!("{v:.0}"));
     let height = (area.height * 3 / 5).clamp(1, 14);
-    cpu.render(Rect { height, ..area }, buf);
+    buf.draw(cpu, Rect { height, ..area });
     let connections = Chart::new(t, "Connections")
         .series([Series::new("Active", wave(60, 40.0, 15.0, 1.0)).slot(4)])
         .times(["18:00", "19:00"])
         .legend(ChartLegend::Inline)
         .format(|v| format!("{v:.0}"));
     let y = area.y + height + 1;
-    connections.render(Rect { y, height: area.bottom().saturating_sub(y).min(9), ..area }.intersection(area), buf);
+    buf.draw(connections, Rect { y, height: area.bottom().saturating_sub(y).min(9), ..area }.intersection(area));
 }
 
-fn sparkline_page(t: &Theme, width: usize) -> Page {
+fn sparkline_page(t: &Theme, buf: &mut ComponentFrame, area: Rect, scroll: &Scroll) {
+    let width = usize::from(area.width);
     let mut page = Page::default();
     page.section(t, width, "Applications", Some(3));
     let columns = Columns::new(width, &[12, 7, 0]);
@@ -1184,23 +1320,35 @@ fn sparkline_page(t: &Theme, width: usize) -> Page {
         ("comfyui", wave(40, 70.0, 20.0, 3.0).into_iter().enumerate().map(|(i, v)| (!(14..20).contains(&i)).then_some(v)).collect()),
         ("archive", vec![Some(2.0); 40]),
     ];
+    let mut plots = Vec::new();
     for (name, values) in apps {
         let current = values.last().copied().flatten().map_or("—".to_owned(), |v| format!("{v:.1}"));
-        let line = Sparkline::new(t, values).range(0.0, 100.0).line(columns.widths()[2]);
-        page.item([columns.row(vec![vec![Span::raw(name)], vec![Span::raw(format!("{current:>7}"))], line.spans])]);
+        let plot = Sparkline::new(t, values).range(0.0, 100.0);
+        plots.push((page.len(), width - columns.widths()[2], columns.widths()[2], plot));
+        page.item([columns.row(vec![vec![Span::raw(name)], vec![Span::raw(format!("{current:>7}"))], vec![]])]);
     }
     page.blank();
     page.line(Line::styled("  One scale, 0 to 100, for every row. comfyui missed samples.", t.muted()));
     page.blank();
     page.section(t, width, "Tones", None);
     let samples = wave(30, 20.0, 8.0, 1.0);
-    page.line(fact(t, 14, "Neutral", Sparkline::new(t, samples.clone()).line(30).spans));
-    page.line(fact(t, 14, "Primary", Sparkline::new(t, samples).primary(true).line(30).spans));
+    for (label, primary) in [("Neutral", false), ("Primary", true)] {
+        let plot = Sparkline::new(t, samples.clone()).primary(primary);
+        let key = fact(t, 14, label, []);
+        plots.push((page.len(), key.width(), 30, plot));
+        page.line(key);
+    }
     page.line(fact(t, 14, "One sample", [Span::styled("draws nothing", t.muted())]));
-    page
+    page.view(t, scroll).render(area, buf);
+    for (index, x, width, plot) in plots {
+        if let Some(row) = index.checked_sub(scroll.offset()).and_then(|i| area.rows().nth(i)) {
+            buf.draw(plot, Rect::new(row.x + x as u16, row.y, width as u16, 1).intersection(row));
+        }
+    }
 }
 
-fn meter_page(t: &Theme, width: usize) -> Page {
+fn meter_page(t: &Theme, buf: &mut ComponentFrame, area: Rect, scroll: &Scroll) {
+    let width = usize::from(area.width);
     let mut page = Page::default();
     page.section(t, width, "States", None);
     let row = width.min(64);
@@ -1210,24 +1358,33 @@ fn meter_page(t: &Theme, width: usize) -> Page {
         Meter::new(t, "Memory", 18.4).range(0.0, 16.0).value_text("18.4 of 16 GiB"),
         Meter::new(t, "Replication", None),
     ];
+    let mut tracks = Vec::new();
     for meter in meters {
-        page.line(meter.label_width(12).line(row));
+        tracks.push((page.len(), meter.label_width(12)));
+        page.blank();
     }
     page.blank();
     page.line(Line::styled("  Memory is over its limit: the track stops full, the text keeps 18.4.", t.muted()));
     page.blank();
     page.section(t, width, "Thresholds change the tone", None);
     for (label, value) in [("Below", 54.0), ("Warning", 78.0), ("Danger", 95.0)] {
-        page.line(Meter::new(t, label, value).value_text(format!("{value:.0}")).thresholds(70.0, 90.0).label_width(12).line(row));
+        tracks.push((page.len(), Meter::new(t, label, value).value_text(format!("{value:.0}")).thresholds(70.0, 90.0).label_width(12)));
+        page.blank();
     }
     page.line(Line::styled("  Color is a weak signal: the number and a badge say the state too.", t.muted()));
     page.blank();
     page.section(t, width, "At 24 columns, the track drops", None);
     page.line(Meter::new(t, "Connections", 64.0).value_text("64 of 100").line(24));
-    page
+    page.view(t, scroll).render(area, buf);
+    for (index, meter) in tracks {
+        if let Some(at) = index.checked_sub(scroll.offset()).and_then(|i| area.rows().nth(i)) {
+            buf.draw(meter, Rect { width: row as u16, ..at });
+        }
+    }
 }
 
-fn bar_gauge_page(t: &Theme, width: usize) -> Page {
+fn bar_gauge_page(t: &Theme, buf: &mut ComponentFrame, area: Rect, scroll: &Scroll) {
+    let width = usize::from(area.width);
     let mut page = Page::default();
     let gauge = BarGauge::new(t, "Disk used (GiB)", 512.0)
         .row("pg-main-1", 412.0)
@@ -1245,7 +1402,10 @@ fn bar_gauge_page(t: &Theme, width: usize) -> Page {
     for line in BarGauge::new(t, "Empty group", 100.0).lines(width) {
         page.line(line);
     }
-    page
+    page.view(t, scroll).render(area, buf);
+    if scroll.offset() == 0 {
+        buf.draw(gauge, area);
+    }
 }
 
 /// The components whose name holds `query`, ignoring case, in the sidebar
@@ -1279,8 +1439,9 @@ fn found_groups(query: &str) -> Vec<(&'static str, Vec<&'static str>)> {
 
 fn help(t: &Theme) -> Modal<'_> {
     let keys = [
+        ("g ctrl+g", "Switch graphics. Use ctrl+g while typing"),
         ("j k ↑ ↓", "Move in the list, or scroll the page"),
-        ("enter tab", "Focus the page"),
+        ("enter tab", "Focus the page. Enter tries the example"),
         ("esc tab", "Back to the components"),
         ("← →", "Previous or next component"),
         ("/ ctrl+p", "Find a component by name"),
@@ -1301,10 +1462,11 @@ fn help(t: &Theme) -> Modal<'_> {
 }
 
 /// The accent, light, 256 colors, and where to write a snapshot or JSON.
-type Options = (usize, bool, bool, Option<String>, Option<String>);
+type Options = (usize, bool, bool, Option<String>, Option<String>, bool, Option<usize>);
 
 fn parse() -> Result<Options, String> {
     let (mut accent, mut light, mut xterm, mut snapshot, mut json) = (7, false, false, None, None);
+    let (mut text, mut start) = (false, None);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -1313,6 +1475,11 @@ fn parse() -> Result<Options, String> {
                 accent = ACCENTS.iter().position(|a| a.name == name).ok_or(format!("unknown accent \"{name}\""))?;
             }
             "--light" => light = true,
+            "--text" => text = true,
+            "--page" => {
+                let name = args.next().ok_or("--page needs a component name")?;
+                start = Some(PAGES.iter().position(|p| p.0.eq_ignore_ascii_case(&name)).ok_or(format!("unknown page {name}"))?);
+            }
             "--256" => xterm = true,
             "--snapshot" => snapshot = Some(args.next().ok_or("--snapshot needs a directory")?),
             "--json" => json = Some(args.next().ok_or("--json needs a file")?),
@@ -1320,11 +1487,11 @@ fn parse() -> Result<Options, String> {
             other => return Err(format!("unknown option \"{other}\"")),
         }
     }
-    Ok((accent, light, xterm, snapshot, json))
+    Ok((accent, light, xterm, snapshot, json, text, start))
 }
 
 fn main() -> ExitCode {
-    let (accent, light, xterm, snapshot_dir, json) = match parse() {
+    let (accent, light, xterm, snapshot_dir, json, text, start) = match parse() {
         Ok(options) => options,
         Err(message) => {
             if !message.is_empty() {
@@ -1368,7 +1535,12 @@ fn main() -> ExitCode {
     // the terminal on panic.
     let mut terminal = ratatui::init();
     let theme = if xterm { Theme::xterm_256(tokens) } else { Theme::new(tokens) };
-    let result = run(&mut terminal, App::new(theme, accent, light));
+    let mut app = App::new(theme, accent, light);
+    if let Some(index) = start {
+        app.open(index);
+        app.key(KeyCode::Enter.into());
+    }
+    let result = terminal::run(&mut terminal, app, text);
     let _ = set_background(&mut std::io::stdout(), None);
     let _ = set_foreground(&mut std::io::stdout(), None);
     ratatui::restore();
@@ -1381,28 +1553,40 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(terminal: &mut ratatui::DefaultTerminal, mut app: App) -> std::io::Result<()> {
-    let mut out = std::io::stdout();
-    let mut colors = None;
-    while !app.quit {
-        // The terminal's own colors follow the theme, so cells the widgets
-        // leave unpainted show it.
-        let tokens = app.theme.tokens();
-        let now = Some((tokens.background, tokens.foreground));
-        if now != colors {
-            set_background(&mut out, now.map(|c| c.0))?;
-            set_foreground(&mut out, now.map(|c| c.1))?;
-            colors = now;
-        }
-        terminal.draw(|f| app.draw(f))?;
-        if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Press {
-                app.key(key);
-            }
-        }
-    }
-    Ok(())
-}
+#[path = "support/terminal.rs"]
+mod terminal;
+#[path = "support/demo/mod.rs"]
+mod demo;
+
+const SAMPLES: &[(&str,&str,&str,&[KeyCode])] = {
+    use KeyCode::*;
+    &[
+        ("Checkbox","ex-checked","Checked",&[Enter, Char(' ')]),
+        ("Switch","ex-enabled","Enabled",&[Enter, Char(' ')]),
+        ("RadioGroup","ex-radio","Selected",&[Enter, Right]),
+        ("Select","ex-select","Choosing",&[Enter,Enter,Down]),
+        ("Combobox","ex-combo","Filtered",&[Enter,Char('e'),Char('u')]),
+        ("Combobox","ex-no-match","No matches",&[Enter,Char('z')]),
+        ("ChipInput","ex-chip","Added",&[Enter,Char('d'),Char('b'),Enter]),
+        ("Input","ex-invalid","Required",&[Enter,Enter]),
+        ("PasswordInput","ex-secret","Masked",&[Enter,Char('g'),Char('p')]),
+        ("Textarea","ex-area","Two lines",&[Enter,Char('a'),Enter,Char('b')]),
+        ("FormPage","ex-formpage","Editing",&[Char('a')]),
+        ("ListPage","ex-listpage","No results",&[Char('z')]),
+        ("DetailPage","ex-detailpage","Logs",&[Right]),
+        ("FileDropzone","ex-path","Missing file",&[Enter]),
+        ("Tooltip","ex-tooltip","Help",&[Enter]),
+        ("Disclosure","ex-disclosure","Expanded",&[Enter,Enter]),
+        ("Table","ex-table","Detail",&[Enter,Down,Enter]),
+        ("Tabs","ex-tab","Logs",&[Enter,Right]),
+        ("Pagination","ex-pages","Last page",&[Enter,End]),
+        ("Split","ex-split","Resized",&[Enter,Right,Right]),
+        ("PaneGrid","ex-panes","Moved",&[Char('m')]),
+        ("LogView","ex-log","Paused",&[Enter,Up,Up]),
+        ("Chart","ex-inspect","Inspect",&[Enter,Right,Right]),
+        ("PresenterView","ex-present","Next slide",&[Right]),
+    ]
+};
 
 /// A state: its name, the keys that reach it, and the screen size.
 type State = (String, Vec<KeyEvent>, (u16, u16));
@@ -1417,6 +1601,11 @@ fn states() -> Vec<State> {
         states.push((format!("{:02}-{}", i + 1, name.to_lowercase()), open, SIZE));
     }
     let open = |page: usize| [vec![code(KeyCode::Down); page], vec![code(KeyCode::Enter)]].concat();
+    for &(name,id,_,actions) in SAMPLES {
+        let mut keys = open(page(name));
+        keys.extend(actions.iter().copied().map(code));
+        states.push((id.into(),keys,SIZE));
+    }
     let form = open(FORM);
     let filters = [open(FILTERS), keys("f"), vec![code(KeyCode::Right), code(KeyCode::Down), code(KeyCode::Right)]].concat();
     let small = (80, 24);
@@ -1471,7 +1660,13 @@ fn states() -> Vec<State> {
     states.push(("55-modal-80".into(), opened("Modal", vec![]), small));
     states.push(("56-scope-80".into(), opened("ScopeSwitcher", vec![]), small));
     states.push(("57-popover-80".into(), opened("Popover", vec![]), small));
-    let rail = |name: &str| [at(name), dots.clone(), keys("s"), enter.clone()].concat();
+    let rail = |name: &str| {
+        let mut events = [at(name), dots.clone(), keys("s")].concat();
+        if wave_08::opens(name) {
+            events.push(code(KeyCode::Enter));
+        }
+        events
+    };
     states.push(("58-modal-rail".into(), rail("Modal"), (136, 30)));
     states.push(("59-drawer-rail".into(), rail("Drawer"), (136, 30)));
     states.push(("60-palette-rail".into(), rail("CommandPalette"), (136, 30)));
@@ -1521,14 +1716,21 @@ fn sidebar_links(buffer: &Buffer, theme: Theme) -> Vec<(u16, u16, u16, usize)> {
 /// The screen after `events`, and the theme then, which the picker can
 /// change.
 fn draw_state(theme: Theme, accent: usize, light: bool, events: &[KeyEvent], (width, height): (u16, u16)) -> (Buffer, Theme) {
+    let (frame, theme) = compose_state(theme, accent, light, events, (width, height));
+    (frame.into_buffer(), theme)
+}
+
+fn compose_state(theme: Theme, accent: usize, light: bool, events: &[KeyEvent], (width, height): (u16, u16)) -> (ComponentFrame, Theme) {
     let mut app = App::new(theme, accent, light);
-    let Ok(mut terminal) = Terminal::new(TestBackend::new(width, height));
     for event in events {
-        let Ok(_) = terminal.draw(|f| app.draw(f));
+        if app.main {
+            app.draw(&mut ComponentFrame::new(width, height));
+        }
         app.key(*event);
     }
-    let Ok(_) = terminal.draw(|f| app.draw(f));
-    (terminal.backend().buffer().clone(), app.theme)
+    let mut frame = ComponentFrame::new(width, height);
+    app.draw(&mut frame);
+    (frame, app.theme)
 }
 
 /// Writes every state as HTML.
@@ -1541,6 +1743,7 @@ fn snapshot(dir: &Path, theme: Theme, accent: usize, light: bool) -> std::io::Re
         for (width, height) in [(1, 1), (30, 6), (40, 10), (60, 15), (80, 12), (80, 24)] {
             for (main, help, panel) in [(false, false, false), (true, false, false), (false, true, false), (true, false, true)] {
                 let mut app = App::new(theme, accent, light);
+                app.open(page);
                 if panel {
                     // Left of the first canvas is the last one, the stripes.
                     app.key(KeyEvent::from(KeyCode::Char('s')));
@@ -1548,8 +1751,7 @@ fn snapshot(dir: &Path, theme: Theme, accent: usize, light: bool) -> std::io::Re
                 }
                 (app.page, app.main) = (page, main);
                 app.layer = help.then_some(Layer::Help);
-                let Ok(mut terminal) = Terminal::new(TestBackend::new(width, height));
-                let Ok(_) = terminal.draw(|f| app.draw(f));
+                app.draw(&mut ComponentFrame::new(width, height));
             }
         }
     }
@@ -1575,14 +1777,23 @@ fn export(file: &Path, accent: usize, light: bool) -> std::io::Result<usize> {
     let base = themes.iter().position(|&theme| theme == (accent, light)).unwrap_or(0);
     let names = themes.iter().map(|&(a, l)| (format!("{}-{}", ACCENTS[a].name, if l { "light" } else { "dark" }), ACCENTS[a].tokens(l)));
     let mut gallery = json::Gallery::new(names, base);
+    #[cfg(feature = "graphics")]
+    let mut vectors = vectors::Export::new(&themes);
     let states = states();
+    let diagnostics: Vec<_> = states.iter().map(|s| s.0.as_str())
+        .filter(|id| (id.starts_with("70-loud-") || id.starts_with("71-place-")) && !SITE_STATES.iter().any(|s| s.0 == *id))
+        .map(|id| (id, id[3..].trim_start_matches("loud-").trim_start_matches("place-").replace("-80"," at 80 by 24").replace('-', " ")))
+        .collect();
     let mut count = 0;
     for (page, (name, about)) in PAGES.iter().enumerate() {
         let first = (states[page].0.as_str(), "Default");
-        let shown = std::iter::once(first).chain(SITE_STATES.iter().filter(|s| s.1 == page).map(|s| (s.0, s.2)));
+        let shown = std::iter::once(first)
+            .chain(SITE_STATES.iter().filter(|s| s.1 == page).map(|s| (s.0, s.2)))
+            .chain(SAMPLES.iter().filter(|s| s.0 == *name).map(|s| (s.1, s.2)))
+            .chain(diagnostics.iter().filter(|_| *name == "LoudAlert").map(|(id,label)| (*id,label.as_str())));
         let mut list = Vec::new();
         for (id, label) in shown {
-            let Some((_, events, size)) = states.iter().find(|s| s.0 == id) else { continue };
+            let (_, events, size) = states.iter().find(|s| s.0 == id).expect("registered gallery state");
             // The terminal's own colors follow the state's theme, which the
             // picker changes, as OSC 10 and 11 do.
             let draw = |events: &[KeyEvent]| -> (Vec<Buffer>, Vec<Cell>) {
@@ -1601,26 +1812,36 @@ fn export(file: &Path, accent: usize, light: bool) -> std::io::Result<usize> {
             // A page scrolls with j, as on the page itself. The form takes
             // j as text, so it has no scroll.
             let mut scrolled: Vec<Vec<Buffer>> = Vec::new();
-            if label == "Default" && page != FORM {
+            if label == "Default" && page != FORM && !demo::Demo::new(name).live {
                 let mut keys = events.clone();
                 while scrolled.len() < 60 {
                     keys.push(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE));
                     let (next, _) = draw(&keys);
-                    if next[base] == scrolled.last().unwrap_or(&buffers)[base] {
+                    if next[base] == buffers[base] || scrolled.iter().any(|prior| prior[base] == next[base]) {
                         break;
                     }
                     scrolled.push(next);
                 }
             }
+            let state_id = if id.starts_with("ex-") { id } else { &id[3..] };
+            #[cfg(feature = "graphics")]
+            vectors.add(&themes, state_id, events, *size, scrolled.len());
             let links = sidebar_links(&buffers[base], Theme::truecolor(ACCENTS[accent].tokens(light)));
-            list.push(gallery.state(&id[3..], label, &buffers, &terminal, &scrolled, &links));
+            list.push(gallery.state(state_id, label, &buffers, &terminal, &scrolled, &links));
             count += 1;
         }
         gallery.page(&name.to_lowercase(), name, about, list);
     }
+    #[cfg(feature = "graphics")]
+    vectors.write(file)?;
+    assert_eq!(count, states.len());
     std::fs::write(file, gallery.finish())?;
     Ok(count)
 }
+
+#[cfg(feature = "graphics")]
+#[path = "support/vectors.rs"]
+mod vectors;
 
 /// A ratatui buffer as HTML: one span per run of equal style.
 #[path = "support/html.rs"]

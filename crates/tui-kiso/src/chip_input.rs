@@ -136,6 +136,18 @@ impl<'a> ChipInput<'a> {
     }
 }
 
+impl crate::Component for ChipInput<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(area.width), self.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
+    }
+}
+
 impl Widget for ChipInput<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let behind = under(self.theme, buf, area.x, area.y.saturating_add(u16::from(self.size != Size::Sm)));

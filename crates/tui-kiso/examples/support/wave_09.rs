@@ -20,7 +20,7 @@ fn strip(area: Rect, dy: u16, height: u16, width: u16) -> Rect {
 
 /// Fills each pane of `split` with its title and a line, then draws the
 /// dividers.
-fn panes(t: &Theme, buf: &mut Buffer, split: &Split, region: Rect, names: &[&str]) {
+pub(super) fn panes(t: &Theme, buf: &mut Buffer, split: &Split, region: Rect, names: &[&str]) {
     for (i, (pane, name)) in split.areas(region).into_iter().zip(names).enumerate() {
         let pane = pane.intersection(buf.area);
         put(buf, pane, 0, Line::from(vec![Span::raw(" "), split.title(t, i, name)]));

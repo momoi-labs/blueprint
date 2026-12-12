@@ -32,6 +32,9 @@ mod button;
 mod card;
 mod chart;
 mod color;
+mod component_frame;
+#[path = "component_frame/widgets.rs"]
+mod widgets;
 mod diagram;
 mod dot;
 mod filters;
@@ -94,6 +97,7 @@ pub use button::{Button, ButtonState, ButtonVariant};
 pub use card::{Card, CardVariant, Size};
 pub use chart::{Chart, ChartLegend, Series};
 pub use color::blend;
+pub use component_frame::{Component, ComponentFrame};
 pub use diagram::{Diagram, DiagramNode};
 pub use dot::Dot;
 pub use filters::{FilterEdit, Filters, FiltersView};

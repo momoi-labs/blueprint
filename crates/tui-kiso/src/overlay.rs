@@ -160,7 +160,7 @@ impl<'a> Panel<'a> {
 
     /// Draws the surface over `area` with `pad` columns at the sides, and
     /// returns the area of the body.
-    pub fn draw(&self, theme: &'a Theme, buf: &mut Buffer, area: Rect, pad: u16) -> Rect {
+    pub fn draw(&self, theme: &'a Theme, buf: &mut Buffer, area: Rect, pad: u16, hit: impl FnMut(usize, Rect)) -> Rect {
         let t = theme;
         if self.tight {
             // No page shows above or below, so there is no edge to draw.
@@ -198,14 +198,14 @@ impl<'a> Panel<'a> {
                 let top = inner.bottom().saturating_sub(rows).max(bottom);
                 let height = inner.bottom() - top;
                 if stacked {
-                    actions.render(Rect::new(inner.x, top, inner.width, height), buf);
+                    actions.draw(Rect::new(inner.x, top, inner.width, height), buf, hit);
                 } else {
                     // A row three tracks wide that ends on the padding, so the
                     // last focus bar takes the cell after the content. Only
                     // the buttons draw, against its right edge.
                     let end = inner.right().saturating_add(1);
                     let width = Grid::span(Grid::MIN).max(inner.width + 1).min(end);
-                    actions.render(Rect::new(end - width, top, width, height), buf);
+                    actions.draw(Rect::new(end - width, top, width, height), buf, hit);
                 }
                 // The hints share the middle row of a row of buttons.
                 let used: usize = self.buttons.iter().map(|b| usize::from(b.width()) + 2).sum();
@@ -372,12 +372,12 @@ mod tests {
         let panel = Panel { title: "Delete".into(), hints: vec![("esc", "cancel")], buttons: vec![Button::new(&theme, "OK")], tight: false };
         for height in 0..12 {
             let area = Rect::new(0, 0, 50, height);
-            let body = panel.draw(&theme, &mut Buffer::empty(area), area, 3);
+            let body = panel.draw(&theme, &mut Buffer::empty(area), area, 3, |_, _| {});
             assert!(body.height <= height.saturating_sub(4), "{height}: {body:?}");
         }
         let area = Rect::new(0, 0, 50, 12);
         let mut buf = Buffer::empty(area);
-        let body = panel.draw(&theme, &mut buf, area, 3);
+        let body = panel.draw(&theme, &mut buf, area, 3, |_, _| {});
         assert_eq!(body, Rect::new(3, 3, 44, 4));
         let row = |y: u16| (0..50).map(|x| buf[(x, y)].symbol().to_owned()).collect::<String>();
         assert!(row(1).contains("Delete"));

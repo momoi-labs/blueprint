@@ -140,6 +140,7 @@ test("generator changes sync across components, layouts iframe, TUI, Look drawer
     assert.deepEqual(frameDataset, expectedDataset);
 
     await page.evaluate(() => { window.location.hash = "#tui/theme"; });
+    await page.getByRole("radiogroup", { name: "Terminal rendering" }).getByRole("radio", { name: "Text" }).click();
     await page.locator(".tui-term").waitFor();
     const snesLight = tuiData.tokens["snes-light"];
     const brandSpan = page.locator(".tui-row span", { hasText: "tui-kiso" }).first();
@@ -159,6 +160,7 @@ test("generator changes sync across components, layouts iframe, TUI, Look drawer
     assert.equal(hex(await brandSpan.evaluate(el => getComputedStyle(el).backgroundColor)), snesDark.primary);
 
     await page.reload();
+    await page.getByRole("radiogroup", { name: "Terminal rendering" }).getByRole("radio", { name: "Text" }).click();
     await page.locator(".tui-term").waitFor();
     assert.deepEqual(await readDataset(), { ...expectedDataset, theme: "dark" });
     const persisted = await page.evaluate(() => window.kisoAppearance.read());

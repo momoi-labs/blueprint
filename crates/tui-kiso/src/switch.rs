@@ -59,18 +59,25 @@ impl<'a> Switch<'a> {
     }
 }
 
-impl Widget for Switch<'_> {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let t = self.theme;
-        let r = t.tokens();
-        let (x, y) = (area.x, area.y);
-        let (track, thumb) = match (self.state, self.on) {
+impl Switch<'_> {
+    fn colors(self) -> (kiso_tokens::Rgb, kiso_tokens::Rgb) {
+        let r = self.theme.tokens();
+        match (self.state, self.on) {
             (SwitchState::Disabled, _) => (r.disabled_surface, r.disabled),
             (SwitchState::Hover, true) => (r.primary_hover, r.primary_foreground),
             (_, true) => (r.primary, r.primary_foreground),
             (SwitchState::Hover, false) => (r.muted_foreground, r.primary_foreground),
             (_, false) => (r.border_strong, r.primary_foreground),
-        };
+        }
+    }
+}
+
+impl Widget for Switch<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let t = self.theme;
+        let r = t.tokens();
+        let (x, y) = (area.x, area.y);
+        let (track, thumb) = self.colors();
         // Disabled is exempt from contrast, so the track keeps its own
         // color in 256 colors too.
         let style = if self.state == SwitchState::Disabled { t.fg(thumb).bg(t.color(track)) } else { t.fill(thumb, track) };
@@ -83,6 +90,31 @@ impl Widget for Switch<'_> {
         if self.word {
             let (word, style) = if self.on { ("On", t.text()) } else { ("Off", t.muted()) };
             write(buf, x.saturating_add(5), y, word, style);
+        }
+    }
+}
+
+impl crate::Component for Switch<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        let row = Rect::new(area.x, area.y, self.width(), 1);
+        let clipped = row.intersection(area).intersection(frame.area);
+        if clipped.is_empty() {
+            return;
+        }
+        #[cfg(feature = "graphics")]
+        let surface = frame.surface(self.theme, clipped.x, clipped.y);
+        if clipped == row {
+            self.render(area, frame);
+        } else {
+            frame.render_clipped(self, area, clipped);
+        }
+        #[cfg(feature = "graphics")]
+        {
+            let (track, thumb) = self.colors();
+            let track_area = Rect { width: 4, ..row }.intersection(clipped);
+            frame.layer(track_area, crate::component_frame::Paint::Switch {
+                on: self.on, track, thumb, surface, focus: self.state == SwitchState::Focus,
+            });
         }
     }
 }

@@ -1,7 +1,7 @@
 //! The pages of the field components: Label, Input, PasswordInput,
 //! Textarea and FormField.
 
-use ratatui::buffer::Buffer;
+use tui_kiso::ComponentFrame as Buffer;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
 use tui_kiso::{
@@ -74,7 +74,7 @@ pub fn input_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         ("Size sm, one row", Input::new(t, "nginx:alpine").size(Size::Sm)),
     ];
     for (i, (name, input)) in inputs.into_iter().enumerate() {
-        show(t, buf, area, (i as u16, 4, 3), input.height(), name, |rect, buf| input.render(rect, buf));
+        show(t, buf, area, (i as u16, 4, 3), input.height(), name, |rect, buf| buf.draw(input, rect));
     }
 }
 
@@ -90,7 +90,7 @@ pub fn password_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         ("Size sm", PasswordInput::new(t, "correct horse").size(Size::Sm)),
     ];
     for (i, (name, input)) in inputs.into_iter().enumerate() {
-        show(t, buf, area, (i as u16, 4, 3), input.height(), name, |rect, buf| input.render(rect, buf));
+        show(t, buf, area, (i as u16, 4, 3), input.height(), name, |rect, buf| buf.draw(input, rect));
     }
 }
 
@@ -106,7 +106,7 @@ pub fn textarea_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         ("Invalid", Textarea::new(t, "").placeholder("What changed").invalid(true)),
     ];
     for (i, (name, textarea)) in areas.into_iter().enumerate() {
-        show(t, buf, area, (i as u16, 3, 5), textarea.height(), name, |rect, buf| textarea.render(rect, buf));
+        show(t, buf, area, (i as u16, 3, 5), textarea.height(), name, |rect, buf| buf.draw(textarea, rect));
     }
 }
 
@@ -127,7 +127,7 @@ pub fn form_field_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         if y + height > area.bottom() {
             break;
         }
-        field.render(Rect::new(area.x + 1, y, width, height), buf);
+        buf.draw(field, Rect::new(area.x + 1, y, width, height));
         y += height + 1;
     }
     // Stacked, beside the column when it fits, else under it.

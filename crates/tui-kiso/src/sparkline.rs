@@ -59,13 +59,15 @@ impl<'a> Sparkline<'a> {
         let known = samples.iter().flatten().copied();
         let extent = || known.fold((f64::MAX, f64::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
         let (lo, hi) = crate::meter::bounds(self.range).unwrap_or_else(extent);
+        let factor = crate::meter::scale_factor(lo, hi);
+        let range = hi * factor - lo * factor;
         let text: String = cells
             .iter()
             .map(|cell| match cell {
                 None => ' ',
                 // A flat series draws a line through the middle.
                 Some(_) if hi - lo <= f64::EPSILON => LEVELS[3],
-                Some(v) => LEVELS[((v.clamp(lo, hi) - lo) / (hi - lo) * 7.0).round() as usize],
+                Some(v) => LEVELS[((v.clamp(lo, hi) * factor - lo * factor) / range * 7.0).round() as usize],
             })
             .collect();
         let r = self.theme.tokens();
@@ -84,7 +86,11 @@ fn buckets(samples: &[Option<f64>], width: usize) -> Vec<Option<f64>> {
         .map(|i| {
             let part = &samples[i * samples.len() / width..(i + 1) * samples.len() / width];
             let known: Vec<f64> = part.iter().flatten().copied().collect();
-            (!known.is_empty()).then(|| known.iter().sum::<f64>() / known.len() as f64)
+            (!known.is_empty()).then(|| {
+                let sum = known.iter().sum::<f64>();
+                let count = known.len() as f64;
+                if sum.is_finite() { sum / count } else { known.iter().map(|v| v / count).sum() }
+            })
         })
         .collect()
 }
@@ -102,6 +108,27 @@ impl Widget for Sparkline<'_> {
             return;
         }
         buf.set_line(area.x, area.y, &self.line(usize::from(area.width)), area.width);
+    }
+}
+
+impl crate::Component for Sparkline<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        self.clone().render(area, frame);
+        #[cfg(feature = "graphics")]
+        if !area.is_empty() {
+            let values: Vec<_> = self.values.into_iter().map(|v| v.filter(|n| n.is_finite())).collect();
+            if values.iter().flatten().count() < 2 {
+                return;
+            }
+            let scale = crate::meter::bounds(self.range).unwrap_or_else(|| values.iter().flatten()
+                .fold((f64::MAX, f64::MIN), |(lo, hi), &v| (lo.min(v), hi.max(v))));
+            let r = self.theme.tokens();
+            let ink = self.theme.color(if self.primary { r.link } else { r.border_strong });
+            let width = usize::from(area.width).min(values.len()) as u16;
+            frame.layer(Rect { width, height: 1, ..area }, crate::component_frame::Paint::Plot {
+                series: vec![(ink, values)], scale, grid: false, cursor: None,
+            });
+        }
     }
 }
 

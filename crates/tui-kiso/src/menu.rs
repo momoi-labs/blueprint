@@ -150,6 +150,12 @@ impl<'a> DropdownMenu<'a> {
 
 impl Widget for DropdownMenu<'_> {
     fn render(self, screen: Rect, buf: &mut Buffer) {
+        self.draw_with_actions(screen, buf, |_, _| {});
+    }
+}
+
+impl DropdownMenu<'_> {
+    pub fn draw_with_actions(self, screen: Rect, buf: &mut Buffer, mut hit: impl FnMut(usize, Rect)) {
         let t = self.theme;
         let r = t.tokens();
         let area = self.area(screen.intersection(buf.area));
@@ -184,6 +190,7 @@ impl Widget for DropdownMenu<'_> {
         let actions: Vec<usize> = (0..self.items.len()).filter(|i| matches!(self.items[*i], Item::Action { .. })).collect();
         let at = actions.get(self.selected).or(actions.last()).copied().unwrap_or(0);
         let start = at.saturating_sub(rows.saturating_sub(1));
+        let mut index = actions.partition_point(|&i| i < start);
         for (i, item) in self.items.iter().enumerate().skip(start).take(rows) {
             let row_y = y + (i - start) as u16;
             let Item::Action { label, key, kind } = item else {
@@ -192,6 +199,8 @@ impl Widget for DropdownMenu<'_> {
                 }
                 continue;
             };
+            hit(index, Rect::new(area.x, row_y, area.width, 1));
+            index += 1;
             let (key, key_style) = match kind {
                 Kind::Check(true) => ("✓", t.fg(r.primary)),
                 Kind::Check(false) => ("", t.muted()),

@@ -77,6 +77,12 @@ impl<'a> FormActions<'a> {
 
 impl Widget for FormActions<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
+        self.draw(area, buf, |_, _| {});
+    }
+}
+
+impl FormActions<'_> {
+    pub(crate) fn draw(self, area: Rect, buf: &mut Buffer, mut hit: impl FnMut(usize, Rect)) {
         if area.is_empty() {
             return;
         }
@@ -90,13 +96,15 @@ impl Widget for FormActions<'_> {
             }
             // The primary action is last in reading order and first on top.
             let width = area.width.saturating_sub(2).max(1);
-            for (i, button) in self.buttons.iter().rev().enumerate() {
+            for (i, (index, button)) in self.buttons.iter().enumerate().rev().enumerate() {
                 let at = top.saturating_add(i as u16 * 3);
                 // A button takes 3 rows; one that does not fit is left out.
                 if at.saturating_add(3) > area.bottom() {
                     break;
                 }
-                button.stretch(width).render(Rect::new(x.saturating_add(1), at, width, 3), buf);
+                let rect = Rect::new(x.saturating_add(1), at, width, 3);
+                button.stretch(width).render(rect, buf);
+                hit(index, rect.intersection(area).intersection(buf.area));
             }
             return;
         }
@@ -114,9 +122,11 @@ impl Widget for FormActions<'_> {
         if area.height < 3 {
             return;
         }
-        for button in self.buttons {
+        for (index, button) in self.buttons.into_iter().enumerate() {
             let width = button.width();
-            button.render(Rect::new(at, y, width, 3), buf);
+            let rect = Rect::new(at, y, width, 3);
+            button.render(rect, buf);
+            hit(index, rect.intersection(area).intersection(buf.area));
             at = at.saturating_add(width).saturating_add(2);
         }
     }

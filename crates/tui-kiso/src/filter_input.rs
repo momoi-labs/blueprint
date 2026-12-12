@@ -75,6 +75,17 @@ impl<'a> FilterInput<'a> {
     }
 }
 
+impl crate::Component for FilterInput<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if self.height() <= area.height && area.width >= 4 {
+            let flags = Flags { focused: self.search.typing, ..Flags::default() };
+            frame.field(Rect { height: self.height(), ..area }, flags);
+        }
+    }
+}
+
 impl Widget for FilterInput<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let t = self.theme;

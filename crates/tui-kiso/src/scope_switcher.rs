@@ -87,6 +87,12 @@ impl Widget for ScopeSwitcher<'_> {
     /// gives them. The field takes one more cell on each side, and its focus
     /// bars one more.
     fn render(self, area: Rect, buf: &mut Buffer) {
+        self.draw_with_actions(area, buf, |_, _| {});
+    }
+}
+
+impl ScopeSwitcher<'_> {
+    pub fn draw_with_actions(self, area: Rect, buf: &mut Buffer, hit: impl FnMut(usize, Rect)) {
         let t = self.theme;
         let label = self.label();
         let width = (cells(&label) as u16).saturating_add(2);
@@ -104,7 +110,7 @@ impl Widget for ScopeSwitcher<'_> {
             menu = menu.check(&self.scopes[i], i == self.current);
         }
         let screen = buf.area;
-        menu.render(screen, buf);
+        menu.draw_with_actions(screen, buf, hit);
     }
 }
 

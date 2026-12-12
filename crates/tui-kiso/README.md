@@ -92,33 +92,90 @@ when it quits.
 Key handling for forms, filters, the search and the theme picker takes
 crossterm key events, behind the `crossterm` feature, on by default.
 
-## Gallery
+## Render a component in both modes
 
-The gallery shows every component with its variants and states:
+Draw a widget once with `ComponentFrame::draw`. Use the same frame for
+graphics and for Ratatui. Keep the form, scroll position and selection in
+your application. Build a fresh frame when the terminal resizes or input
+changes the view.
 
-```sh
-cargo run --manifest-path crates/tui-kiso/Cargo.toml --example gallery
+```rust
+use ratatui::layout::Rect;
+use tui_kiso::{Button, ComponentFrame, Input, Theme, ACCENTS};
+
+let theme = Theme::truecolor(ACCENTS[0].tokens(false));
+let mut view = ComponentFrame::new(80, 24);
+view.draw(Input::new(&theme, "pg-main").focused(true), Rect::new(2, 1, 28, 3));
+view.draw(Button::new(&theme, "Save"), Rect::new(32, 1, 10, 3));
+
+#[cfg(feature = "graphics")]
+let svg = view.svg(&theme, [9., 18.]);
+let cells = view.into_buffer();
 ```
 
-`t` opens the theme picker. `s` opens the appearance panel: up and down pick
-an option, left and right change it. It sets the backdrop, the card fill,
-the border and round ends.
+Use `TerminalInput::detect_graphics` to choose the display. Pass
+`Graphics::cell_pixels()` as floats to `svg` and send the result to
+`Graphics::present`. If detection or drawing fails, render `&view` as a
+Ratatui widget. The [gallery event loop](examples/support/terminal.rs)
+shows how to switch modes without losing edits.
 
-| Flag | What it does |
+Use `draw` for charts, sparklines and meters so the renderer keeps the
+source values and missing samples. `Chart::inspect` selects a sample.
+`Chart::draw_in` returns the plot rectangle for pointer input.
+`FormField::control_area` gives the anchor for `Field::options`.
+
+You can also render a Ratatui widget into `&mut view`. The graphics renderer
+draws its text, fills and line symbols from the resulting cells. Use
+`ComponentFrame::asset` only for trusted SVG embedded in the application.
+Draw the text equivalent in that rectangle first.
+
+## Gallery
+
+From the repository root, open a component by name.
+
+```sh
+cargo run --release --locked --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --page Chart
+```
+
+The gallery starts in pixels on Kitty and Sixel terminals. It falls back
+to text on other terminals. Use at least 80 columns and 24 rows.
+
+| Task | Keys |
 | --- | --- |
+| Switch rendering | `g`, or `Ctrl+G` while typing |
+| Find a component | `Ctrl+P`, type a name, then `Enter` |
+| Try an example | Focus the page and press `Enter` where the footer says "try" |
+| Move or select | Arrow keys, or click a row or control |
+| Change the theme or appearance | `t` or `s` outside text fields |
+| Return to the list | `Esc` closes a list or example first |
+| Show help or quit | `F1` or `Ctrl+C` |
+
+The forms use local sample data. FileDropzone checks a file path.
+CodeEditor edits a short buffer in memory. MediaPreview shows the file
+facts and a local SVG in graphics mode. FilterInput searches text and
+Filters selects facets. Site and presentation examples use terminal
+layouts. They do not run a browser, upload files or deploy anything.
+
+| Flag | Effect |
+| --- | --- |
+| `--page <name>` | Opens a component and focuses its page |
+| `--text` | Starts in text without probing for graphics |
 | `--accent <name>` | Starts in another accent |
 | `--light` | Starts in the light theme |
 | `--256` | Maps colors to the xterm-256 palette |
-| `--snapshot <dir>` | Writes every page at 100 by 30, and one at 80 by 24, as HTML without a terminal |
-| `--json <file>` | Writes the pages for the Kiso site |
+| `--snapshot <dir>` | Writes the text states as standalone HTML |
+| `--json <file>` | Writes text and, with graphics enabled, one compressed SVG collection per theme |
 
-The Kiso site shows the gallery under TUI, from
-`apps/kiso-gallery/src/generated/tui-gallery.json`. After a change to a
-widget or to the gallery, write it again and commit it; CI fails while it
-is out of date:
+The TUI tab compares recordings of the Rust examples. Switch between
+Pixels and Text with `g`. The selected example, state and scroll position
+stay in place. Use the terminal command under the preview to edit values.
+
+After a widget or example changes, regenerate both
+`apps/kiso-gallery/src/generated/tui-gallery.json` and the adjacent
+`tui-gallery.vectors` folder with the default features. CI checks both.
 
 ```sh
-cargo run --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --json apps/kiso-gallery/src/generated/tui-gallery.json
+cargo run --release --locked --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --json apps/kiso-gallery/src/generated/tui-gallery.json
 ```
 
 ## Run the store

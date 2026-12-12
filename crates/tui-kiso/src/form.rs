@@ -244,6 +244,13 @@ impl Field {
         }
     }
 
+    pub fn options<'a>(&self, theme: &'a Theme, anchor: Rect) -> Option<OptionList<'a>> {
+        let selected = self.list?;
+        let (options, chosen) = self.shown();
+        let list = OptionList::new(theme, options, anchor).selected(selected).chosen(chosen);
+        Some(if matches!(self.input, Control::Combo { .. }) { list.empty("No matches") } else { list })
+    }
+
     /// Shows or hides the value of a secret.
     pub fn show(&mut self, on: bool) {
         if let Control::Text { shown, .. } = &mut self.input {
@@ -670,6 +677,33 @@ impl Form {
         self.fields.get(self.focus).filter(|field| !field.hidden)
     }
 
+    pub fn focused_mut(&mut self) -> Option<&mut Field> {
+        self.fields.get_mut(self.focus).filter(|field| !field.hidden)
+    }
+
+    pub fn focus_at(&mut self, index: usize) {
+        if self.places().contains(&index) {
+            if let Some(field) = self.focused_mut() {
+                field.close();
+            }
+            self.focus = index;
+        }
+    }
+
+    pub fn choose_radio(&mut self, index: usize, choice: usize) {
+        if let Some(Field { input: Control::Radio(options, selected), hidden: false, .. }) = self.fields.get_mut(index) {
+            if choice < options.len() {
+                self.changed |= choice != *selected;
+                *selected = choice;
+                self.focus_at(index);
+            }
+        }
+    }
+
+    pub fn mark_saved(&mut self) {
+        self.changed = false;
+    }
+
     /// Where focus can go: the fields that are not hidden, then the
     /// buttons.
     fn places(&self) -> Vec<usize> {
@@ -799,13 +833,10 @@ impl Form {
     /// `label` the label column of [`Form::rows`].
     pub fn list<'a>(&self, t: &'a Theme, row: Rect, label: usize) -> Option<OptionList<'a>> {
         let field = self.focused()?;
-        let selected = field.list?;
-        let (options, chosen) = field.shown();
         let indent = label + 4;
         let fill = (usize::from(Grid::TRACK) * 2 + usize::from(Grid::GAP)).min(usize::from(row.width).saturating_sub(indent + 1)).max(2);
         let anchor = Rect::new(row.x.saturating_add(indent as u16), row.y, fill as u16, 1);
-        let list = OptionList::new(t, options, anchor).selected(selected).chosen(chosen);
-        Some(if matches!(field.input, Control::Combo { .. }) { list.empty("No matches") } else { list })
+        field.options(t, anchor)
     }
 }
 
