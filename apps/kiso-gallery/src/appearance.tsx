@@ -1,7 +1,9 @@
-import { Fragment, useId, useState, type ReactNode } from "react";
-import { AccentSelector, Button, Disclosure, RadioGroup, RadioGroupItem, ThemeSelector } from "@momoi-labs/kiso-react";
+import { createContext, Fragment, useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { AccentSelector, Button, Disclosure, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ThemeSelector } from "@momoi-labs/kiso-react";
 import { chartFillOptions, chartLayoutOptions, chartLegendOptions, chartLineOptions } from "../../../kiso/blocks/react-prototype/src/chart-style-options";
 import type { AppearanceSettings, BorderStyle, CornerStyle, CornerMarks, MarkSize, Size } from "./appearance-settings";
+import { Check } from "lucide-react";
+import { exportedPatch } from "./project-config";
 import { randomAppearance } from "./appearance-settings";
 import { BackgroundPreview, PanelPreview } from "./appearance-previews";
 
@@ -61,6 +63,52 @@ export function presetLooks() {
 export function presetName(settings: AppearanceSettings) {
   return presetLooks().find(preset => sameLook(preset.look, settings))?.label ?? "Custom";
 }
+
+export type PresetActions = {
+  settings: AppearanceSettings;
+  onChange: (patch: Partial<AppearanceSettings>) => void;
+  onPreset?: (defined: Partial<AppearanceSettings>) => void;
+};
+
+export function suggestedPreset(settings: AppearanceSettings) {
+  return presetName(settings) === "Momoi signature" ? "SNES" : "Momoi signature";
+}
+
+export function usePresetPreview({ settings, onChange, onPreset }: PresetActions, name?: string, preview = true) {
+  const preset = useMemo(() => presetLooks().find(item => item.label === name), [name]);
+  const look = useMemo(() => {
+    if (!preset) return settings;
+    return onPreset
+      ? { ...settings, ...exportedPatch(preset.defined) }
+      : { ...preset.look, theme: settings.theme };
+  }, [settings, preset, onPreset]);
+  useLayoutEffect(() => {
+    if (!preview || !preset) return;
+    window.kisoAppearance.apply(look);
+    return () => { window.kisoAppearance.apply(settings); };
+  }, [preview, preset, look, settings]);
+
+  function apply() {
+    if (!preset) return;
+    if (onPreset) onPreset(preset.defined);
+    else onChange(look);
+  }
+  return { look, apply, applied: sameLook(look, settings) };
+}
+
+export function PresetPicker({ id, value, onChange, current }: {
+  id: string; value: string; onChange: (name: string) => void; current?: string;
+}) {
+  return <Select value={value} onValueChange={onChange}>
+    <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+    <SelectContent>
+      {current && <SelectItem value="current">{current}</SelectItem>}
+      {compositions.map(({ label }) => <SelectItem key={label} value={label}>{label}</SelectItem>)}
+    </SelectContent>
+  </Select>;
+}
+
+export const PresetComparison = createContext<{ toggle: ReactNode; controls?: ReactNode } | null>(null);
 
 export function VisualSelector<T extends string>({ label, value, options, onChange, preview, disabled = false, disabledOptions = [], layout = "compact" }: {
   label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void;
@@ -144,10 +192,7 @@ export type AppearanceSectionId = "presets" | "colors" | "sketch" | "shell" | "h
 const phoneKeys = ["phoneShadowStyle", "phoneBackgroundStyle", "phoneBorderStyle", "phoneCornerStyle", "phoneCornerMarks", "phonePanelFill"] as const;
 const isExpressive = (border: string) => border === "manga" || border === "brush";
 
-export function AppearanceControls({ settings, onChange, onPreset, sections: shown, collapsed = [], icons, idPrefix, onJump, galleryOnly = false, phoneHint = "Layouts > Phone shows the result." }: {
-  settings: AppearanceSettings;
-  onChange: (patch: Partial<AppearanceSettings>) => void;
-  onPreset?: (defined: Partial<AppearanceSettings>) => void;
+export function AppearanceControls({ settings, onChange, onPreset, sections: shown, collapsed = [], icons, idPrefix, onJump, galleryOnly = false, phoneHint = "Layouts > Phone shows the result." }: PresetActions & {
   sections: readonly AppearanceSectionId[];
   collapsed?: readonly AppearanceSectionId[];
   icons?: Partial<Record<AppearanceSectionId, ReactNode>>;
@@ -156,6 +201,7 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   galleryOnly?: boolean;
   phoneHint?: string;
 }) {
+  const comparison = useContext(PresetComparison);
   const borderName = useId();
   const cornerName = useId();
   const markName = useId();
@@ -204,15 +250,20 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   const landingBands = <Segmented label="Landing bands" options={["inside", "full"] as const} names={{ inside: "Inside frame", full: "Full width" }} value={settings.landingBands} onChange={landingBands => onChange({ landingBands })} />;
   const sections: Record<AppearanceSectionId, ReactNode> = {
   presets: <AppearanceSection {...head("presets")} title="Presets" collapsed={collapsed.includes("presets")}>
-    <p className="muted t-label" role="status">Current look: <strong>{presetName(settings)}</strong></p>
-    <div className="appearance-presets">
+    <div className="appearance-preset-bar">
+      <p className="t-label" role="status">{comparison?.controls ? "Preview only" : <>Current look: <strong>{presetName(settings)}</strong></>}</p>
+      {comparison?.toggle}
+    </div>
+    {comparison?.controls ?? <div className="appearance-presets">
       {presetLooks().map(({ label, look: next, defined }) => {
-        return <Button key={label} variant="ghost" className="appearance-composition" aria-pressed={sameLook(next, settings)} onClick={() => onPreset ? onPreset(defined) : onChange({ ...next, theme: settings.theme })}>
+        const selected = sameLook(next, settings);
+        return <Button key={label} variant="ghost" className="appearance-composition" aria-pressed={selected} onClick={() => onPreset ? onPreset(defined) : onChange({ ...next, theme: settings.theme })}>
           <span className="appearance-composition-preview" data-accent={next.accent} data-neutral={next.neutral} data-preview-tone={next.paperTone} aria-hidden="true">
             <BackgroundPreview background={next.backgroundStyle} tone={next.paperTone} />
             <PanelPreview shadow={next.outerShadowStyle === "inherit" ? next.shadowStyle : next.outerShadowStyle} border={next.outerBorderStyle === "inherit" ? next.borderStyle : next.outerBorderStyle} corner={next.outerCornerStyle === "inherit" ? next.cornerStyle : next.outerCornerStyle} marks={next.outerCornerMarks === "inherit" ? next.cornerMarks : next.outerCornerMarks} size={next.cornerSize} markSize={next.markSize} detail={next.frameDetail} />
           </span>
           <span>{label}</span>
+          {selected && <Check className="icon icon-sm" aria-hidden="true" />}
         </Button>;
       })}
       <Button variant="ghost" className="appearance-composition" onClick={() => onChange(randomAppearance(settings))}>
@@ -226,7 +277,7 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
         </span>
         <span>Random</span>
       </Button>
-    </div>
+    </div>}
   </AppearanceSection>,
   colors: <AppearanceSection {...head("colors")} title="Colors and type">
     <div className="appearance-colors">
@@ -401,5 +452,5 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
     </>}
   </AppearanceSection>,
   };
-  return <>{shown.map(id => <Fragment key={id}>{sections[id]}</Fragment>)}</>;
+  return <>{shown.map(id => <Fragment key={id}>{id === "colors" && comparison?.controls ? null : sections[id]}</Fragment>)}</>;
 }
