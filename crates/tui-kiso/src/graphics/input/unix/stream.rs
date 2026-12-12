@@ -13,6 +13,8 @@ const KITTY: &[u8] = b"\x1b_G";
 const COLOR: &[u8] = b"\x1b]11;";
 const PRIVATE_CSI: &[u8] = b"\x1b[?";
 const CELL_SIZE: &[u8] = b"\x1b[6;";
+const KEY_WAIT: Duration = Duration::from_millis(25);
+const MAX_REPLY_BYTES: usize = 4096;
 
 #[derive(Default)]
 pub(super) struct Stream {
@@ -39,6 +41,11 @@ impl Stream {
     }
 
     pub(super) fn push(&mut self, bytes: &[u8]) {
+        self.push_at(bytes, Instant::now());
+    }
+
+    fn push_at(&mut self, bytes: &[u8], now: Instant) {
+        self.flush_key_at(now);
         self.buffered.extend_from_slice(bytes);
         let mut input = self.buffered.as_slice();
         while !input.is_empty() {
@@ -64,7 +71,9 @@ impl Stream {
             }
 
             if !self.pasting {
-                match reply(input) {
+                let escape_at_limit = input.get(MAX_REPLY_BYTES - 1) == Some(&ESC);
+                let limit = MAX_REPLY_BYTES + usize::from(escape_at_limit);
+                match reply(&input[..input.len().min(limit)]) {
                     Reply::Complete(size) => {
                         if let Some(probe) = self.probe.as_mut().filter(|_| !self.finished) {
                             let reply = &input[..size];
@@ -72,6 +81,10 @@ impl Stream {
                             probe.accept(reply);
                         }
                         input = &input[size..];
+                        continue;
+                    }
+                    Reply::Pending if input.len() >= MAX_REPLY_BYTES && !escape_at_limit => {
+                        input = &input[MAX_REPLY_BYTES..];
                         continue;
                     }
                     Reply::Pending => break,
@@ -92,8 +105,11 @@ impl Stream {
         }
         let used = self.buffered.len() - input.len();
         self.buffered.drain(..used);
-        self.pending_key = (!self.pasting && self.buffered.as_slice() == [ESC])
-            .then(|| Instant::now() + Duration::from_millis(25));
+        if self.pasting || self.buffered.is_empty() {
+            self.pending_key = None;
+        } else if used > 0 || self.pending_key.is_none() {
+            self.pending_key = Some(now + KEY_WAIT);
+        }
     }
 
     pub(super) fn key_wait(&self) -> Option<Duration> {
@@ -102,8 +118,14 @@ impl Stream {
     }
 
     pub(super) fn flush_key(&mut self) {
-        if self.key_wait().is_some_and(|remaining| remaining.is_zero()) {
-            self.parser.parse(&self.buffered, false);
+        self.flush_key_at(Instant::now());
+    }
+
+    fn flush_key_at(&mut self, now: Instant) {
+        if self.pending_key.is_some_and(|deadline| deadline <= now) {
+            if self.buffered == [ESC] {
+                self.parser.parse(&self.buffered, false);
+            }
             self.buffered.clear();
             self.pending_key = None;
         }
@@ -154,15 +176,15 @@ fn reply(input: &[u8]) -> Reply {
 fn string_end(payload: &[u8], bell: bool) -> Option<usize> {
     let end = payload
         .iter()
-        .position(|&byte| byte == ESC || (bell && byte == b'\x07'))?;
-    if payload[end] == ESC {
-        match payload.get(end + 1) {
+        .position(|&byte| matches!(byte, ESC | b'\x03') || (bell && byte == b'\x07'))?;
+    match payload[end] {
+        ESC => match payload.get(end + 1) {
             Some(b'\\') => Some(end + 2),
             Some(_) => Some(end),
             None => None,
-        }
-    } else {
-        Some(end + 1)
+        },
+        b'\x03' => Some(end),
+        _ => Some(end + 1),
     }
 }
 
@@ -210,6 +232,81 @@ mod tests {
                 Event::Key(KeyCode::Char('q').into()),
             ]
         );
+    }
+
+    #[test]
+    fn unterminated_replies_expire_and_release_input() {
+        for prefix in [KITTY, COLOR] {
+            let mut stream = Stream::default();
+            let now = Instant::now();
+            let deadline = now + KEY_WAIT;
+            stream.push_at(prefix, now);
+            assert_eq!(stream.pending_key, Some(deadline));
+            stream.push_at(b"partial", deadline - Duration::from_millis(1));
+            assert_eq!(stream.pending_key, Some(deadline));
+            stream.flush_key_at(deadline);
+            assert!(stream.buffered.is_empty());
+            assert_eq!(stream.key_wait(), None);
+            stream.push(b"g");
+            assert_eq!(
+                stream.events().next(),
+                Some(Event::Key(KeyCode::Char('g').into()))
+            );
+        }
+    }
+
+    #[test]
+    fn an_escape_at_the_reply_limit_starts_a_key_or_ends_the_reply() {
+        for prefix in [KITTY, COLOR] {
+            for (tail, key) in [
+                (b"[A".as_slice(), KeyCode::Up),
+                (b"\\g", KeyCode::Char('g')),
+            ] {
+                for split in [false, true] {
+                    let mut stream = Stream::default();
+                    let now = Instant::now();
+                    let mut bytes = prefix.to_vec();
+                    bytes.resize(MAX_REPLY_BYTES - 1, b'x');
+                    bytes.push(ESC);
+                    if split {
+                        stream.push_at(&bytes, now);
+                        assert!(stream.buffered.len() <= MAX_REPLY_BYTES);
+                        stream.push_at(tail, now);
+                    } else {
+                        bytes.extend_from_slice(tail);
+                        stream.push_at(&bytes, now);
+                    }
+                    assert!(stream.buffered.is_empty());
+                    assert_eq!(
+                        stream.events().collect::<Vec<_>>(),
+                        [Event::Key(key.into())]
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn unterminated_replies_stop_at_the_size_limit_or_ctrl_c() {
+        let ctrl_c = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+        for prefix in [KITTY, COLOR] {
+            let mut stream = Stream::default();
+            stream.push(prefix);
+            let mut bytes = vec![b'x'; MAX_REPLY_BYTES - prefix.len()];
+            bytes.extend_from_slice(b"g\x03");
+            stream.push(&bytes);
+            assert!(stream.buffered.is_empty());
+            assert_eq!(
+                stream.events().collect::<Vec<_>>(),
+                [Event::Key(KeyCode::Char('g').into()), ctrl_c.clone()]
+            );
+            stream.push(prefix);
+            stream.push(b"partial\x03");
+            assert_eq!(stream.key_wait(), None);
+            let mut events = stream.events();
+            assert_eq!(events.next().as_ref(), Some(&ctrl_c));
+            assert_eq!(events.next(), None);
+        }
     }
 
     #[test]

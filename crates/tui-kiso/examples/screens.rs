@@ -28,7 +28,7 @@ const SMALL: (u16, u16) = (80, 24);
 const TALL: (u16, u16) = (100, 40);
 
 const USAGE: &str = "\
-Usage: screens [--page <id>] [--accent <name>] [--light | --dark] [--text]
+Usage: screens [--page <id>] [--accent <name>] [--light | --dark] [--text | --hybrid]
                [--as-of <YYYY-MM-DD>] [--snapshot <dir>] [--json <file>]
                [--graphics-snapshots <dir>]
 
@@ -37,6 +37,7 @@ Usage: screens [--page <id>] [--accent <name>] [--light | --dark] [--text]
   --accent <name>             Start in this accent (default: Stone on SNES).
   --light | --dark            Choose the initial theme (default: light).
   --text                      Start in text mode.
+  --hybrid                    Use terminal text with pixel charts when supported.
   --as-of <YYYY-MM-DD>         Use this UTC date for the shop activity sample.
   --snapshot <dir>            Draw the text screens to HTML files and exit.
   --json <file>                Write the text screens for the Kiso gallery and exit.
@@ -657,7 +658,7 @@ struct Options {
     screen: Screen,
     accent: Option<usize>,
     light: Option<bool>,
-    text: bool,
+    mode: store::Mode,
     snapshot: Option<String>,
     json: Option<String>,
     graphics: Option<String>,
@@ -669,7 +670,7 @@ fn parse() -> Result<Options, String> {
         screen: Screen::Dashboard,
         accent: None,
         light: None,
-        text: false,
+        mode: store::Mode::Pixels,
         snapshot: None,
         json: None,
         graphics: None,
@@ -691,7 +692,8 @@ fn parse() -> Result<Options, String> {
                 };
             }
             "--light" | "--dark" => options.light = Some(arg == "--light"),
-            "--text" => options.text = true,
+            "--text" => options.mode = store::Mode::Text,
+            "--hybrid" => options.mode = store::Mode::Hybrid,
             "--snapshot" => options.snapshot = Some(args.next().ok_or("--snapshot needs a directory")?),
             "--json" => options.json = Some(args.next().ok_or("--json needs a file")?),
             "--graphics-snapshots" => options.graphics = Some(args.next().ok_or("--graphics-snapshots needs a directory")?),
@@ -749,7 +751,7 @@ fn run_options(options: Options) -> std::io::Result<()> {
     if !std::io::stdout().is_terminal() || !std::io::stdin().is_terminal() {
         return Err(std::io::Error::other("stdin and stdout must be terminals. Use --snapshot <dir>."));
     }
-    store::run(options.screen, options.accent.map_or_else(store::shop_accent, |index| ACCENTS[index]), options.light.unwrap_or(true), options.text, options.as_of)
+    store::run(options.screen, options.accent.map_or_else(store::shop_accent, |index| ACCENTS[index]), options.light.unwrap_or(true), options.mode, options.as_of)
 }
 
 #[cfg(feature = "graphics")]

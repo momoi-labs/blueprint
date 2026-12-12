@@ -45,7 +45,7 @@ impl Scene<'_, '_> {
         let k = *self.s.t.tokens();
         let gap = self.s.density(16., 8.);
         if let Some(plot) = self.app.expanded() {
-            let h = (a.h - self.s.density(342., 128.)).max(self.s.density(162., 96.));
+            let h = (a.h - self.s.density(342., 128.)).max(self.s.plot_height(96.));
             return self.chart(
                 area(a.x, a.y, a.w, 0.),
                 plot,
@@ -114,7 +114,7 @@ impl Scene<'_, '_> {
 
     fn panel_grid(&mut self, a: Area, charts: bool, gap: f32, frames: &mut Vec<Area>) -> f32 {
         let split = a.w >= self.s.density(640., 484.);
-        let plot_height = self.s.density(162., if charts { 96. } else { 80. });
+        let plot_height = self.s.plot_height(if charts { 96. } else { 80. });
         let categories = self.app.category_totals();
         let mut y = a.y;
         let unit = self.layout.pane_track(a.w, gap);
@@ -489,7 +489,7 @@ impl Scene<'_, '_> {
                 k.foreground,
             );
             #[cfg(feature = "graphics")]
-            if let super::Target::Pixels(svg) = &mut self.s.target {
+            if let super::Target::Pixels(svg, _) = &mut self.s.target {
                 svg.draw(tui_kiso::graphics::Shape::Segments(
                     [a.x, a.y + 26., a.w],
                     value as f64 / max as f64,
@@ -518,6 +518,14 @@ impl Scene<'_, '_> {
             k.muted_foreground,
         );
         let chart = area(a.x, a.y + 20., a.w, a.h - 20.);
+        #[cfg(feature = "graphics")]
+        if self.s.hybrid() && self.app.overlay().is_none() {
+            self.s.graphic(chart, self.glass(), |s, rect| {
+                let path = points(rect.inset(1.), samples, 0, maximum(samples, false), false);
+                s.path(&path, k.foreground, 1.5, false, None);
+            });
+            return;
+        }
         if self.s.pixels() {
             let points = points(chart, samples, 0, maximum(samples, false), false);
             self.s.path(&points, k.foreground, 1.5, false, None);
@@ -680,6 +688,14 @@ impl Scene<'_, '_> {
             }
         };
         let max = maximum(samples, stock);
+        #[cfg(feature = "graphics")]
+        if self.s.hybrid() && self.app.overlay().is_none() {
+            let graph = self.hybrid_plot(a, plot, samples, date);
+            self.hit(graph, Action::PickDate(plot));
+            self.layout
+                .add_plot(plot, graph.inset(3.), graph, self.s.clip, samples.len());
+            return;
+        }
         let full_x = a.right();
         let layout_area;
         if self.s.pixels() {
@@ -725,70 +741,42 @@ impl Scene<'_, '_> {
                     None,
                 );
             }
-            if stock {
-                for i in (0..labels.len()).rev() {
-                    let mut path = points(a, samples, i, max, true);
-                    path.extend([[a.right(), a.bottom()], [a.x, a.bottom()]]);
-                    let fill = blend(&[self.glass(), k.foreground], [0.12, 0.25, 0.42][i]);
-                    self.s.path(&path, k.foreground, 1., i > 0, Some(fill));
-                }
-            } else {
-                let step = samples.len().div_ceil(12);
-                for i in 0..2 {
-                    let path = points(a, samples, i, max, false);
-                    self.s.path(&path, k.foreground, 1.5, i != 0, None);
-                    for (sample, &[x, y]) in path.iter().enumerate() {
-                        if (sample + i * (step / 2)).is_multiple_of(step)
-                            || Some(sample) == self.app.inspected(plot)
-                        {
-                            self.s.panel(
-                                area(x - 2.5, y - 2.5, 5., 5.),
-                                if i == 0 { self.glass() } else { k.foreground },
-                                k.foreground,
-                            );
-                        }
-                    }
-                }
-            }
+            let background = self.glass();
+            series(&mut self.s, a, samples, stock, background);
             if let Some(index) = self.app.inspected(plot).filter(|&i| i < samples.len()) {
-                let x = pos(index);
-                let sample = samples[index];
-                self.s.path(
-                    &[[x, a.y], [x, a.bottom()]],
-                    k.border_strong,
-                    1.,
-                    true,
-                    None,
-                );
-                let w = 142.;
-                let left = if x + w + 10. < a.right() {
-                    x + 10.
-                } else {
-                    (x - w - 10.).max(a.x)
-                };
-                let p = area(left, a.y + 10., w, 37. + 18. * labels.len() as f32);
-                self.s.panel(p, k.popover, k.border);
-                self.s.text(
-                    left + 12.,
-                    p.y + 21.,
-                    w - 24.,
-                    &date(&sample, "%F"),
-                    NUM,
-                    k.foreground,
-                );
-                for (i, label) in labels.iter().enumerate() {
-                    let y = p.y + 41. + i as f32 * 18.;
-                    self.s
-                        .text(left + 12., y, w - 34., label, LABEL, k.foreground);
-                    self.s.text(
-                        p.right() - 12.,
-                        y,
-                        30.,
-                        &sample.values[i].to_string(),
-                        NUM.right(),
+                self.s.foreground(layout_area, |s| {
+                    let x = pos(index);
+                    let sample = samples[index];
+                    crosshair(s, a, samples, stock, index, background);
+                    let w = 142.;
+                    let left = if x + w + 10. < a.right() {
+                        x + 10.
+                    } else {
+                        (x - w - 10.).max(a.x)
+                    };
+                    let p = area(left, a.y + 10., w, 37. + 18. * labels.len() as f32);
+                    s.panel(p, k.popover, k.border);
+                    s.text(
+                        left + 12.,
+                        p.y + 21.,
+                        w - 24.,
+                        &date(&sample, "%F"),
+                        NUM,
                         k.foreground,
                     );
-                }
+                    for (i, label) in labels.iter().enumerate() {
+                        let y = p.y + 41. + i as f32 * 18.;
+                        s.text(left + 12., y, w - 34., label, LABEL, k.foreground);
+                        s.text(
+                            p.right() - 12.,
+                            y,
+                            30.,
+                            &sample.values[i].to_string(),
+                            NUM.right(),
+                            k.foreground,
+                        );
+                    }
+                });
             }
         } else {
             let data: Vec<Vec<(f64, f64)>> = labels
@@ -871,6 +859,109 @@ impl Scene<'_, '_> {
         self.hit(layout_area, Action::PickDate(plot));
         self.layout
             .add_plot(plot, a, layout_area, self.s.clip, samples.len());
+    }
+
+    #[cfg(feature = "graphics")]
+    fn hybrid_plot(
+        &mut self,
+        a: Area,
+        plot: Plot,
+        samples: &[Sample],
+        date: impl Fn(&Sample, &str) -> String,
+    ) -> Area {
+        use super::CELL;
+        if samples.is_empty() {
+            return a;
+        }
+        let k = *self.s.t.tokens();
+        let stock = plot == Plot::Stock;
+        let labels: &[&str] = if stock { &STOCK } else { &SALES };
+        let inspected = self.app.inspected(plot).filter(|&i| i < samples.len());
+        let max = maximum(samples, stock);
+        let left = (a.x / CELL[0]).round() * CELL[0];
+        let top = (a.y / CELL[1]).round() * CELL[1];
+        let rows = if a.w < 440. && stock { 2. } else { 1. };
+        let chart = area(
+            left + 5. * CELL[0],
+            top + rows * CELL[1],
+            (a.w / CELL[0]).round() * CELL[0] - 6. * CELL[0],
+            a.h - (rows + 1.) * CELL[1],
+        );
+        let background = self.glass();
+        self.s.graphic(chart, background, |s, rect| {
+            let graph = rect.inset(3.);
+            for t in [0., 0.5, 1.] {
+                let y = graph.y + t * graph.h;
+                let x = graph.x + t * graph.w;
+                s.path(
+                    &[[graph.x, y], [graph.right(), y]],
+                    k.border,
+                    0.55,
+                    false,
+                    None,
+                );
+                s.path(
+                    &[[x, graph.y], [x, graph.bottom()]],
+                    k.border,
+                    0.55,
+                    false,
+                    None,
+                );
+            }
+            series(s, graph, samples, stock, background);
+            if let Some(index) = inspected {
+                crosshair(s, graph, samples, stock, index, background);
+            }
+        });
+        for (tick, y) in [(max, chart.y + 12.), (0, chart.bottom() - 4.)] {
+            self.s.text(
+                chart.x - CELL[0],
+                y,
+                4. * CELL[0],
+                &tick.to_string(),
+                NUM.right(),
+                k.muted_foreground,
+            );
+        }
+        let last = samples.len() - 1;
+        for (i, x) in [
+            (0, chart.x),
+            (last / 2, chart.x + chart.w / 2. - 20.),
+            (last, chart.right() - 40.),
+        ] {
+            if i == last / 2 && chart.w < 144. && i != 0 {
+                continue;
+            }
+            self.s.text(
+                x,
+                chart.bottom() + 12.,
+                40.,
+                &date(&samples[i], "%m-%d"),
+                NUM,
+                k.muted_foreground,
+            );
+        }
+        if let Some(i) = inspected {
+            let sample = &samples[i];
+            let mut values = vec![date(sample, "%F")];
+            values.extend(
+                labels
+                    .iter()
+                    .enumerate()
+                    .map(|(i, label)| format!("{label} {}", sample.values[i])),
+            );
+            self.s.para(
+                area(left, top, a.w, rows * CELL[1]),
+                &values.join("  "),
+                NUM,
+                k.foreground,
+            );
+        }
+        if self.focus(Action::PickDate(plot)) {
+            self.s
+                .outline(area(left, chart.y, CELL[0], chart.h), k.focus);
+        }
+        chart
     }
 
     fn legend(&mut self, a: Area, labels: &[&str], _stock: bool) {
@@ -997,6 +1088,73 @@ impl Scene<'_, '_> {
         }
     }
 
+}
+
+fn series(
+    s: &mut super::surface::Surface,
+    a: Area,
+    samples: &[Sample],
+    stock: bool,
+    background: kiso_tokens::Rgb,
+) {
+    let k = *s.t.tokens();
+    let max = maximum(samples, stock);
+    if stock {
+        for i in (0..STOCK.len()).rev() {
+            let mut path = points(a, samples, i, max, true);
+            path.extend([[a.right(), a.bottom()], [a.x, a.bottom()]]);
+            let fill = blend(&[background, k.foreground], [0.12, 0.25, 0.42][i]);
+            s.path(&path, k.foreground, 1., i > 0, Some(fill));
+        }
+    } else {
+        let step = samples.len().div_ceil(12);
+        for i in 0..2 {
+            let path = points(a, samples, i, max, false);
+            s.path(&path, k.foreground, 1.5, i != 0, None);
+            for (sample, &[x, y]) in path.iter().enumerate() {
+                if (sample + i * (step / 2)).is_multiple_of(step) {
+                    s.panel(
+                        area(x - 2.5, y - 2.5, 5., 5.),
+                        if i == 0 { background } else { k.foreground },
+                        k.foreground,
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn crosshair(
+    s: &mut super::surface::Surface,
+    a: Area,
+    samples: &[Sample],
+    stock: bool,
+    index: usize,
+    background: kiso_tokens::Rgb,
+) {
+    let k = *s.t.tokens();
+    let x = a.x + a.w * index as f32 / samples.len().saturating_sub(1).max(1) as f32;
+    if !stock {
+        let max = maximum(samples, false);
+        let step = samples.len().div_ceil(12);
+        for (i, &value) in samples[index].values.iter().enumerate().take(2) {
+            if !(index + i * (step / 2)).is_multiple_of(step) {
+                let y = a.bottom() - a.h * value as f32 / max as f32;
+                s.panel(
+                    area(x - 2.5, y - 2.5, 5., 5.),
+                    if i == 0 { background } else { k.foreground },
+                    k.foreground,
+                );
+            }
+        }
+    }
+    s.path(
+        &[[x, a.y], [x, a.bottom()]],
+        k.border_strong,
+        1.,
+        true,
+        None,
+    );
 }
 
 fn percentile(values: &[u32], p: f64) -> u32 {

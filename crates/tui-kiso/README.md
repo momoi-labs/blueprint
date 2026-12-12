@@ -136,6 +136,11 @@ and Ghostty. Foot uses Sixel. Graphics through a multiplexer depend on
 the full connection. Text is available over SSH. Pixel mode uses bundled
 Latin fonts. Switch to text for scripts outside their coverage.
 
+Add `--hybrid` to draw only the plots as graphics. Labels, tables and
+forms stay in terminal cells. Hold Shift and drag to select text when
+the terminal forwards mouse input to the store. If graphics are
+unavailable, the plots use text too.
+
 | Key | Action |
 | --- | --- |
 | `o`, `p`, `c`, `r` | Open Overview, Products, Charts or Reports |
@@ -147,8 +152,8 @@ Latin fonts. Switch to text for scripts outside their coverage.
 | `←`, `→`, `v`, `s` | Inspect dates, expand the focused chart or expand Stock |
 | `e`, `y`, `w` | Show exact chart values, focus Shop systems or export a report |
 | `b`, `u`, `d` | Open the sidebar or account, or change theme |
-| `g`, `Ctrl+G` | Switch pixels and text. Use Ctrl+G while editing a field |
-| `+`, `-`, `0` | Zoom pixels in, out or reset. Ctrl+plus and Ctrl+minus also work when forwarded by the terminal |
+| `g`, `Ctrl+G` | Switch between text and the chosen graphics mode. Use Ctrl+G while editing a field |
+| `+`, `-`, `0` | Zoom in, out or reset. In hybrid mode, adjust plot height. Ctrl+plus and Ctrl+minus also work when forwarded by the terminal |
 | `Esc`, `?`, `q` | Go back, open shortcut help or quit |
 
 Use `--page login` for the demo sign-in. The other start pages are
