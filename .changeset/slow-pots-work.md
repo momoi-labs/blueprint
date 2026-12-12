@@ -4,4 +4,4 @@
 "kiso-tokens": patch
 ---
 
-Refine accent colors and keep links, button labels and selection marks legible in both themes and forced colors.
+Refine accent colors for links and button labels in both themes. Add a stripe to selected table rows and let `.muted` text inherit the selected foreground. Keep the Switch track, thumb and focus ring visible in forced colors.

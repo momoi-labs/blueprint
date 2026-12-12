@@ -34,13 +34,6 @@
   .gen-scroll .gen-flash { animation: none; }
 }
 @media (forced-colors: active) {
-  .gen-compare-toggle .kiso-react-switch {
-    forced-color-adjust: none;
-    background: ButtonFace;
-    box-shadow: inset 0 0 0 1px ButtonText;
-  }
-  .gen-compare-toggle .kiso-react-switch:focus-visible { outline-color: Highlight; }
-  .gen-compare-toggle .kiso-react-switch .kiso-react-switch-thumb { background: ButtonText; }
   .gen-nav.tabs button[aria-selected="true"] span,
   .gen-workspace :is(.radio-item[aria-checked="true"], .accent-pill[aria-pressed="true"]) { text-decoration: underline; }
   .gen-workspace .theme-buttons [aria-checked="true"] { border-color: Highlight; border-width: 2px; }

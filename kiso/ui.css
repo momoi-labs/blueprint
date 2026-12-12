@@ -818,6 +818,18 @@ select.select option:disabled { color: var(--color-disabled); }
 .switch input:checked { background: var(--color-primary); }
 .switch input:checked::after { translate: 14px 0; background: var(--color-primary-foreground); }
 .switch input:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+  :is(.switch input, button[data-slot="switch"][data-state]) {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .switch input::after { top: 1px; inset-inline-start: 1px; background: CanvasText; }
+  span[data-slot="switch-thumb"] { margin-inline-start: 1px; background: CanvasText; }
+  .switch input:checked, button[data-slot="switch"][data-state="checked"] { background: CanvasText; }
+  .switch input:checked::after,
+  button[data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { background: Canvas; }
+  :is(.switch input, button[data-slot="switch"]):focus-visible { outline-color: CanvasText; }
+}
 
 /* range */
 .range { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: var(--radius-full); background: var(--color-secondary); }
