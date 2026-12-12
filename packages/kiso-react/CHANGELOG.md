@@ -1,5 +1,13 @@
 # @momoi-labs/kiso-react
 
+## 0.40.2
+
+### Patch Changes
+
+- 3ae5ff7: Refine accent colors for links and button labels in both themes. Add a stripe to selected table rows and let `.muted` text inherit the selected foreground. Keep the Switch track, thumb and focus ring visible in forced colors.
+- Updated dependencies [3ae5ff7]
+  - @momoi-labs/kiso@1.18.2
+
 ## 0.40.1
 
 ### Patch Changes
