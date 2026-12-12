@@ -119,6 +119,13 @@ test("editing a control and clicking a preset in project mode change only define
       'data-corner-marks="none"',
       'data-outer-corner-marks="ticks"',
       'data-mark-scope="outer"',
+      'data-mark-size="small"',
+      'data-background-strength="quiet"',
+      'data-typeface="dm-sans"',
+      'data-neutral="zinc"',
+      'data-header-variant="plain"',
+      'data-header-size="compact"',
+      'data-app-shell-outer="compact"',
     ]));
     assert.ok(!afterPreset.includes("data-border-style="));
     assert.ok(!afterPreset.includes("data-app-shell="));

@@ -1101,8 +1101,8 @@ test("presets replace the fields they do not define", async () => {
       await panel.getByRole("button", { name: label, exact: true }).click();
       const look = await page.evaluate(() => window.kisoAppearance.read());
       assert.equal(look.panelFill, base.panelFill, label);
-      assert.equal(look.headerVariant, base.headerVariant, label);
-      assert.equal(look.typeface, base.typeface, label);
+      assert.equal(look.headerVariant, label === "Drafting sheet" ? "plain" : base.headerVariant, label);
+      assert.equal(look.typeface, label === "Drafting sheet" ? "dm-sans" : base.typeface, label);
       assert.equal(await panel.getByRole("button", { name: label, exact: true }).getAttribute("aria-pressed"), "true", label);
       if (label === "Pixel workshop") {
         assert.equal(look.outerCornerStyle, "pixel");
