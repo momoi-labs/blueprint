@@ -61,6 +61,11 @@
 /* On a narrow screen the controls wrap and shrink rather than widen the page. */
 .layout-scene-controls .select { width: auto; min-width: 0; max-width: 100%; }
 .layout-scene-controls > .field { min-width: 0; max-width: 100%; }
+.layout-app-caption .layout-device > .radio-item { padding-inline: var(--spacing-xs); }
+@media (640px < width <= 1200px) {
+  .layout-dialog .layout-app-caption > .row-wrap { min-block-size: var(--size-control-lg); }
+  .layout-dialog .layout-app-devices { flex-basis: 100%; }
+}
 
 /* Alone in a tab: a bar with the controls, then the page filling the window
    and scrolling inside it, as in a product. */
@@ -464,6 +469,7 @@
 @media (max-width: 640px) { .kiso-react-dialog.layout-dialog { inset: 0; border: 0; border-radius: 0; --corner-mark: 0; } }
 .kiso-react-dialog .dialog-header.layout-dialog-head { display: flex; align-items: flex-start; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-lg) 0; }
 .layout-dialog-heading { flex: 1; min-width: 0; display: grid; gap: var(--spacing-2xs); }
+.layout-dialog-title { justify-content: space-between; }
 .layout-dialog-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .layout-dialog-tabs > [data-slot="tabs-list"] { padding-inline: var(--spacing-lg); }
 .layout-dialog-tabs > [data-slot="tabs-content"]:not([hidden]) {

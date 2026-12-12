@@ -78,7 +78,7 @@ function AppExample({ route }: { route: string }) {
   const id = useId();
   return (
     <section data-page-width="full" aria-label={title}>
-      <div className="layout-preview-caption">
+      <div className="layout-preview-caption layout-app-caption">
         <div className="row-wrap layout-scene-controls">
           <PageSelect page={at.page} />
           {at.page === "login" && <>
@@ -107,9 +107,8 @@ function AppExample({ route }: { route: string }) {
               {themes.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
             </RadioGroup>}
         </div>
-        <div className="row-wrap layout-scene-controls">
+        <div className="layout-scene-controls layout-app-devices">
           <DeviceSwitch tui pixels={pixels !== undefined} />
-          <OpenAlone route={route} />
         </div>
       </div>
       <LayoutPreview route={route} tui={tui} pixels={pixels} title={title}>
@@ -436,7 +435,10 @@ function TemplateDialog({ template, route }: { template: Template; route: string
       <DialogContent className="layout-dialog">
         <DialogHeader className="layout-dialog-head">
           <div className="layout-dialog-heading">
-            <DialogTitle>{app ? shopName : template.label}</DialogTitle>
+            <div className="row-wrap layout-dialog-title">
+              <DialogTitle>{app ? shopName : template.label}</DialogTitle>
+              {app && tab === "preview" && <OpenAlone route={route} />}
+            </div>
             <DialogDescription>{app ? `${template.label}. ${template.description}` : template.description}</DialogDescription>
           </div>
           <DialogClose asChild>
