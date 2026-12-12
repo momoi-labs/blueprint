@@ -1,0 +1,48 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Reports / August 2026                                                     Shop open   ◎
+
+ SHOP
+                      Shop report
+  ▦ Overview          Tabi & Smoke, August 2026                                                               Print report
+  ▣ Products       •  Back office · 1 to 31 August · prepared on 1 September
+ INSIGHTS
+                      The shop took 286 orders for $16,390 in revenue. Shipping fell below the 95% target this month.
+  ∿ Charts            Summary
+▌ ▤ Reports
+                       Revenue                   Orders                    Average order             Shipped on time
+                       $16,390                   286                       $57.31                    94%
+                       After refunds, before     Paid orders in the month  Revenue for each order    The target is 95%
+                       tax
+                      ▾ Sales
+
+                      Orders paid and returned each day of the month.
+                       Orders per day
+                       12  │⣀⠤⠔⠒⠒⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠒⠒⠒⠤⠤⢄⣀                 ⢀⣀⡠⠤⠤⠒⠒⠒⠉⠉⠉⠉⠉⠉⠉⠉⠑⠒⠢⠤⠤⣀⣀⣀                ⣀⣀⣀⡠⠤⠔⠒⠊⠉⠉⠉⠉⠉⠉⠉⠉⠑⠒
+                           │                      ⠉⠉⠑⠒⠒⠢⠤⠤⠤⠤⠤⠤⠒⠒⠒⠊⠉⠁                       ⠉⠉⠉⠑⠒⠒⠢⠤⠤⠤⠒⠒⠒⠉⠉⠉
+                       0   │•••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••
+                           └─────────────────────────────────────────────────────────────────────────────────────────────────
+                       08-01                                              08-16                                         08-31
+
+                       Orders per day: summary
+                        SERIES                                              P50                     P95              CURRENT
+                        1. Orders                                            10                      12                   11
+                        2. Returns                                            1                       2                    0
+                       ▸ View exact values
+
+
+                       Shipping
+
+                       Orders shipped on time                                                                      ▌      94%
+
+                      Products
+                      Products by units sold
+
+                        Product                         SKU            Category             Price       Sold  Stock
+                        Shuriken, four point            SHU-0406       Throwing            $24.00         96  ● In stock
+                        Smoke bomb, grey                SMK-0303       Vanishing           $12.00         88  ● Out of stock
+                        Kunai, classic                  KUN-0101       Tools               $18.50         71  ● In stock
+                        Tabi boots, split toe           TAB-0042       Footwear            $54.00         34  ● In stock
+                        Night suit, midnight blue       SUT-0021       Apparel             $64.00         29  ● In stock
+                        Grappling hook, 15 m            GRP-0015       Climbing            $89.00         23  ○ Low stock
+                        Water shoes, mizugumo           MIZ-0007       Footwear           $120.00          7  ○ Low stock
+                      ▸ Method

@@ -7,7 +7,7 @@ import { LayoutExamples } from "./layout-examples";
 import "@momoi-labs/kiso-react/styles.css";
 import "./app.css";
 
-const ownShell = (route: string) => ["dashboard", "crud", "charts", "reports", "report"].includes(route.split("/")[1] ?? "login");
+const ownShell = (route: string) => ["dashboard", "crud", "products", "charts", "reports", "report"].includes(route.split("/")[1] ?? "login");
 
 function StandaloneView({ initialFrameLook }: { initialFrameLook: AppearanceSettings | null }) {
   const [frameLook, setFrameLook] = useState<AppearanceSettings | null>(initialFrameLook);

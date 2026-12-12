@@ -53,7 +53,7 @@ export function useTuiGallery(active: boolean, url: string = galleryUrl): TuiDat
 }
 
 /** Light or dark, with "system" read from the browser. */
-function useMode(theme: string): "light" | "dark" {
+export function useTuiMode(theme: string): "light" | "dark" {
   const query = "(prefers-color-scheme: dark)";
   const [system, setSystem] = useState(() => matchMedia(query).matches);
   useEffect(() => {
@@ -102,7 +102,7 @@ function parts(text: string, cells: number): (string | [string, number])[] {
 
 /** The gallery's styles in the site's accent and theme, and the theme's name. */
 function useTuiStyles(data: TuiData | "failed" | null, accent: string, theme: string): { name: string; styles: CSSProperties[] } {
-  const mode = useMode(theme);
+  const mode = useTuiMode(theme);
   const name = `${accent}-${mode}`;
   const themeIndex = data && data !== "failed" ? Math.max(0, data.themes.indexOf(name)) : 0;
   const tokens = data && data !== "failed" ? data.tokens[data.themes[themeIndex]] : {};
@@ -125,18 +125,19 @@ function useTuiStyles(data: TuiData | "failed" | null, accent: string, theme: st
 }
 
 /** The rows of a screen, drawn as a terminal. */
-function TuiTerm({ rows, width, style, styles, children }: { rows: Run[][]; width: number; style: CSSProperties; styles: CSSProperties[]; children?: ReactNode }) {
+function TuiTerm({ rows, width, style, styles, fitWidth, children }: { rows: Run[][]; width: number; style: CSSProperties; styles: CSSProperties[]; fitWidth?: boolean; children?: ReactNode }) {
+  const cellWidth = (cells: number) => fitWidth ? `calc(${cells} * var(--tui-cell))` : `${cells}ch`;
   return (
     <div className="tui-term" style={{ "--tui-cols": width, ...style } as CSSProperties} aria-hidden="true">
       {rows.map((row, y) => (
         <div className="tui-row" key={y}>
           {row.map(([text, style, cells], i) => (
-            <span key={i} style={{ ...styles[style], width: `${cells}ch` }}>
+            <span key={i} style={{ ...styles[style], width: cellWidth(cells) }}>
               {parts(text, cells).map((part, j) =>
                 typeof part === "string" ? (
                   part
                 ) : (
-                  <span key={j} className="tui-drawn" data-char={part[0]} style={{ width: `${part[1]}ch` }} />
+                  <span key={j} className="tui-drawn" data-char={part[0]} style={{ width: cellWidth(part[1]) }} />
                 ),
               )}
             </span>
@@ -165,12 +166,14 @@ export function TuiScreen({
   state: stateId,
   accent,
   theme,
+  fitWidth,
 }: {
   data: TuiData | "failed" | null;
   page: string;
   state: string;
   accent: string;
   theme: string;
+  fitWidth?: boolean;
 }) {
   const { name, styles } = useTuiStyles(data, accent, theme);
   if (data === "failed") return <p className="muted">The terminal screens did not load. Reload the page to try again.</p>;
@@ -181,7 +184,7 @@ export function TuiScreen({
   const rows = state.rows.map((row, y) => state.variants?.[name]?.[y] ?? row);
   return (
     <div className="tui-screen" role="group" aria-roledescription="terminal screen" aria-label={`${page.name}, ${state.label}: in a terminal at ${width} by ${height}`}>
-      <TuiTerm rows={rows} width={width} style={styles[state.screen]} styles={styles} />
+      <TuiTerm rows={rows} width={width} style={styles[state.screen]} styles={styles} fitWidth={fitWidth} />
       <pre className="tui-text">{screenText(rows)}</pre>
     </div>
   );

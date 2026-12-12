@@ -586,7 +586,7 @@ test("The examples dialog follows the app and shows the code of the page in view
     await dialog.getByRole("tab", { name: "Preview", exact: true }).click();
     assert(await frame.getByRole("heading", { level: 1, name: "Kunai, classic", exact: true }).isVisible(), "The preview keeps its state behind the Code tab");
     await dialog.getByRole("radio", { name: "TUI", exact: true }).check();
-    await dialog.locator(".tui-screen, .layout-stage pre").first().waitFor();
+    await dialog.locator('.layout-terminal-viewport img[src*="crud-detail-wide"]').waitFor();
   } finally { await page.close(); }
 });
 
@@ -611,22 +611,148 @@ test("An app page opens with the preview in place and no scroller moved", async 
       assert.deepEqual(await place(name), first, `${name} keeps the preview where Charts had it`);
     }
     await page.getByRole("dialog").getByRole("radio", { name: "TUI", exact: true }).check();
-    await page.locator(".layout-dialog .tui-screen").first().waitFor();
+    await page.locator('.layout-dialog .layout-terminal-viewport img[src*="charts-default-wide"]').waitFor();
   } finally { await page.close(); }
 });
 
 test("The terminal switch shows Reports and each monthly report", async () => {
   const page = await open(1440, "default", "light");
   try {
-    for (const [route, text] of [["reports", "Monthly reports"], ["report/2026-08", "Tabi & Smoke, August 2026"]]) {
+    for (const [route, asset, text] of [["reports", "reports-default", "September 2026"], ["report/2026-08", "report-2026-08", "Tabi & Smoke, August 2026"]]) {
       await page.goto(`${url}#example/${route}`);
       await page.reload();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("radio", { name: "TUI", exact: true }).check();
+      await dialog.locator(`.layout-terminal-viewport img[src*="${asset}-wide"]`).waitFor();
+      await dialog.getByRole("radio", { name: "Text", exact: true }).check();
       await dialog.locator(".tui-screen").filter({ hasText: text }).waitFor();
     }
   } finally { await page.close(); }
 });
+
+test("TUI keeps the Rust report and React comparison in place when changing display", async () => {
+  const page = await open(1280, "default", "light");
+  try {
+    await page.goto(`${url}#example/report/2026-08`);
+    const dialog = page.getByRole("dialog");
+    const devices = dialog.getByRole("radiogroup", { name: "Preview device" });
+    assert.equal(await devices.getByRole("radio").count(), 3);
+    await devices.getByRole("radio", { name: "TUI", exact: true }).click();
+    const display = dialog.getByRole("radiogroup", { name: "Terminal display" });
+    assert(await display.getByRole("radio", { name: "Pixels" }).isChecked());
+    const preview = dialog.getByRole("region", { name: "Rust terminal preview of Monthly report" });
+    await preview.locator('img[src*="report-2026-08-wide-light"]').waitFor();
+    await dialog.getByRole("radio", { name: "Compact", exact: true }).click();
+    await dialog.getByRole("radio", { name: "Dark", exact: true }).click();
+    await preview.locator('img[src*="report-2026-08-compact-dark"]').evaluate(image => image.decode());
+    await dialog.getByRole("button", { name: "Compare with React" }).click();
+    const web = page.frameLocator('.layout-terminal-react iframe');
+    await web.getByText("$57.31", { exact: true }).waitFor();
+    assert.equal(await web.locator("html").getAttribute("data-theme"), "dark");
+    const bounds = await preview.boundingBox();
+    await display.getByRole("radio", { name: "Pixels" }).focus();
+    await page.keyboard.down("ArrowRight");
+    await display.getByRole("radio", { name: "Text", checked: true }).waitFor();
+    await page.keyboard.up("ArrowRight");
+    assert.match(await preview.locator(".tui-text").textContent(), /\$57\.31/);
+    assert.match(await preview.locator(".tui-text").textContent(), /Method/);
+    assert.deepEqual(await preview.boundingBox(), bounds);
+    assert(await dialog.getByRole("radio", { name: "Compact", exact: true }).isChecked());
+    assert(await dialog.getByRole("radio", { name: "Dark", exact: true }).isChecked());
+    assert.equal(await dialog.getByRole("button", { name: "Compare with React" }).getAttribute("aria-pressed"), "true");
+    assert(await web.getByText("$57.31", { exact: true }).isVisible());
+    await page.keyboard.down("ArrowLeft");
+    await display.getByRole("radio", { name: "Pixels", checked: true }).waitFor();
+    await page.keyboard.up("ArrowLeft");
+    await preview.locator('img[src*="report-2026-08-compact-dark"]').waitFor();
+    await dialog.getByText("Read the terminal text", { exact: true }).click();
+    assert.match(await dialog.locator(".layout-terminal-transcript").textContent(), /\$57\.31/);
+  } finally { await page.close(); }
+});
+
+test("A saved Pixels device migrates to TUI and keeps the text-only login", async () => {
+  const page = await open(390, "default", "light");
+  try {
+    await page.addInitScript(() => {
+      if (window === window.top) localStorage.setItem("kiso-gallery-layout-device", "pixels");
+    });
+    await page.goto(`${url}?frame#example/login`);
+    assert(await page.getByRole("radio", { name: "TUI", exact: true }).isChecked());
+    await page.locator(".tui-screen").filter({ hasText: "Sign in" }).waitFor();
+    assert.equal(await page.getByRole("radiogroup", { name: "Terminal display" }).count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem("kiso-gallery-layout-device")), "tui");
+    await page.getByRole("combobox", { name: /^Page/ }).click();
+    await page.getByRole("option", { name: "Products", exact: true }).click();
+    await page.locator('.layout-terminal-viewport img[src*="crud-list-compact"]').waitFor();
+    await page.getByRole("combobox", { name: /^Screen/ }).click();
+    await page.getByRole("option", { name: "Edit with changes", exact: true }).click();
+    await page.locator('.layout-terminal-viewport img[src*="crud-edit-dirty-compact"]').waitFor();
+    await page.getByRole("radio", { name: "Text", exact: true }).click();
+    assert.match(await page.locator(".tui-screen .tui-text").textContent(), /Unsaved changes/);
+  } finally { await page.close(); }
+});
+
+const terminalComparisonLook = {
+  accent: "stone", neutral: "snes", primary: "accent", typeface: "inter", technicalText: "mono",
+  controlStyle: "flat", progressStyle: "segmented", panelLabels: "none",
+  chartPalette: "mono", chartLine: "straight", chartFill: "none",
+  borderStyle: "solid", shadowStyle: "none", cornerStyle: "square", cornerMarks: "ticks",
+  cornerSize: "small", markSize: "medium", visualStyle: "default",
+  outerShadowStyle: "inherit", outerBorderStyle: "solid", outerCornerStyle: "inherit",
+  outerCornerMarks: "inherit", frameScope: "all", markScope: "panels", shadowScope: "first",
+  markClearance: "sheet", backgroundStyle: "guides", backgroundStrength: "visible",
+  backgroundPlacement: "inside", diagramBackgroundStyle: "inherit",
+  diagramBackgroundStrength: "inherit", frameDetail: "medium", paperTone: "theme",
+  chromeTone: "surface", panelFill: "glass", brandStripe: "none", chartLayout: "standard",
+  chartLegend: "table", appShell: "default", appShellOuter: "auto", shellBottom: "default",
+  shellBottomStyle: "none", shellRight: "default", brandBar: "separate", headerVariant: "default",
+  headerSize: "default", pageWidth: "contained", pageAlign: "center",
+};
+
+for (const [width, theme] of [[390, "dark"], [1280, "light"]]) {
+  test(`TUI uses the comparison preset and matches the React viewport at ${width}px`, async () => {
+    const saved = { accent: "gold", cornerStyle: "rounded" };
+    const page = await open(width, "default", theme, false, saved);
+    try {
+      await page.goto(`${url}#example/dashboard`);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: "TUI", exact: true }).click();
+      const rust = dialog.getByRole("region", { name: "Rust terminal preview of Overview" });
+      await rust.locator("img").evaluate(img => img.decode());
+      const stored = () => page.evaluate(() => localStorage.getItem("kiso-gallery-appearance"));
+      const before = await stored();
+      await dialog.getByRole("button", { name: "Compare with React" }).click();
+      const react = dialog.locator(".layout-terminal-react");
+      const web = react.frameLocator("iframe");
+      await web.getByRole("heading", { name: "Overview", level: 1 }).waitFor();
+      const expected = { ...terminalComparisonLook, theme };
+      assert.deepEqual(await web.locator("html").evaluate((html, keys) =>
+        Object.fromEntries(keys.map(key => [key, html.dataset[key]])), Object.keys(expected)), expected);
+      assert.equal(await stored(), before);
+      assert.equal(await page.locator("html").getAttribute("data-accent"), saved.accent);
+
+      const imageWidth = await rust.locator("img").evaluate(img => img.getBoundingClientRect().width);
+      const client = await rust.evaluate(el => [el.clientWidth, el.clientHeight]);
+      const screen = await react.locator("iframe").boundingBox();
+      assert(screen && Math.abs(screen.width - imageWidth) <= 1, "Both renderers use the same scale");
+      assert(Math.abs(screen.width - client[0]) <= 1 && Math.abs(screen.height - client[1]) <= 1,
+        "The iframe fills the same viewport as the Rust preview");
+      const boxes = await Promise.all([rust.boundingBox(), react.boundingBox()]);
+      assert.equal(boxes[0].width, boxes[1].width);
+      assert.equal(boxes[0].height, boxes[1].height);
+      if (width === 390) assert(boxes[1].y >= boxes[0].y + boxes[0].height);
+
+      await rust.focus();
+      await page.keyboard.press("PageDown");
+      await page.waitForFunction(() => document.querySelector(".layout-terminal-viewport").scrollTop > 0);
+      await web.getByRole("link", { name: "View all products" }).click();
+      await web.getByRole("heading", { name: "Products", level: 1 }).waitFor();
+      await dialog.getByRole("radio", { name: "Text", exact: true }).click();
+      await dialog.getByRole("region", { name: "Rust terminal preview of Products" }).locator(".tui-screen").waitFor();
+      assert(await web.getByRole("heading", { name: "Products", level: 1 }).isVisible());
+    } finally { await page.close(); }
+  });
+}
 
 for (const [name, path, saved] of [
   ["auto spacing", "?phone-frame#example/crud", {}],

@@ -176,14 +176,21 @@ mod tests {
         assert_ne!(buf[(10, 2)].bg, buf[(10, 0)].bg);
     }
 
+    #[cfg(feature = "crossterm")]
     #[test]
-    fn keys_skip_disabled_options_and_any_size_draws() {
+    fn keys_skip_disabled_options() {
         let theme = Theme::xterm_256(kiso_tokens::GOLD_DARK);
         let mut list = DetailSelect::new(&theme, options(), 0);
         assert!(list.key(KeyCode::Down));
         assert_eq!(list.selected(), 2);
         assert!(!list.key(KeyCode::Char('j')));
         assert!(list.key(KeyCode::Up) && list.selected() == 0);
+    }
+
+    #[test]
+    fn any_size_draws() {
+        let theme = Theme::xterm_256(kiso_tokens::GOLD_DARK);
+        let list = DetailSelect::new(&theme, options(), 0);
         for (w, h) in [(0, 0), (4, 1), (6, 1), (12, 3)] {
             let area = Rect::new(0, 0, w, h);
             list.clone().render(area, &mut Buffer::empty(area));
