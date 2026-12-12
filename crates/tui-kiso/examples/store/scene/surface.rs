@@ -5,7 +5,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 #[cfg(feature = "graphics")]
-use tui_kiso::graphics::{Shape, Svg, TextStyle};
+use tui_kiso::graphics::{Region, Shape, Svg, TextStyle};
 
 use super::super::layout::{area, Area, CELL};
 
@@ -72,9 +72,15 @@ pub const SECTION: Font = Font::new(16., 600);
 pub const HEADING: Font = Font::new(22., 600);
 
 pub enum Target<'a> {
-    Text(&'a mut Buffer),
+    Text {
+        buffer: &'a mut Buffer,
+        #[cfg(feature = "graphics")]
+        regions: Option<&'a mut Vec<Region>>,
+        #[cfg(feature = "graphics")]
+        zoom: i8,
+    },
     #[cfg(feature = "graphics")]
-    Pixels(Svg),
+    Pixels(Svg, Option<&'a mut Option<Svg>>),
 }
 
 pub struct Surface<'a> {
@@ -90,7 +96,13 @@ impl<'a> Surface<'a> {
         let width = f32::from(buffer.area.width) * CELL[0];
         let height = f32::from(buffer.area.height) * CELL[1];
         Self {
-            target: Target::Text(buffer),
+            target: Target::Text {
+                buffer,
+                #[cfg(feature = "graphics")]
+                regions: None,
+                #[cfg(feature = "graphics")]
+                zoom: 0,
+            },
             t,
             width,
             height,
@@ -101,7 +113,7 @@ impl<'a> Surface<'a> {
     #[cfg(feature = "graphics")]
     pub fn pixel_target(width: f32, height: f32, t: Theme) -> Self {
         Self {
-            target: Target::Pixels(Svg::new(width, height)),
+            target: Target::Pixels(Svg::new(width, height), None),
             t,
             width,
             height,
@@ -109,11 +121,130 @@ impl<'a> Surface<'a> {
         }
     }
 
+    #[cfg(feature = "graphics")]
+    pub fn hybrid_target(
+        buffer: &'a mut Buffer,
+        t: Theme,
+        regions: &'a mut Vec<Region>,
+        zoom: i8,
+    ) -> Self {
+        let mut surface = Self::text_target(buffer, t);
+        if let Target::Text {
+            regions: plots,
+            zoom: scale,
+            ..
+        } = &mut surface.target
+        {
+            *plots = Some(regions);
+            *scale = zoom;
+        }
+        surface
+    }
+
+    pub fn hybrid(&self) -> bool {
+        #[cfg(feature = "graphics")]
+        return matches!(
+            self.target,
+            Target::Text {
+                regions: Some(_),
+                ..
+            }
+        );
+        #[cfg(not(feature = "graphics"))]
+        false
+    }
+
+    pub fn plot_height(&self, text: f32) -> f32 {
+        #[cfg(feature = "graphics")]
+        if let Target::Text {
+            regions: Some(_),
+            zoom,
+            ..
+        } = self.target
+        {
+            return (9. + f32::from(zoom)) * CELL[1];
+        }
+        self.density(162., text)
+    }
+
+    #[cfg(feature = "graphics")]
+    pub fn graphic(&mut self, rect: Area, fill: Rgb, draw: impl FnOnce(&mut Surface, Area)) {
+        let Target::Text {
+            buffer,
+            regions: Some(regions),
+            ..
+        } = &mut self.target
+        else {
+            return;
+        };
+        let visible = rect
+            .cells()
+            .intersection(self.clip.cells())
+            .intersection(buffer.area);
+        if visible.is_empty() {
+            return;
+        }
+        let width = f32::from(visible.width) * CELL[0];
+        let height = f32::from(visible.height) * CELL[1];
+        let mut canvas = Surface::pixel_target(width, height, self.t);
+        canvas.fill(canvas.clip, fill);
+        let local = area(
+            rect.x - f32::from(visible.x) * CELL[0],
+            rect.y - f32::from(visible.y) * CELL[1],
+            rect.w,
+            rect.h,
+        );
+        draw(&mut canvas, local);
+        if let Target::Pixels(svg, _) = canvas.target {
+            regions.push(Region {
+                area: visible,
+                svg: svg.finish(),
+                overlay: None,
+            });
+            for pos in visible.positions() {
+                buffer[pos].set_diff_option(ratatui::buffer::CellDiffOption::Skip);
+            }
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    pub fn with_overlay(mut self, overlay: &'a mut Option<Svg>) -> Self {
+        if let Target::Pixels(_, layer) = &mut self.target {
+            *layer = Some(overlay);
+        }
+        self
+    }
+
+    pub fn foreground(&mut self, bounds: Area, draw: impl FnOnce(&mut Self)) {
+        #[cfg(feature = "graphics")]
+        if let Target::Pixels(svg, Some(overlay)) = &mut self.target {
+            let Some(visible) = bounds.intersect(self.clip) else {
+                return;
+            };
+            let clipped = visible.w < bounds.w || visible.h < bounds.h;
+            let layer = overlay.get_or_insert_with(|| Svg::new(self.width, self.height));
+            std::mem::swap(svg, layer);
+            if clipped {
+                svg.draw(Shape::Clip(self.clip.units()));
+            }
+            draw(self);
+            if let Target::Pixels(svg, Some(Some(layer))) = &mut self.target {
+                if clipped {
+                    svg.draw(Shape::EndClip);
+                }
+                std::mem::swap(svg, layer);
+            }
+            return;
+        }
+        let _ = bounds;
+        draw(self);
+    }
+
     pub fn pixels(&self) -> bool {
         match self.target {
-            Target::Text(_) => false,
+            Target::Text { .. } => false,
             #[cfg(feature = "graphics")]
-            Target::Pixels(_) => true,
+            Target::Pixels(..) => true,
         }
     }
 
@@ -128,7 +259,7 @@ impl<'a> Surface<'a> {
     pub fn begin_clip(&mut self, clip: Area) {
         self.clip = clip;
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::Clip(clip.units()));
         }
     }
@@ -136,7 +267,7 @@ impl<'a> Surface<'a> {
     pub fn end_clip(&mut self) {
         self.clip = area(0., 0., self.width, self.height);
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::EndClip);
         }
     }
@@ -146,7 +277,7 @@ impl<'a> Surface<'a> {
             return;
         };
         match &mut self.target {
-            Target::Text(buffer) => {
+            Target::Text { buffer, .. } => {
                 let rect = rect.cells().intersection(buffer.area);
                 let style = self.t.fg(self.t.tokens().foreground).bg(self.t.color(fill));
                 for position in rect.positions() {
@@ -155,7 +286,7 @@ impl<'a> Surface<'a> {
                 }
             }
             #[cfg(feature = "graphics")]
-            Target::Pixels(svg) => svg.draw(Shape::Rect(rect.units(), fill)),
+            Target::Pixels(svg, _) => svg.draw(Shape::Rect(rect.units(), fill)),
         }
     }
 
@@ -247,7 +378,7 @@ impl<'a> Surface<'a> {
         }
         let text = self.fit(text, width, font);
         match &mut self.target {
-            Target::Text(buf) => {
+            Target::Text { buffer: buf, .. } => {
                 let y = ((baseline - 4.) / CELL[1]).floor().max(0.) as u16;
                 let line_width = text.width() as f32 * CELL[0];
                 let left = if font.end { x - line_width } else { x };
@@ -271,7 +402,9 @@ impl<'a> Surface<'a> {
                 }
             }
             #[cfg(feature = "graphics")]
-            Target::Pixels(svg) => svg.draw(Shape::Text([x, baseline], &text, font.svg(), color)),
+            Target::Pixels(svg, _) => {
+                svg.draw(Shape::Text([x, baseline], &text, font.svg(), color))
+            }
         }
     }
 
@@ -321,16 +454,13 @@ impl<'a> Surface<'a> {
     }
 
     pub fn widget(&mut self, rect: Area, widget: impl Widget) {
-        let buf = match &mut self.target {
-            Target::Text(buf) => buf,
-            #[cfg(feature = "graphics")]
-            Target::Pixels(_) => return,
+        let (Target::Text { buffer: buf, .. }, Some(draw)) =
+            (&mut self.target, rect.intersect(self.clip))
+        else {
+            return;
         };
         {
             let clip = self.clip.cells().intersection(buf.area);
-            let Some(draw) = rect.intersect(self.clip) else {
-                return;
-            };
             let [x, y] = [
                 (rect.x / CELL[0]).round() as i32,
                 (rect.y / CELL[1]).round() as i32,
@@ -425,12 +555,19 @@ impl<'a> Surface<'a> {
                 } else {
                     format!("{before}{after}")
                 };
-                self.text(x, y, width, &text, BODY, ink);
+                let content = |s: &mut Self| {
+                    s.text(x, y, width, &text, BODY, ink);
+                    if focused && editable {
+                        s.fill(
+                            area(x + s.text_width(&before, BODY), y - 13., 1., 16.),
+                            k.foreground,
+                        );
+                    }
+                };
                 if focused && editable {
-                    self.fill(
-                        area(x + self.text_width(&before, BODY), y - 13., 1., 16.),
-                        k.foreground,
-                    );
+                    self.foreground(rect, content);
+                } else {
+                    content(self);
                 }
             }
         } else {
@@ -451,7 +588,7 @@ impl<'a> Surface<'a> {
             return;
         }
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::Icon(rect.units(), paths, ink));
             return;
         }
@@ -461,7 +598,7 @@ impl<'a> Surface<'a> {
 
     pub fn asset(&mut self, rect: Area, svg_markup: &str, glyph: &str, ink: Rgb) {
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::Asset(rect.units(), svg_markup, ink));
             return;
         }
@@ -471,7 +608,7 @@ impl<'a> Surface<'a> {
 
     pub fn dot(&mut self, x: f32, y: f32, radius: f32, ink: Rgb) {
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::Circle([x, y], radius, ink));
             return;
         }
@@ -488,7 +625,7 @@ impl<'a> Surface<'a> {
         fill: Option<Rgb>,
     ) {
         #[cfg(feature = "graphics")]
-        if let Target::Pixels(svg) = &mut self.target {
+        if let Target::Pixels(svg, _) = &mut self.target {
             svg.draw(Shape::Path {
                 points,
                 color,

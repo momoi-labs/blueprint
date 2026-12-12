@@ -1,4 +1,7 @@
-use ratatui::layout::Size;
+use ratatui::crossterm::{cursor, queue};
+use ratatui::layout::{Rect, Size};
+use resvg::tiny_skia::Pixmap;
+use std::io;
 use std::{collections::HashMap, fmt::Write};
 
 fn percent(v: u8) -> u8 {
@@ -56,7 +59,54 @@ fn run(data: &mut String, bits: u8, len: usize) {
     }
 }
 
-pub(super) fn encode(pixels: &[u8], width: usize, height: usize, size: Size) -> String {
+pub(super) fn draw(
+    out: &mut impl io::Write,
+    area: Rect,
+    cell: [u16; 2],
+    image: &Pixmap,
+    previous: Option<&Pixmap>,
+    at_bottom: bool,
+) -> io::Result<()> {
+    for y in (area.y..area.bottom()).step_by(12) {
+        let mut tile = Rect::new(area.x, y, area.width, (area.bottom() - y).min(12));
+        if let Some(old) = previous {
+            let changed = |&x: &u16| {
+                let part = Rect::new(x, y, (area.right() - x).min(8), tile.height);
+                !super::unchanged(old, image, super::pixel_bounds(area, part, cell))
+            };
+            let mut columns = (area.x..area.right()).step_by(8).filter(changed);
+            let Some(first) = columns.next() else {
+                continue;
+            };
+            let last = columns.next_back().unwrap_or(first);
+            tile.x = first;
+            tile.width = last.saturating_add(8).min(area.right()) - first;
+            if cell[1].is_multiple_of(6) {
+                let changed = |&row: &u16| {
+                    let part = Rect::new(tile.x, row, tile.width, 1);
+                    !super::unchanged(old, image, super::pixel_bounds(area, part, cell))
+                };
+                let mut rows = (y..tile.bottom()).filter(changed);
+                let Some(first) = rows.next() else { continue };
+                tile.y = first;
+                tile.height = rows.next_back().unwrap_or(first) - first + 1;
+            }
+        }
+        let bounds = super::pixel_bounds(area, tile, cell);
+        let pixels = super::pixel_data(image, bounds);
+        let width = bounds.width() as usize;
+        let mut height = bounds.height() as usize;
+        if at_bottom && tile.bottom() == area.bottom() {
+            height -= height % 6;
+        }
+        let data = &pixels[..width * height * 4];
+        queue!(out, cursor::MoveTo(tile.x, tile.y))?;
+        out.write_all(encode(data, width, height, tile.into()).as_bytes())?;
+    }
+    Ok(())
+}
+
+fn encode(pixels: &[u8], width: usize, height: usize, size: Size) -> String {
     let (colors, indices) = palette(pixels);
     let bottom = size.height - 1;
     let cols = size.width;
@@ -65,7 +115,7 @@ pub(super) fn encode(pixels: &[u8], width: usize, height: usize, size: Size) -> 
     } else {
         format!("\x1b[{cols}X")
     };
-    let mut data = format!("\x1b7{erase}\x1b[?8452s\x1b[?8452h\x1bP0;0;0q\"1;1;{width};{height}");
+    let mut data = format!("\x1b7{erase}\x1b[?8452s\x1b[?8452h\x1bP0;1;0q\"1;1;{width};{height}");
     for (id, [r, g, b]) in colors.iter().enumerate() {
         write!(data, "#{id};2;{r};{g};{b}").unwrap();
     }
@@ -103,4 +153,37 @@ pub(super) fn encode(pixels: &[u8], width: usize, height: usize, size: Size) -> 
     }
     data.push_str("\x1b\\\x1b[?8452r\x1b8");
     data
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_updates_keep_the_final_band_away_from_the_screen_bottom() {
+        let area = Rect::new(2, 3, 12, 7);
+        let draw = |cell, at_bottom| {
+            let [width, height] = cell;
+            let mut image = Pixmap::new(u32::from(width) * 12, u32::from(height) * 7).unwrap();
+            let previous = image.clone();
+            let last_pixel = image.data_mut().last_chunk_mut::<4>().unwrap();
+            *last_pixel = [0, 255, 0, 255];
+            let mut out = Vec::new();
+            super::draw(&mut out, area, cell, &image, Some(&previous), at_bottom).unwrap();
+            String::from_utf8(out).unwrap()
+        };
+
+        let unaligned = draw([9, 17], false);
+        assert!(unaligned.starts_with("\x1b[4;11H"));
+        assert!(unaligned.contains("\"1;1;36;119#"));
+        assert!(unaligned.contains("-#0!35^N$#1!35?O$\x1b\\"));
+
+        let bottom = draw([9, 17], true);
+        assert!(bottom.contains("\"1;1;36;114#"));
+        assert!(!bottom.contains(";0;100;0"));
+
+        let aligned = draw([9, 18], false);
+        assert!(aligned.starts_with("\x1b[10;11H"));
+        assert!(aligned.contains("\"1;1;36;18#"));
+    }
 }

@@ -24,7 +24,7 @@ const KEYS: [(&str, &str); 13] = [
     ("b, u, d", "Sidebar, account, change theme"),
     (
         "g, + / - / 0",
-        "Switch pixels and text, zoom or reset pixels",
+        "Switch graphics and text, zoom or reset graphics",
     ),
     ("?, F1", "Keyboard help"),
     ("q, Ctrl+C", "Quit"),
@@ -305,7 +305,13 @@ impl Scene<'_, '_> {
         let rect = area(0., bottom, self.s.width, self.s.height - bottom);
         self.s.panel(rect, self.glass(), k.border);
         let y = bottom + self.s.density(15., 12.);
-        let label = if self.s.pixels() { "Pixels" } else { "Text" };
+        let label = if self.s.pixels() {
+            "Pixels"
+        } else if self.s.hybrid() {
+            "Hybrid"
+        } else {
+            "Text"
+        };
         let hint = if self.app.notice().is_empty() {
             if self.app.route() == Route::Login {
                 "Tab next  Enter sign in  Esc quit"
@@ -496,7 +502,7 @@ impl Scene<'_, '_> {
         let theme = self.s.t;
         if self.s.pixels() {
             #[cfg(feature = "graphics")]
-            if let super::Target::Pixels(svg) = &mut self.s.target {
+            if let super::Target::Pixels(svg, _) = &mut self.s.target {
                 svg.draw(tui_kiso::graphics::Shape::Scrim(
                     [room.x, room.y, room.w, room.h],
                     theme.tokens().foreground,

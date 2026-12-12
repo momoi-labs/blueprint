@@ -26,7 +26,7 @@ use ratatui::crossterm::event::{
     KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 #[cfg(feature = "graphics")]
-use tui_kiso::graphics::{Graphics, TerminalInput};
+use tui_kiso::graphics::{Graphics, Region, Svg, TerminalInput};
 
 #[cfg(not(feature = "graphics"))]
 struct TerminalInput;
@@ -42,11 +42,18 @@ impl TerminalInput {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mode {
+    Pixels,
+    Hybrid,
+    Text,
+}
+
 pub(crate) fn run(
     first: Screen,
     accent: Accent,
     light: bool,
-    force_text: bool,
+    mode: Mode,
     today: Option<NaiveDate>,
 ) -> io::Result<()> {
     let mut terminal = ratatui::try_init()?;
@@ -75,7 +82,7 @@ pub(crate) fn run(
             Ok(graphics)
         };
         #[cfg(feature = "graphics")]
-        let (graphics, detect_on_switch) = if force_text {
+        let (graphics, detect_on_switch) = if mode == Mode::Text {
             (None, Some(detect))
         } else {
             (detect(&mut input)?, None)
@@ -83,14 +90,8 @@ pub(crate) fn run(
         #[cfg(feature = "graphics")]
         let terminal_background = graphics.as_ref().and_then(Graphics::light_background);
         #[cfg(not(feature = "graphics"))]
-        let (terminal_background, _) = (None, force_text);
-        let mut store = Store::new(
-            first,
-            accent,
-            light,
-            today,
-            terminal_background,
-        );
+        let (terminal_background, _) = (None, mode);
+        let mut store = Store::new(first, accent, light, today, terminal_background);
         terminal.hide_cursor()?;
         execute!(io::stdout(), EnableMouseCapture, EnableBracketedPaste)?;
         run_loop(
@@ -101,6 +102,8 @@ pub(crate) fn run(
             graphics,
             #[cfg(feature = "graphics")]
             detect_on_switch,
+            #[cfg(feature = "graphics")]
+            matches!(mode, Mode::Hybrid),
         )
     })();
     let mut out = io::stdout();
@@ -129,6 +132,7 @@ fn run_loop(
     #[cfg(feature = "graphics")] mut detect_on_switch: Option<
         impl FnOnce(&mut TerminalInput) -> io::Result<Option<Graphics>>,
     >,
+    #[cfg(feature = "graphics")] hybrid: bool,
 ) -> io::Result<()> {
     #[cfg(feature = "graphics")]
     let mut use_pixels = graphics.is_some();
@@ -141,7 +145,6 @@ fn run_loop(
     let mut layout = Layout::default();
     let mut unit = CELL;
     let mut drag = None;
-    let mut graphic_svg = String::new();
     let mut anchor = None;
     let mut pending = None;
     #[cfg(feature = "graphics")]
@@ -161,7 +164,28 @@ fn run_loop(
             }
             #[cfg(feature = "graphics")]
             if let Some(graphics) = &mut graphics {
-                if use_pixels {
+                if use_pixels && hybrid {
+                    unit = CELL;
+                    let cell = graphics.cell_pixels();
+                    let mut regions = Vec::new();
+                    let mut draw = |app: &Store| {
+                        draw_hybrid(terminal.current_buffer_mut(), app, &mut regions, zoom)
+                    };
+                    layout = draw(store);
+                    if fit_scroll(store, &layout, anchor.take()) {
+                        layout = draw(store);
+                    }
+                    let result = graphics.present_regions(regions, cell, || {
+                        terminal.flush()?;
+                        terminal.swap_buffers();
+                        Ok(())
+                    });
+                    if result.is_err() {
+                        use_pixels = false;
+                        store.apply(Action::GraphicsLost, layout.narrow);
+                    }
+                    shown_graphics = true;
+                } else if use_pixels {
                     let cells = terminal.size()?;
                     let cell = graphics.cell_pixels();
                     let w = f32::from(cells.width) * f32::from(cell[0]);
@@ -172,44 +196,48 @@ fn run_loop(
                             .min(h / 180.);
                         unit = [f32::from(cell[0]) / scale, f32::from(cell[1]) / scale];
                         let draw = |store: &Store| {
-                            Scene::new(
-                                Surface::pixel_target(w / scale, h / scale, store.theme()),
-                                store,
-                                false,
-                            )
-                            .draw()
-                        };
-                        let (mut target, mut next) = draw(store);
-                        if fit_scroll(store, &next, anchor.take()) {
-                            (target, next) = draw(store);
-                        }
-                        if let Target::Pixels(svg) = target {
-                            let svg = svg.finish();
-                            let result = if svg == graphic_svg {
-                                Ok(())
-                            } else {
-                                graphics.present(&svg, cells, cell)
-                            };
-                            if result.is_ok() {
-                                graphic_svg = svg;
-                                shown_graphics = true;
-                                layout = next;
-                            } else {
-                                use_pixels = false;
-                                store.apply(Action::GraphicsLost, layout.narrow);
+                            let mut overlay = None;
+                            let mut surface =
+                                Surface::pixel_target(w / scale, h / scale, store.theme());
+                            if store.overlay().is_none() {
+                                surface = surface.with_overlay(&mut overlay);
                             }
+                            let (Target::Pixels(svg, _), next) =
+                                Scene::new(surface, store, false).draw()
+                            else {
+                                unreachable!()
+                            };
+                            let region = Region {
+                                area: cells.into(),
+                                svg: svg.finish(),
+                                overlay: overlay.map(Svg::finish),
+                            };
+                            (region, next)
+                        };
+                        let (mut region, mut next) = draw(store);
+                        if fit_scroll(store, &next, anchor.take()) {
+                            (region, next) = draw(store);
+                        }
+                        shown_graphics = true;
+                        if graphics
+                            .present_regions(vec![region], cell, || Ok(()))
+                            .is_ok()
+                        {
+                            layout = next;
+                        } else {
+                            use_pixels = false;
+                            store.apply(Action::GraphicsLost, next.narrow);
                         }
                     } else {
                         graphics.clear()?;
                         shown_graphics = false;
-                        graphic_svg.clear();
                     }
                 }
                 if !use_pixels && shown_graphics {
                     graphics.clear()?;
+                    terminal.current_buffer_mut().reset();
                     terminal.resize(terminal.size()?.into())?;
                     shown_graphics = false;
-                    graphic_svg.clear();
                 }
             }
             if !shown_graphics {
@@ -342,7 +370,6 @@ fn run_loop(
             }
             Event::Resize(_, _) => {
                 anchor = Some(ScrollAnchor::at(store, &layout));
-                graphic_svg.clear();
                 #[cfg(feature = "graphics")]
                 if let Some(graphics) = &mut graphics {
                     graphics.clear()?;
@@ -434,6 +461,48 @@ fn fit_scroll(app: &mut Store, layout: &Layout, anchor: Option<ScrollAnchor>) ->
         app.set_scroll_top(before, layout.scroll_limit());
     }
     app.reveal(layout) || (app.scroll_top() - before).abs() > 0.1
+}
+
+#[cfg(feature = "graphics")]
+fn draw_hybrid(
+    buffer: &mut ratatui::buffer::Buffer,
+    app: &Store,
+    regions: &mut Vec<Region>,
+    zoom: i8,
+) -> Layout {
+    buffer.reset();
+    regions.clear();
+    let surface = Surface::hybrid_target(buffer, app.theme(), regions, zoom);
+    Scene::new(surface, app, false).draw().1
+}
+
+#[cfg(all(test, feature = "graphics"))]
+#[test]
+fn hybrid_redraw_after_fitting_scroll_only_skips_final_plot_cells() {
+    use ratatui::buffer::{Buffer, CellDiffOption};
+    use ratatui::layout::Rect;
+
+    let date = NaiveDate::from_ymd_opt(2026, 12, 12);
+    let mut app = Store::new(Screen::Charts, super::app::shop_accent(), true, date, None);
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 120, 36));
+    let mut regions = Vec::new();
+    let layout = draw_hybrid(&mut buffer, &app, &mut regions, 0);
+    app.key(KeyCode::Char('y').into(), &layout);
+    let layout = draw_hybrid(&mut buffer, &app, &mut regions, 0);
+    let first: Vec<_> = regions
+        .iter()
+        .flat_map(|region| region.area.positions())
+        .collect();
+    assert!(fit_scroll(&mut app, &layout, None));
+    draw_hybrid(&mut buffer, &app, &mut regions, 0);
+    let in_final_plot = |pos| regions.iter().any(|region| region.area.contains(pos));
+    assert!(first.into_iter().any(|pos| !in_final_plot(pos)));
+    for pos in buffer.area.positions() {
+        assert_eq!(
+            buffer[pos].diff_option == CellDiffOption::Skip,
+            in_final_plot(pos)
+        );
+    }
 }
 
 fn zoom_key(code: KeyCode, zoom: &mut i8) -> bool {
@@ -561,7 +630,7 @@ pub(crate) fn export_graphics(dir: &std::path::Path, date: Option<NaiveDate>) ->
                     true,
                 )
                 .draw();
-                let Target::Pixels(svg) = target else {
+                let Target::Pixels(svg, _) = target else {
                     unreachable!()
                 };
                 fs::write(

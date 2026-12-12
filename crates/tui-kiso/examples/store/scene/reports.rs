@@ -153,7 +153,7 @@ impl Scene<'_, '_> {
                 area(a.x, y, a.w, 0.),
                 Plot::Monthly,
                 &samples,
-                self.s.density(162., 80.),
+                self.s.plot_height(80.),
                 true,
                 false,
             ) + gap;

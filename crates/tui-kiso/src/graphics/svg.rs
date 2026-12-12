@@ -1,4 +1,4 @@
-use std::fmt::Write;
+use std::{fmt::Write, sync::LazyLock};
 
 use kiso_tokens::Rgb;
 
@@ -19,16 +19,19 @@ pub struct TextStyle {
 
 impl TextStyle {
     pub fn width(self, text: &str) -> f32 {
-        let bytes = match (self.mono, self.weight) {
-            (true, _) => MONO,
-            (_, 600..) => INTER_SEMIBOLD,
-            (_, 500..) => INTER_MEDIUM,
-            _ => INTER,
-        };
-        let face = rustybuzz::Face::from_slice(bytes, 0).expect("packaged font");
+        static FACES: LazyLock<[rustybuzz::Face<'static>; 4]> = LazyLock::new(|| {
+            [INTER, INTER_MEDIUM, INTER_SEMIBOLD, MONO]
+                .map(|bytes| rustybuzz::Face::from_slice(bytes, 0).expect("packaged font"))
+        });
+        let face = &FACES[match (self.mono, self.weight) {
+            (true, _) => 3,
+            (_, 600..) => 2,
+            (_, 500..) => 1,
+            _ => 0,
+        }];
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(text);
-        let glyphs = rustybuzz::shape(&face, &[], buffer);
+        let glyphs = rustybuzz::shape(face, &[], buffer);
         let advance: i32 = glyphs
             .glyph_positions()
             .iter()

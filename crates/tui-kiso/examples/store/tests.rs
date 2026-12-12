@@ -241,7 +241,7 @@ fn shop_systems_stays_reachable_as_the_pixel_viewport_changes() {
         app.key(KeyEvent::new(KeyCode::End, KeyModifiers::NONE), &focused);
         let (target, end) = view(&app, height, false);
         assert_eq!(app.scroll_top(), end.scroll_limit());
-        let Target::Pixels(svg) = target else {
+        let Target::Pixels(svg, ..) = target else {
             unreachable!()
         };
         assert!(svg.finish().contains(">redis:7</text>"));
@@ -251,7 +251,7 @@ fn shop_systems_stays_reachable_as_the_pixel_viewport_changes() {
         let full_height = height + preview.scroll_limit().ceil();
         let (target, full) = view(&app, full_height, true);
         assert_eq!(full.scroll_limit(), 0.);
-        let Target::Pixels(svg) = target else {
+        let Target::Pixels(svg, ..) = target else {
             unreachable!()
         };
         let markup = svg.finish();
@@ -313,7 +313,7 @@ fn calendar_labels_fit_in_the_compact_picker() {
     app.apply(Action::RangeCalendar(0), true);
     let (target, _) =
         Scene::new(Surface::pixel_target(390., 844., app.theme()), &app, false).draw();
-    let Target::Pixels(svg) = target else {
+    let Target::Pixels(svg, _) = target else {
         unreachable!()
     };
     let markup = svg.finish();
@@ -338,7 +338,7 @@ fn products_keep_the_intended_target_at_the_compact_boundary() {
     ] {
         let (target, layout) =
             Scene::new(Surface::pixel_target(width, 800., app.theme()), &app, true).draw();
-        let Target::Pixels(svg) = target else {
+        let Target::Pixels(svg, _) = target else {
             unreachable!()
         };
         let contents = svg.finish();
@@ -365,5 +365,110 @@ fn products_keep_the_intended_target_at_the_compact_boundary() {
         app.apply(action.unwrap(), layout.narrow);
         assert!(app.title().contains("Smoke bomb"));
         app = store(Screen::List);
+    }
+}
+
+#[cfg(feature = "graphics")]
+fn hybrid(
+    app: &Store,
+    width: u16,
+    height: u16,
+    zoom: i8,
+) -> (Buffer, Vec<tui_kiso::graphics::Region>, Layout) {
+    let mut cells = Buffer::empty(Rect::new(0, 0, width, height));
+    let mut regions = Vec::new();
+    let surface = Surface::hybrid_target(&mut cells, app.theme(), &mut regions, zoom);
+    let (_, layout) = Scene::new(surface, app, false).draw();
+    (cells, regions, layout)
+}
+
+#[cfg(feature = "graphics")]
+#[test]
+fn hybrid_charts_share_the_visible_plot_with_mouse_and_keyboard() {
+    use super::layout::CELL;
+    use ratatui::buffer::CellDiffOption;
+
+    let mut app = store(Screen::Charts);
+    for zoom in [-4, 0, 6] {
+        let (cells, regions, layout) = hybrid(&app, 120, 36, zoom);
+        let orders = regions[0].area;
+        let y = (f32::from(orders.top()) + 0.5) * CELL[1];
+        let at = |col: u16| layout.plot([(f32::from(col) + 0.5) * CELL[0], y]);
+        assert_eq!(at(orders.left()), Some((Plot::Orders, 0)));
+        assert_eq!(at(orders.right() - 1), Some((Plot::Orders, 29)));
+        assert_eq!(at(orders.left() - 1), None);
+        for region in &regions {
+            assert!(region.area.bottom() < cells.area.bottom());
+            assert!(region
+                .area
+                .positions()
+                .all(|p| cells[p].diff_option == CellDiffOption::Skip));
+        }
+    }
+    app.inspect(Plot::Orders, 0);
+    let (cells, regions, _) = hybrid(&app, 222, 64, 0);
+    assert_eq!(regions.len(), 3);
+    let text: String = cells.content().iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("2026-11-13 Orders 11 Returns 1"));
+    assert!(text.contains("2026-11-13 Throwing 224 Footwear 35 Vanishing 29"));
+    app.apply(Action::Help, false);
+    assert!(hybrid(&app, 222, 64, 0).1.is_empty());
+}
+
+#[cfg(feature = "graphics")]
+#[test]
+fn hybrid_plots_yield_to_floating_controls() {
+    use super::action::Overlay;
+
+    for (action, overlay) in [
+        (Action::RangeCalendar(0), Overlay::Calendar(0)),
+        (Action::Account, Overlay::Account),
+        (Action::Sidebar, Overlay::Drawer),
+    ] {
+        let mut app = store(Screen::Charts);
+        let (_, regions, layout) = hybrid(&app, 80, 36, 0);
+        assert!(layout.narrow);
+        assert!(!regions.is_empty());
+        if matches!(action, Action::RangeCalendar(_)) {
+            app.apply(Action::Range, layout.narrow);
+        }
+        app.apply(action, layout.narrow);
+        assert_eq!(app.overlay(), Some(overlay));
+        assert!(hybrid(&app, 80, 36, 0).1.is_empty());
+    }
+}
+
+#[cfg(feature = "graphics")]
+#[test]
+fn hybrid_sku_cells_hit_the_rendered_row_and_keep_the_draft() {
+    use super::layout::CELL;
+    for screen in [Screen::Dashboard, Screen::List] {
+        for width in [80, 120, 222] {
+            let mut app = store(screen);
+            let (cells, _, layout) = hybrid(&app, width, 64, 0);
+            let (x, y) = cells
+                .content()
+                .chunks(width as usize)
+                .enumerate()
+                .find_map(|(row, line)| {
+                    let label: String = line.iter().map(|c| c.symbol()).collect();
+                    label
+                        .find("Smoke bomb")
+                        .map(|i| (label[..i].chars().count(), row))
+                })
+                .unwrap();
+            let hit = layout
+                .hit([(x as f32 + 0.5) * CELL[0], (y as f32 + 0.5) * CELL[1]])
+                .unwrap();
+            app.apply(hit, layout.narrow);
+            assert_eq!(app.product().sku, "SMK-0303");
+            app.apply(Action::Go(Route::Edit), layout.narrow);
+            app.apply(Action::ProductField(0), layout.narrow);
+            app.paste("g");
+            let (cells, regions, _) = hybrid(&app, width, 36, 0);
+            assert!(regions.is_empty());
+            let text: String = cells.content().iter().map(|c| c.symbol()).collect();
+            assert!(text.contains("Smoke bomb, greyg"));
+        }
     }
 }
