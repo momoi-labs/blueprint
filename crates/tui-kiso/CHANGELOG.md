@@ -1,5 +1,19 @@
 # tui-kiso
 
+## 0.5.0
+
+### Minor Changes
+
+- 264db25: Draw components in pixels and text from the same Ratatui frame. Inspect
+  chart samples and anchor option lists to their fields. The component
+  gallery uses Kitty or Sixel when available and keeps edits across display
+  changes.
+- 7dec380: Add partial updates for Kitty and Sixel graphics. Run the store with
+  `--hybrid` to combine selectable terminal text with pixel charts.
+- bf6cb53: Add terminal graphics support for Kitty and Sixel and a native Tabi & Smoke
+  store with automatic text fallback. The store includes product editing,
+  linked charts, monthly reports, and local print export.
+
 ## 0.4.0
 
 ### Minor Changes

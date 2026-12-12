@@ -1,5 +1,22 @@
 # @momoi-labs/kiso-react
 
+## 0.40.2
+
+### Patch Changes
+
+- c0cf16c: In Drawing sheet mode, mark exposed corners even when rows or columns end
+  early. Draw each shared gutter tick once and keep ticks the same size and
+  weight at fractional display scales.
+- b46a64d: Optimize expanded `Chart` sizing, appearance seeding, unused SVG pattern omission, and sync marker mounting, and fix initial split-lane synchronization on repeat opens.
+- 6ea1a5e: Avoid background document scrollbar-lock reflow when expanding `DashboardPanel` by using a dedicated portal dialog with shared `aria-hidden` hiding, keyboard/wheel/touch scroll containment, and estimated initial chart dimensions. Kiso overlays (`Dialog`, `AlertDialog`, `Drawer`, `Popover`, and `CommandPalette`) also preserve focus when a descendant or `onKeyDown` handler calls `preventDefault()` on `Tab` instead of letting Radix `FocusScope` wrap focus. This dialog relies on `radix-ui/internal` (`DismissableLayer`, `useDismissableLayerSurface`, `FocusScope`, `FocusGuards`), `aria-hidden`, and React 19 internal `__reactFiber$` links for external Radix overlay detection (while Kiso overlays use the internal ref-based registry), so React or Radix upgrades should re-run `scripts/check-dashboard-expand-browser.mjs`.
+- e19f251: Replace 1px CSS grid row tracks in `PaneGrid` masonry flow with compressed-coordinate `grid-template-rows` tracks behind `data-masonry="tracks"` (keeping `1px` grid fallback compatibility) and non-inheriting `@property` custom properties (`--masonry-r`, `--masonry-e`, `--masonry-c`), honor `[hidden]` on `.pane-grid`, track `--pane-grid-width` only in horizontal scroll mode, synchronously re-measure masonry on prop-driven pane resizes, and observe border-box pane sizes, resolved CSS `column-gap` (including direct and percentage overrides), and direct child mutations accurately.
+- 3ae5ff7: Refine accent colors for links and button labels in both themes. Add a stripe to selected table rows and let `.muted` text inherit the selected foreground. Keep the Switch track, thumb and focus ring visible in forced colors.
+- Updated dependencies [c88263d]
+- Updated dependencies [c0cf16c]
+- Updated dependencies [e19f251]
+- Updated dependencies [3ae5ff7]
+  - @momoi-labs/kiso@1.19.0
+
 ## 0.40.1
 
 ### Patch Changes

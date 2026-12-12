@@ -1,5 +1,22 @@
 # @momoi-labs/kiso
 
+## 1.19.0
+
+### Minor Changes
+
+- c88263d: Add a screentone canvas and smooth the inner edges of Manga frames.
+  Manga frames now draw focus lines around empty states, speech bubble tails
+  on info alerts and diagonal dividers. Wrap a chapter badge in `.badge-burst`
+  to draw a burst behind it.
+
+### Patch Changes
+
+- c0cf16c: In Drawing sheet mode, mark exposed corners even when rows or columns end
+  early. Draw each shared gutter tick once and keep ticks the same size and
+  weight at fractional display scales.
+- e19f251: Replace 1px CSS grid row tracks in `PaneGrid` masonry flow with compressed-coordinate `grid-template-rows` tracks behind `data-masonry="tracks"` (keeping `1px` grid fallback compatibility) and non-inheriting `@property` custom properties (`--masonry-r`, `--masonry-e`, `--masonry-c`), honor `[hidden]` on `.pane-grid`, track `--pane-grid-width` only in horizontal scroll mode, synchronously re-measure masonry on prop-driven pane resizes, and observe border-box pane sizes, resolved CSS `column-gap` (including direct and percentage overrides), and direct child mutations accurately.
+- 3ae5ff7: Refine accent colors for links and button labels in both themes. Add a stripe to selected table rows and let `.muted` text inherit the selected foreground. Keep the Switch track, thumb and focus ring visible in forced colors.
+
 ## 1.18.1
 
 ### Patch Changes
