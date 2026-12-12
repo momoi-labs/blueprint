@@ -56,6 +56,14 @@ the main object, that is typography and hierarchy, not a Badge.
 An optional `outline` look is `neutral` with transparent background — still
 `--color-border`, not a new variant.
 
+## Chapter labels
+
+In a Manga frame, wrap one chapter label in a `span` with the
+`badge-burst` class. Its direct child must be a `.badge`. The wrapper
+draws an accent burst behind the label. Leave 8px clear on each side and
+5px above and below. Print and forced colors hide the burst. Keep routine
+status and table badges unwrapped.
+
 ## Sizes
 
 | Size | Type role | Padding | Radius |

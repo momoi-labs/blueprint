@@ -434,7 +434,7 @@ test('New border contours, clearance, patterns and frameless suppression compose
         if (border === 'brush') { assert(result.clip.startsWith('polygon(')); assert.equal(result.mask, 'none'); }
       }
     }
-    for (const background of ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat']) {
+    for (const background of ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat', 'screentone']) {
       await page.evaluate(background => document.documentElement.dataset.backgroundStyle = background, background);
       const image = await page.locator('#canvas').evaluate(el => { const s = getComputedStyle(el, '::before'); return [s.backgroundImage, s.maskImage]; });
       assert.equal(image.every(value => value === 'none'), background === 'solid', background);
@@ -745,7 +745,7 @@ test('Panel translucency retains contrast across every background, paper tone, t
 
         let minimumText = Infinity, minimumFocus = Infinity;
         const failures = [];
-        const backgrounds = ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat'];
+        const backgrounds = ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat', 'screentone'];
         for (const background of backgrounds) for (const tone of ['theme', 'accent']) for (const theme of ['light', 'dark']) for (const accent of accents) for (const strength of ['quiet', 'visible']) for (const fill of ['solid', 'translucent']) {
           Object.assign(document.documentElement.dataset, { theme, accent, backgroundStyle: background, paperTone: tone, backgroundStrength: strength, panelFill: fill });
           const paper = token(outerProbe, tone === 'accent' ? '--color-accent-surface' : '--color-sidebar');
@@ -836,6 +836,68 @@ test('Manga ink forms one continuous outline at wide and tall aspect ratios', as
       assert(components[0] > width + height, 'The entire outline is painted');
     }
   } finally { await page.close(); }
+});
+
+function innerInk(png, start, step, scale) {
+  let covered = 0, longest = 0, run = 0;
+  const margin = 48 * scale;
+  for (let x = margin; x < png.width - margin; x++) {
+    let y = start;
+    while (Math.abs(y - start) < 32 * scale && png.data[(y * png.width + x) * 4] > 239) y += step;
+    assert(Math.abs(y - start) < 32 * scale, 'Missing ink');
+    if (png.data[(y * png.width + x) * 4] >= 16) {
+      covered++;
+      run = 0;
+    } else longest = Math.max(longest, ++run);
+  }
+  return { coverage: covered / (png.width - 2 * margin), longest };
+}
+
+test('Manga smooths the inner edges of shells, panels, tiles and dropzones', async () => {
+  for (const scale of [1, 1.5, 2]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 400 }, deviceScaleFactor: scale });
+    try {
+      await page.goto(`${url}?border=manga&frameScope=all&corners=square&marks=none`);
+      await page.locator('#sample').waitFor();
+      await page.evaluate(() => {
+        document.documentElement.style.cssText = '--color-foreground:black;--color-card:white;--color-background:white;--color-border-strong:black';
+        document.body.innerHTML = `<div class="app-shell" data-variant="inset" data-layout="topbar"><main>
+          <div><div class="card"></div></div>
+          <div class="radio-group" data-variant="tiles"><div class="radio-item"></div></div>
+          <div class="file-dropzone-field"><div class="file-dropzone"></div></div>
+        </main></div>`;
+      });
+      await page.addStyleTag({ content: `
+        body { background: white; }
+        .app-shell > main, .card, .radio-item, .file-dropzone {
+          isolation: isolate; position: absolute !important; inset: 20px 16px auto !important; margin: 0 !important;
+          height: 360px; min-height: 0 !important; padding: 0 !important;
+        }
+        .card, .radio-item, .file-dropzone { height: 64px; }
+        .radio-item { top: 148px !important; }
+        .file-dropzone { top: 276px !important; }
+      ` });
+      for (const width of [1200, 1920]) {
+        await page.setViewportSize({ width, height: 400 });
+        for (const detail of ['small', 'medium', 'large']) {
+          await page.evaluate(detail => document.documentElement.dataset.frameDetail = detail, detail);
+          const smooth = decodePng(await page.screenshot());
+          await page.evaluate(() => document.documentElement.style.setProperty('--manga-aa', '0px'));
+          const hard = decodePng(await page.screenshot());
+          await page.evaluate(() => document.documentElement.style.removeProperty('--manga-aa'));
+          for (const [name, top, bottom] of [['shell', 20, 380], ['panel', 40, 104], ['tile', 168, 232], ['dropzone', 296, 360]]) {
+            for (const [edge, y, step] of [['top', top, -1], ['bottom', bottom, 1]]) {
+              const start = Math.round((y - step * 8) * scale);
+              const control = innerInk(hard, start, step, scale);
+              const { coverage, longest } = innerInk(smooth, start, step, scale);
+              const label = `${width}@${scale} ${detail} ${name} ${edge}: ${coverage}, gap ${longest}, control ${control.coverage}`;
+              assert(coverage >= .8 && coverage > control.coverage && longest <= 24, label);
+            }
+          }
+        }
+      }
+    } finally { await page.close(); }
+  }
 });
 
 test('Accent paper and drawing guides retain placement, theme contrast and matching rails', async () => {
@@ -1319,7 +1381,8 @@ test('Control-sized surfaces follow Manga, Brush, Asymmetric and the frame scope
     for (const border of ['manga', 'brush']) {
       await page.evaluate(border => Object.assign(document.documentElement.dataset, { borderStyle: border, cornerStyle: 'square' }), border);
       for (const surface of await read()) {
-        assert(surface.clip.startsWith('polygon('), `${border} ${surface.selector}: irregular contour, got ${surface.clip}`);
+        if (border === 'manga' && surface.selector === '#alert') assert.equal(surface.clip, 'none', 'The info tail extends past the rectangular alert');
+        else assert(surface.clip.startsWith('polygon('), `${border} ${surface.selector}: irregular contour, got ${surface.clip}`);
         if (['#badge', '#alert', '#menu', '#popover', '#toast'].includes(surface.selector)) assert.equal(surface.border, '3px', `${border} ${surface.selector}: the border is the ink`);
       }
     }
@@ -1338,5 +1401,202 @@ test('Control-sized surfaces follow Manga, Brush, Asymmetric and the frame scope
     }
     await page.emulateMedia({ forcedColors: 'active' });
     for (const surface of await read()) assert.deepEqual([surface.clip, surface.steps], ['none', 'none'], `forced colors ${surface.selector}: standard shapes`);
+  } finally { await page.close(); }
+});
+
+test('Manga alert joins use a single coat of translucent info ink', async () => {
+  const page = await open('border=solid&outerBorderStyle=manga&corners=square&frameScope=all');
+  try {
+    await page.evaluate(() => {
+      document.body.innerHTML = `<div class="alert alert-info" role="status" tabindex="0" aria-label="Review ready">Review ready</div>`;
+    });
+    await page.addStyleTag({ content: '.alert { margin: 20px; height: 64px; --color-info-surface: rgba(20,140,240,.25); --color-info-border: rgba(20,140,240,.65); }' });
+    const alert = page.getByRole('status', { name: 'Review ready' });
+    const update = settings => page.evaluate(settings => Object.assign(document.documentElement.dataset, settings), settings);
+    for (const theme of ['light', 'dark']) {
+      for (const [frameDetail, border, cornerStyle] of [['large', 1, 'square'], ['large', 1, 'rounded'], ['small', 2, 'square'], ['medium', 3, 'square'], ['large', 4, 'square']]) {
+        await update({ theme, frameDetail, cornerStyle, borderStyle: border === 1 ? 'solid' : 'manga' });
+        const { data, width } = decodePng(await page.screenshot({ clip: { x: 20, y: 68, width: 80, height: 32 } }));
+        const rgb = (x, y) => [...data.slice(4 * (width * y + x), 4 * (width * y + x) + 3)];
+        const join = 16 - border, mouth = 24 + border, fill = rgb(60, 0), stroke = rgb(60, 15);
+        const matchesStroke = (pixel, label) => assert(pixel.every((c, i) => Math.abs(c - stroke[i]) <= 1), `${theme}/${border}px ${label}: expected ${stroke}, got ${pixel}`);
+        const matchesFill = (pixel, label) => assert(pixel.every((c, i) => Math.abs(c - fill[i]) <= 1), `${theme}/${border}px ${label}: expected ${fill}, got ${pixel}`);
+        assert.notDeepEqual(fill, stroke);
+        assert.notDeepEqual(fill, rgb(60, 24));
+        matchesStroke(rgb(0, 15), 'bottom-left outer corner');
+        matchesStroke(rgb(border - 1, 15), 'bottom-left inner corner');
+        matchesStroke(rgb(border, 15), 'bottom edge beside left border');
+        for (let y = join; y <= 16; y++) {
+          matchesFill(rgb(mouth + 4, y), `tail matches surface y=${y}`);
+          if (y < 16) {
+            matchesStroke(rgb(mouth - 1, y), `left mouth wall y=${y}`);
+            matchesStroke(rgb(mouth + 12, y), `right mouth wall y=${y}`);
+            matchesFill(rgb(mouth + 11, y), `right mouth inside stays filled y=${y}`);
+          }
+        }
+        matchesStroke(rgb(mouth, 16), 'tail stroke left top');
+        matchesStroke(rgb(mouth + 11, 16), 'tail stroke right top');
+        assert(await alert.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return getComputedStyle(el).clipPath === 'none' && document.elementFromPoint(box.left + 30, box.bottom + 2) !== el
+            && ['::before', '::after'].every(part => getComputedStyle(el, part).pointerEvents === 'none');
+        }));
+      }
+    }
+    await page.keyboard.press('Tab');
+    assert(await alert.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="ref-alert" class="alert alert-success">Ref</div>'));
+    for (const cornerStyle of ['rounded', 'asym']) {
+      await update({ borderStyle: 'solid', outerBorderStyle: 'manga', cornerStyle, frameScope: 'all' });
+      for (const media of [{ forcedColors: 'active' }, { forcedColors: 'none', media: 'print' }]) {
+        await page.emulateMedia(media);
+        assert(await alert.evaluate(el => {
+          const s = getComputedStyle(el), r = getComputedStyle(document.querySelector('#ref-alert'));
+          return s.marginBlockEnd === '0px' && s.borderBottomColor !== 'rgba(0, 0, 0, 0)'
+            && s.borderBottomLeftRadius === r.borderBottomLeftRadius && s.borderBottomRightRadius === r.borderBottomRightRadius
+            && ['::before', '::after'].every(part => getComputedStyle(el, part).display === 'none');
+        }), `${cornerStyle} ${JSON.stringify(media)}`);
+      }
+    }
+    await page.evaluate(() => document.querySelector('#ref-alert')?.remove());
+    await page.emulateMedia({ media: 'screen' });
+    const hasTail = () => alert.evaluate(el => !!getComputedStyle(el).getPropertyValue('--alert-tail-border'));
+    for (const variant of ['danger', 'warning', 'success', 'info alert-rail', 'info alert-loud', 'info alert-overlay']) {
+      await alert.evaluate((el, variant) => el.className = 'alert alert-' + variant, variant);
+      assert.equal(await hasTail(), false, variant);
+    }
+    await alert.evaluate(el => el.className = 'alert alert-info');
+    await update({ borderStyle: 'brush', outerBorderStyle: 'inherit' });
+    assert.equal(await hasTail(), false);
+    await update({ borderStyle: 'brush', outerBorderStyle: 'manga', frameScope: 'all' });
+    assert.equal(await hasTail(), false);
+    await update({ borderStyle: 'solid', outerBorderStyle: 'manga', cornerStyle: 'pixel' });
+    assert.equal(await hasTail(), false);
+    await update({ cornerStyle: 'square' });
+    await page.evaluate(() => document.body.dataset.cornerStyle = 'pixel');
+    assert.equal(await hasTail(), false);
+  } finally { await page.close(); }
+});
+
+test('Manga dividers keep a one-pixel footprint and decorations disappear on paper and in forced colors', async () => {
+  const page = await open('border=manga&frameScope=all&corners=square');
+  try {
+    await page.evaluate(() => {
+      document.body.innerHTML = `<div style="display:grid;gap:24px;padding:24px">
+        <hr class="separator"><div class="separator" data-slot="separator"></div><div class="separator-v"></div>
+        <div class="empty hatch"></div><div data-slot="empty-state"></div>
+        <span class="badge-burst"><span class="badge">Chapter 1</span></span><span class="badge">Ready</span>
+      </div>`;
+    });
+    const divider = page.locator('.separator');
+    const properties = () => divider.evaluateAll(nodes => nodes.map(el => {
+      const s = getComputedStyle(el);
+      return [s.height, s.marginBlock, s.pointerEvents, s.maskImage !== 'none'];
+    }));
+    assert.deepEqual(await properties(), Array(2).fill(['7px', '-3px', 'none', true]));
+    assert.deepEqual(await divider.first().screenshot(), await divider.last().screenshot());
+    assert.equal(await page.locator('.separator-v').evaluate(el => getComputedStyle(el).width), '1px');
+    const ornaments = page.locator('.empty, [data-slot="empty-state"], .badge-burst');
+    assert(await ornaments.evaluateAll(nodes => nodes.every(el => {
+      const s = getComputedStyle(el, '::before');
+      return s.maskImage !== 'none' && s.pointerEvents === 'none' && getComputedStyle(el).backgroundImage === 'none';
+    })));
+    assert.equal(await page.locator('.badge').last().evaluate(el => getComputedStyle(el, '::before').content), 'none');
+    for (const media of [{ forcedColors: 'active' }, { forcedColors: 'none', media: 'print' }]) {
+      await page.emulateMedia(media);
+      assert.deepEqual(await properties(), Array(2).fill(['1px', '0px', 'none', false]));
+      assert(await ornaments.evaluateAll(nodes => nodes.every(el => getComputedStyle(el, '::before').display === 'none')));
+    }
+  } finally { await page.close(); }
+});
+
+test('Screentone follows placement and strength while diagrams fall back to dots', async () => {
+  const page = await open('canvas&backgroundStyle=screentone&corners=square');
+  try {
+    await page.locator('#outer').evaluate(el => el.insertAdjacentHTML('beforeend', '<div class="diagram"><div class="diagram-canvas"></div></div>'));
+    for (const backgroundPlacement of ['inside', 'outside', 'both']) for (const backgroundStrength of ['quiet', 'visible']) {
+      const result = await page.evaluate(settings => {
+        Object.assign(document.documentElement.dataset, settings);
+        const layer = getComputedStyle(document.querySelector('#canvas'), '::before');
+        const diagram = getComputedStyle(document.querySelector('.diagram-canvas'), '::before');
+        return [layer.opacity, parseFloat(layer.marginTop) > 0, getComputedStyle(document.querySelector('#outer')).backgroundColor === 'rgba(0, 0, 0, 0)',
+          diagram.opacity, diagram.maskImage, diagram.backgroundImage.match(/radial-gradient/g)?.length];
+      }, { backgroundPlacement, backgroundStrength });
+      const opacity = backgroundStrength === 'visible' ? '0.22' : '0.14';
+      assert.deepEqual(result, [opacity, backgroundPlacement === 'inside', backgroundPlacement !== 'outside', opacity, 'none', 1]);
+    }
+    await page.evaluate(() => document.documentElement.dataset.diagramBackgroundStyle = 'grid');
+    assert(await page.locator('.diagram-canvas').evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('linear-gradient')));
+    await page.evaluate(() => {
+      document.documentElement.dataset.diagramBackgroundStyle = 'inherit';
+      document.body.insertAdjacentHTML('beforeend',
+        '<div data-background-style="momoi"><div id="nested-momoi" class="app-shell"></div></div>' +
+        '<div data-background-style="grid"><div class="diagram"><div id="nested-grid-diagram" class="diagram-canvas"></div></div>' +
+        '<div data-background-style="screentone"><div id="nested-tone-shell" class="app-shell" data-background-canvas></div>' +
+        '<div class="diagram"><div id="nested-tone-diagram" class="diagram-canvas"></div></div></div></div>');
+    });
+    assert.deepEqual(await page.evaluate(() => {
+      const momoi = getComputedStyle(document.querySelector('#nested-momoi'), '::before');
+      const diag = getComputedStyle(document.querySelector('#nested-grid-diagram'), '::before');
+      const tone = getComputedStyle(document.querySelector('#nested-tone-shell'), '::before');
+      const toneDiag = getComputedStyle(document.querySelector('#nested-tone-diagram'), '::before');
+      return [momoi.maskPosition, diag.backgroundImage.includes('linear-gradient'),
+        tone.maskRepeat, tone.maskPosition, toneDiag.backgroundImage.includes('radial-gradient')];
+    }), ['calc(100% - 8px) calc(100% - 8px)', true, 'no-repeat', '100% 0%', true]);
+  } finally { await page.close(); }
+});
+
+test('Manga focus lines clear the content and screentone preserves header and empty-state contrast', async () => {
+  const page = await open('canvas&outerBorderStyle=manga&backgroundStyle=screentone&backgroundStrength=visible&corners=square&marks=none');
+  try {
+    await page.evaluate(() => {
+      document.documentElement.dataset.primary = 'contrast';
+      document.body.innerHTML = `<div class="app-shell" data-variant="inset" data-layout="topbar"><main>
+        <header class="topbar" style="justify-content:end"><span class="muted">Page 1</span><button class="btn btn-primary">Export</button></header>
+        <div class="page"><div class="card"><div class="empty" role="region" aria-labelledby="title">
+          <strong id="title">No comments</strong><p>Start a discussion on this chapter.</p><button class="btn btn-primary">Add comment</button>
+        </div></div></div>
+      </main></div>`;
+    });
+    await page.addStyleTag({ content: '.hide-lines .empty::before { display:none } .hide-labels :is(.topbar, .empty) > * { visibility:hidden }' });
+    const labels = page.locator('.topbar > *, .empty > *');
+    const luminance = rgb => rgb.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+      .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    for (const theme of ['light', 'dark']) {
+      const minima = [Infinity, Infinity, Infinity, Infinity];
+      for (const width of [390, 1280]) for (const panelFill of ['solid', 'translucent', 'glass']) for (const paperTone of ['theme', 'accent']) {
+        await page.setViewportSize({ width, height: 600 });
+        await page.evaluate(settings => {
+          Object.assign(document.documentElement.dataset, settings);
+          document.body.className = '';
+        }, { theme, panelFill, paperTone });
+        const boxes = await labels.evaluateAll(nodes => nodes.map(el => {
+          const { x, y, right, bottom } = el.getBoundingClientRect();
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.fillStyle = getComputedStyle(el)[el.matches('button') ? 'backgroundColor' : 'color'];
+          ctx.fillRect(0, 0, 1, 1);
+          return { x, y, right, bottom, rgb: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+        }));
+        assert.equal(boxes.length, 5);
+        const capture = async className => {
+          await page.evaluate(value => document.body.className = value, className);
+          return decodePng(await page.screenshot()).data;
+        };
+        const full = await capture(''), plain = await capture('hide-lines'), paper = await capture('hide-labels');
+        assert(!full.every((v, i) => v === plain[i]), 'Focus lines paint outside the text');
+        for (const [index, box] of boxes.entries()) {
+          const ink = luminance(box.rgb);
+          for (let y = Math.ceil(box.y); y < box.bottom; y++) for (let x = Math.ceil(box.x); x < box.right; x++) {
+            const i = (y * width + x) * 4;
+            const bg = luminance([paper[i], paper[i + 1], paper[i + 2]]);
+            const slot = [0, 1, 2, 2, 3][index];
+            minima[slot] = Math.min(minima[slot], (Math.max(bg, ink) + .05) / (Math.min(bg, ink) + .05));
+            if (index >= 2) assert(full[i] === plain[i] && full[i + 1] === plain[i + 1] && full[i + 2] === plain[i + 2], `Focus lines overlap label ${index} at ${width}px`);
+          }
+        }
+      }
+      console.log(theme, 'header text/control, empty text/control', minima);
+      assert(minima.every((value, i) => value >= (i % 2 ? 3 : 4.5)));
+    }
   } finally { await page.close(); }
 });

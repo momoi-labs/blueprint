@@ -48,7 +48,7 @@ export interface AppearanceSettings {
   markScope: "panels" | "all" | "outer";
   shadowScope: "all" | "first" | "outer";
   markClearance: "normal" | "sheet";
-  backgroundStyle: "solid" | "dots" | "grid" | "crosses" | "construction" | "guides" | "fibers" | "momoi" | "momoi-repeat" | "enso" | "checker" | "glow" | "stripes" | "rings";
+  backgroundStyle: "solid" | "dots" | "grid" | "crosses" | "construction" | "guides" | "fibers" | "momoi" | "momoi-repeat" | "enso" | "checker" | "glow" | "stripes" | "rings" | "screentone";
   backgroundStrength: "quiet" | "visible";
   backgroundPlacement: "both" | "inside" | "outside";
   diagramBackgroundStyle: "inherit" | "solid" | "dots" | "grid" | "crosses" | "construction" | "guides" | "fibers";
@@ -104,7 +104,7 @@ const mainOptions = {
   markScope: ["panels", "all", "outer"],
   shadowScope: ["all", "first", "outer"],
   markClearance: ["normal", "sheet"],
-  backgroundStyle: ["solid", "dots", "grid", "crosses", "construction", "guides", "fibers", "momoi", "momoi-repeat", "enso", "checker", "glow", "stripes", "rings"],
+  backgroundStyle: ["solid", "dots", "grid", "crosses", "construction", "guides", "fibers", "momoi", "momoi-repeat", "enso", "checker", "glow", "stripes", "rings", "screentone"],
   backgroundStrength: ["quiet", "visible"],
   backgroundPlacement: ["both", "inside", "outside"],
   diagramBackgroundStyle: ["inherit", "solid", "dots", "grid", "crosses", "construction", "guides", "fibers"],
@@ -195,7 +195,7 @@ export function randomAppearance(current: AppearanceSettings, random = Math.rand
     visualStyle: pick(["default", "editorial"]), appShell: pick(["default", "inset"]),
     frameScope: pick(["outer", "panels", "all"]), markScope: pick(["outer", "panels", "all"]), shadowScope: pick(["outer", "first", "all"]),
     markClearance: pick(["normal", "sheet"]),
-    backgroundStyle: pick(["solid", "dots", "grid", "crosses", "construction", "guides", "fibers", "momoi", "momoi-repeat", "enso", "checker", "glow", "stripes", "rings"]),
+    backgroundStyle: pick(["solid", "dots", "grid", "crosses", "construction", "guides", "fibers", "momoi", "momoi-repeat", "enso", "checker", "glow", "stripes", "rings", "screentone"]),
     backgroundStrength: pick(["quiet", "visible"]), backgroundPlacement: pick(["inside", "outside", "both"]),
     frameDetail: pick(["small", "medium", "large"]), paperTone: pick(["theme", "accent"]), panelFill: pick(["solid", "translucent", "glass"]),
     shellBottom: pick(["default", "fill"]), shellBottomStyle: pick(["none", "fade"]), shellRight: pick(["default", "fill"]),

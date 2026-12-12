@@ -5,6 +5,7 @@ import { closeGenerator, field, openGenerator, tab } from "./settings-tabs.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
+import { decodePng } from "../../../scripts/lib/png.mjs";
 import { appearanceCode } from "../src/appearance-settings.ts";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -51,6 +52,98 @@ async function pickTheme(panel, name) {
   await panel.getByRole("radio", { name: `${name} theme`, exact: true }).check();
   await tab(panel, before.trim());
 }
+
+test('Manga preview keeps the chapter burst clear and switches to dots below 700px', async () => {
+  const page = await open('theme');
+  try {
+    await page.getByRole('button', { name: 'Manga board', exact: true }).click();
+    for (const width of [699, 700, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction(value => document.documentElement.dataset.backgroundStyle === value, width < 700 ? 'dots' : 'screentone');
+    }
+    for (const borderStyle of ['solid', 'manga']) {
+      if (borderStyle === 'manga') {
+        await page.evaluate(() => window.kisoAppearance.save({ ...window.kisoAppearance.read(), borderStyle: 'manga', outerBorderStyle: 'inherit' }));
+        await page.reload();
+      }
+      const chapter = page.locator('.gen-preview .badge-burst');
+      await chapter.waitFor();
+      assert.equal(await chapter.innerText(), 'Chapter 1');
+      assert.deepEqual(await chapter.evaluate(el => {
+        const burst = getComputedStyle(el, '::before'), badge = getComputedStyle(el.firstElementChild);
+        const box = el.getBoundingClientRect(), frame = el.closest('.gen-preview').getBoundingClientRect();
+        return [burst.zIndex, badge.zIndex, burst.opacity, burst.pointerEvents, burst.maskImage !== 'none',
+          box.left - 8 >= frame.left && box.right + 8 <= frame.right && box.top - 5 >= frame.top && box.bottom + 5 <= frame.bottom];
+      }), ['0', '1', '0.22', 'none', true, true]);
+      assert.equal(await page.locator('.badge-burst').count(), 1);
+    }
+  } finally { await page.close(); }
+});
+
+test('Screentone stays in the corner of each canvas and resets on nested overrides', async () => {
+  const page = await open('theme', 1280, 'light');
+  try {
+    await page.locator('.gen-preview').waitFor();
+    await page.evaluate(() => {
+      window.kisoAppearance.apply({ ...window.kisoAppearance.presetDefaults, backgroundStyle: 'screentone', backgroundStrength: 'visible' });
+      document.body.innerHTML = `<div class="app-shell" data-layout="topbar"><main>
+        <div class="app-shell" data-layout="topbar" data-background-canvas data-background-style="screentone"></div>
+      </main></div><div class="appearance-background-sample" data-background-style="screentone"></div><div class="layout-login"></div>`;
+    });
+    await page.addStyleTag({ content: `
+      .app-shell, .layout-login, .appearance-background-sample {
+        position: fixed !important; inset: 0 auto auto 0; width: 320px; height: 200px; min-height: 0 !important; background: white !important;
+      }
+      .app-shell main { background: transparent !important; margin: 0 !important; }
+      .app-shell main::before, .app-shell main::after { display: none; }
+    ` });
+    const layers = page.locator('.app-shell, .appearance-background-sample, .layout-login');
+    for (const layer of await layers.all()) {
+      await layer.evaluate(el => {
+        document.querySelectorAll('.app-shell, .appearance-background-sample, .layout-login').forEach(node => node.style.visibility = 'hidden');
+        el.style.visibility = 'visible';
+      });
+      const paint = await layer.evaluate(el => {
+        const s = getComputedStyle(el, '::before');
+        return [s.maskImage !== 'none', s.maskRepeat, s.backgroundSize, s.opacity];
+      });
+      assert.deepEqual(paint, [true, 'no-repeat', '8px 8px, 8px 8px', '0.22']);
+      const png = decodePng(await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } }));
+      const dots = (left, top) => {
+        let count = 0;
+        for (let y = top; y < top + 32; y++) for (let x = left; x < left + 32; x++) {
+          if (png.data[(y * png.width + x) * 4] < 252) count++;
+        }
+        return count;
+      };
+      assert(dots(288, 0) > 0);
+      assert.equal(dots(144, 84), 0);
+    }
+    for (const value of ['grid', 'screentone']) {
+      await page.evaluate(value => {
+        document.querySelectorAll('[data-background-style]').forEach(el => el.dataset.backgroundStyle = value);
+      }, value);
+      if (value === 'grid') assert(await layers.evaluateAll(nodes => nodes.every(el => {
+        const s = getComputedStyle(el, '::before');
+        return s.maskImage === 'none' && s.maskRepeat === 'repeat' && s.maskSize === s.backgroundSize.split(', ')[0];
+      })));
+    }
+    const nested = page.locator('[data-background-canvas]');
+    await nested.evaluate(el => el.dataset.backgroundStyle = 'momoi');
+    assert(await nested.evaluate(el => {
+      const s = getComputedStyle(el, '::before');
+      return s.maskImage.includes('svg') && s.maskSize === s.backgroundSize && s.maskPosition !== '100% 0%';
+    }));
+    await nested.evaluate(el => el.dataset.backgroundStyle = 'screentone');
+    for (const media of [{ forcedColors: 'active' }, { forcedColors: 'none', media: 'print' }]) {
+      await page.emulateMedia(media);
+      assert(await layers.evaluateAll(nodes => nodes.length === 4 && nodes.every(el => {
+        const s = getComputedStyle(el, '::before');
+        return s.display === 'none' || s.content === 'none';
+      })));
+    }
+  } finally { await page.close(); }
+});
 
 for (const width of [390, 1440]) test(`DetailSelect selects the last option by click and keyboard at ${width}px`, async () => {
   const page = await open('components/detail-select', width);

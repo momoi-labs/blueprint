@@ -471,10 +471,9 @@ drawing guides in its diagrams and a solid page gets solid diagrams. A page
 that set no canvas at all gets a dot grid, the lightest sign of a drawing
 surface.
 
-A diagram never repeats a background that belongs to one shell. `momoi`,
-`momoi-repeat` and `enso` are one mark and `rings` grows from one corner, so
-a second copy inside a panel reads as a shape inside a shape. Under those
-four the diagram paints the dot grid at the page's strength. `checker` and
+Diagrams use a dot grid at the page's strength when the page has a
+`momoi`, `momoi-repeat`, `enso`, `rings` or `screentone` background.
+This keeps shell marks and corner patterns out of the diagram. `checker` and
 `stripes` are even textures and `glow` is a wash with no shape, so the
 diagram follows them.
 

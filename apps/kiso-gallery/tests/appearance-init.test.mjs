@@ -92,9 +92,14 @@ test("random appearances preserve theme and produce supported frame combinations
     }
     backgrounds.add(next.backgroundStyle);
   }
-  assert.equal(backgrounds.size, 14);
+  assert.equal(backgrounds.size, 15);
   assert.equal(borders.size, 9);
   assert.equal(corners.size, 4);
+});
+
+test("existing grid saves keep the grid", () => {
+  const { dataset } = boot({ "kiso-gallery-appearance": JSON.stringify({ version: 3, backgroundStyle: "grid" }) });
+  assert.equal(dataset.backgroundStyle, "grid");
 });
 
 test("restores the complete appearance before React starts", () => {
