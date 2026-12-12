@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
-import { expectedPresetLabels, presetCompositions, readSourceCompositions } from "./combination-fixtures.mjs";
+import { expectedPresetLabels } from "./combination-fixtures.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 let server, browser, url;
@@ -16,10 +16,25 @@ after(async () => {
   if (server) await new Promise(resolve => server.httpServer.close(resolve));
 });
 
-test("the preset browser keeps all 11 compositions from 6e814f70", () => {
-  const compositions = JSON.parse(JSON.stringify(readSourceCompositions()));
-  assert.equal(compositions.length, 11);
-  assert.deepEqual(compositions, presetCompositions);
+test("the 11 preset labels stay stable and each look is distinct without its accent or theme", async () => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  try {
+    await page.goto(url + "#theme");
+    const presets = page.getByRole("region", { name: "Presets" });
+    await presets.waitFor();
+    const labels = await presets.locator("button[aria-pressed]").allTextContents();
+    assert.equal(labels.length, 11);
+    assert.deepEqual(labels, expectedPresetLabels);
+    const looks = new Set();
+    for (const name of labels) {
+      const preset = presets.getByRole("button", { name, exact: true });
+      await preset.click();
+      assert.equal(await preset.getAttribute("aria-pressed"), "true", name);
+      const { accent, theme, ...look } = await page.evaluate(() => window.kisoAppearance.read());
+      looks.add(JSON.stringify(look));
+    }
+    assert.equal(looks.size, labels.length);
+  } finally { await page.close(); }
 });
 
 for (const width of [390, 1280]) test(`preview, compare and edit a project at ${width}px`, async () => {
@@ -117,7 +132,7 @@ for (const width of [390, 1280]) test(`preview, compare and edit a project at ${
     await presets.waitFor();
     assert.deepEqual(await data(), edited);
 
-    await importConfig('<html lang="en" data-accent="cobalt" data-corner-style="rounded">');
+    await importConfig('<html lang="en" data-accent="cobalt" data-corner-style="rounded" data-shell-right="fill">');
     const before = await stored();
     await compare.click();
     await role("combobox", "Preset B").click();
@@ -127,9 +142,14 @@ for (const width of [390, 1280]) test(`preview, compare and edit a project at ${
     await button("Apply B").click();
     await button("Export").click();
     const json = await page.locator(".gen-export-json code").innerText();
-    assert.deepEqual(JSON.parse(json).appearance, {
+    const project = JSON.parse(json);
+    assert.deepEqual(project.appearance, {
       accent: "cobalt", cornerStyle: "rounded", backgroundStyle: "dots", cornerMarks: "none",
       outerCornerMarks: "ticks", markScope: "outer", shadowStyle: "none",
+      typeface: "dm-sans", neutral: "zinc", markSize: "small", backgroundStrength: "quiet",
+    });
+    assert.deepEqual(project.structure, {
+      shellRight: "fill", headerVariant: "plain", headerSize: "compact", appShellOuter: "compact",
     });
     await importConfig(json);
     const html = await page.locator(".gen-export code").first().innerText();
@@ -137,5 +157,12 @@ for (const width of [390, 1280]) test(`preview, compare and edit a project at ${
     assert.match(html, /data-accent="cobalt"/);
     assert.match(html, /data-background-style="dots"/);
     assert.doesNotMatch(html, /data-panel-fill/);
+    await tab("Look").click();
+    for (const name of expectedPresetLabels) {
+      await presets.getByRole("button", { name, exact: true }).click();
+      assert.equal((await data()).shellRight, "fill", name);
+    }
+    await button("Export").click();
+    assert.equal(JSON.parse(await page.locator(".gen-export-json code").innerText()).structure.shellRight, "fill");
   } finally { await page.close(); }
 });
