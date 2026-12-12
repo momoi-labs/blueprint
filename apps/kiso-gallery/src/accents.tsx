@@ -22,21 +22,21 @@ import {
 } from "@momoi-labs/kiso-react";
 
 const about: Record<Accent, string> = {
-  violet: "Momoi signature pairs rich violet buttons with lilac links in dark mode.",
+  violet: "Violet is the default accent. Momoi signature pairs violet buttons with lilac links in dark mode.",
   terracotta: "Fired clay buttons deepen to brick on hover in light mode. Copper marks selected rows.",
   teal: "Deep blue-green buttons turn mint in dark mode, with dark lettering and a cool green selection.",
   cobalt: "Royal blue buttons keep white lettering in both themes. Links turn ice blue on dark panels.",
-  nocturne: "Muted indigo buttons sit on cool slate panels. Links turn periwinkle in dark mode.",
+  nocturne: "The marketing site pairs muted indigo buttons with cool slate panels. Links turn periwinkle in dark mode.",
   tangerine: "Orange buttons use dark labels. Burnt orange links turn apricot in dark mode.",
-  red: "Vermilion actions sit beside softer red selections. Name destructive actions clearly.",
-  gold: "Yellow buttons darken to amber on light paper. Ochre marks the selected row in dark mode.",
+  red: "Vermilion buttons draw attention to admin actions. Softer reds mark selections. Name destructive actions clearly.",
+  gold: "On light paper, yellow buttons darken to amber on hover. Ochre marks the selected row in dark mode.",
   lime: "Neon green buttons keep dark labels. Links shift from olive on light paper to lime on dark panels.",
   plum: "Berry buttons turn rose in dark mode, with dark plum labels and wine-colored selections.",
   stone: "Warm gray links stay underlined. Buttons switch from dark umber to pale sandstone.",
   steel: "Blue-gray buttons keep white labels, with underlined links and blue selection marks.",
-  snes: "Console purple buttons turn lavender in dark mode. Selected rows use a muted violet gray.",
+  snes: "The Super Nintendo palette uses purple buttons in light mode and lavender in dark mode.",
   pine: "Forest green buttons turn sage in dark mode. The deeper greens stay in the selected rows.",
-  blueprint: "Drawing ink shifts from blue on light paper to pale blue on navy. Selections use a denser wash.",
+  blueprint: "Technical drawing ink shifts from blue on light paper to pale blue on navy. Selections use a denser wash.",
 };
 
 const steps = ["50", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
@@ -99,6 +99,7 @@ function measure(sample: HTMLElement) {
   };
   const read = () => luminance(context.getImageData(0, 0, 1, 1).data);
   return Object.fromEntries(checks.map(({ label, fg, bg }) => {
+    context.clearRect(0, 0, 1, 1);
     paint(elements.background.backgroundColor);
     if (bg !== "background" && bg !== "popover") paint(elements.card.backgroundColor);
     if (bg !== "background" && bg !== "card") paint(elements[bg].backgroundColor);
