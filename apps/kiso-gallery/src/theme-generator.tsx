@@ -145,6 +145,8 @@ export function ThemeGenerator({ compareWith, settings, onChange, onPreset, onRe
           <RadioGroupItem value="phone" label="Phone" icon={<Smartphone className="icon" aria-hidden="true" />} />
           <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />
         </RadioGroup>
+        {(look.borderStyle === "manga" || look.outerBorderStyle === "manga") &&
+          <span className="badge-burst"><Badge>Chapter 1</Badge></span>}
       </div>
       <div className="gen-frame" ref={frame} onLoadCapture={syncFrame}>
         <ThemePreview page={page} device={device} accent={look.accent} theme={look.theme} onPage={setPage} />

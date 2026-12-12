@@ -602,10 +602,10 @@ Dashed, Double, Side rail, Weighted base, or Offset.
 | `data-outer-corner-style` | `inherit` or a corner value | `inherit` |
 | `data-outer-corner-marks` | `inherit` or a mark value | `inherit` |
 | `data-mark-clearance` | `normal`, `sheet` | `normal` |
-| `data-background-style` | `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`, `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings` | `solid` |
+| `data-background-style` | `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`, `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings`, `screentone` | `solid` |
 | `data-background-strength` | `quiet`, `visible` | `quiet` |
 | `data-background-placement` | `inside`, `outside`, `both` | `both` |
-| `data-diagram-background-style` | `inherit`, `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers` | `inherit`: the page's background, or `dots` under `momoi`, `momoi-repeat`, `enso` and `rings` |
+| `data-diagram-background-style` | `inherit`, `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers` | `inherit`: the page's background, or `dots` under `momoi`, `momoi-repeat`, `enso`, `rings` and `screentone` |
 | `data-diagram-background-strength` | `inherit`, `quiet`, `visible` | `inherit` |
 | `data-paper-tone` | `theme`, `accent` | `theme` |
 | `data-frame-detail` | `small`, `medium`, `large` | `medium` |
@@ -721,6 +721,10 @@ These gallery defaults do not change the CSS defaults for package consumers.
 Random chooses compatible appearance settings while keeping the selected theme.
 
 Frame detail scales Manga's stroke and slant, and Brush's stroke width.
+Manga softens the inner edge of each ink stroke. The `--manga-aa` value
+sets the distance on each side of the edge, 0.75px by default and 0.5px
+at 2dppx or higher.
+
 Corner size controls Rounded, Asymmetric and Pixel. The gallery groups these
 controls under Main style. Outer frame overrides live in a collapsed
 Customize outer frame disclosure and share the size settings.
@@ -733,6 +737,10 @@ the watermark does not shrink the frame. Quiet and Visible use 14% and 22%
 opacity on the background layer only.
 `momoi-repeat` is a separate tiled option. Both use the SVG as an alpha mask
 painted with `--color-accent-400`, so the motif follows the selected accent.
+
+`screentone` repeats two staggered dots every 8px. The pattern fades from
+the top right and leaves the center clear. Quiet and Visible use 14% and
+22% opacity. Manga board switches to `dots` below 700px.
 
 `enso` shows the Kiso symbol once at the center of the canvas, sized to 70%
 of the smaller viewport dimension. It uses the selected accent ink and the

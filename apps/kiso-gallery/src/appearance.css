@@ -101,6 +101,15 @@ html[data-border-style="offset"] :is(.kiso-react-dialog, .kiso-react-drawer, .ki
   background-repeat: var(--canvas-repeat);
   opacity: var(--canvas-opacity, .22);
 }
+.appearance-background-sample[data-background-style="screentone"]::before {
+  mask-image: radial-gradient(ellipse 68% 78% at 100% 0%, #000 0%, transparent 82%);
+  mask-size: 100% 100%;
+  mask-position: right top;
+  mask-repeat: no-repeat;
+}
+@media (forced-colors: active), print {
+  .appearance-background-sample[data-background-style="screentone"]::before { display: none; }
+}
 .appearance-background-sample[data-background-style="momoi"] { --canvas-size: 35px auto; --canvas-position: right var(--spacing-sm) bottom var(--spacing-sm); }
 .appearance-background-sample[data-background-style="momoi-repeat"] { --canvas-size: 48px 48px; }
 .appearance-options-wide .appearance-background-sample[data-background-style="momoi"] { --canvas-size: 64px auto; }

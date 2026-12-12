@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { appearanceOptions, presetDefaults } from "../src/appearance-settings.ts";
-import { projectShareText, readShare, settingsText, shareCode } from "../src/appearance-share.ts";
+import { projectShareText, readShare, settingsText, shareCode, shareLink } from "../src/appearance-share.ts";
 import {
   applyPresetToProjectConfig, checkTuiDivergence, exportedPatch, exportProjectHtml, exportRustSnippet, fieldClass,
   importProjectHtml, parseProjectConfig, projectFromSettings, projectPreviewDefaults, settingsFromProject,
@@ -63,6 +63,20 @@ test("importing a project and exporting it without edits returns the same attrib
     const exported = exportProjectHtml(result.config);
     assert.deepEqual(attributeSet(exported), attributeSet(markup), name);
     assert.deepEqual(plain(importProjectHtml(exported, source).config), plain(result.config), name);
+  }
+});
+
+test("grid and screentone survive gallery and project links and HTML export", () => {
+  for (const backgroundStyle of ["grid", "screentone"]) {
+    const look = { ...source.defaults, backgroundStyle, phoneBackgroundStyle: "dots" };
+    const link = shareLink(look, source, {}, "https://example.test/#theme");
+    assert.equal(readShare(link, source).settings.backgroundStyle, backgroundStyle);
+    const project = projectFromSettings(look);
+    const code = Buffer.from(projectShareText(project)).toString("base64url");
+    const decoded = readShare(`https://example.test/?appearance=${code}#theme`, source);
+    const { config } = importProjectHtml(exportProjectHtml(decoded.project), source);
+    assert.equal(config.appearance.backgroundStyle, backgroundStyle);
+    assert.equal(config.appearance.phone.backgroundStyle, "dots");
   }
 });
 

@@ -2893,6 +2893,10 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --corner-panel-shadow: initial;
   --appearance-ink-clip: none;
 }
+:root { --manga-aa: .75px; }
+@media (min-resolution: 2dppx) {
+  :root { --manga-aa: .5px; }
+}
 [data-frame-detail="small"] { --frame-detail: .7; }
 [data-frame-detail="medium"] { --frame-detail: 1; }
 [data-frame-detail="large"] { --frame-detail: 1.4; }
@@ -2904,13 +2908,13 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
   --appearance-ink-clip: polygon(var(--panel-shadow-ink-contour));
   --appearance-ink-images:
     linear-gradient(var(--color-foreground), var(--color-foreground)),
-    linear-gradient(to bottom right, var(--color-foreground) 50%, transparent 50%),
+    linear-gradient(to bottom right, var(--color-foreground) calc(50% - var(--manga-aa)), transparent calc(50% + var(--manga-aa))),
     linear-gradient(var(--color-foreground), var(--color-foreground)),
-    linear-gradient(to top right, transparent 50%, var(--color-foreground) 50%),
+    linear-gradient(to top right, transparent calc(50% - var(--manga-aa)), var(--color-foreground) calc(50% + var(--manga-aa))),
     linear-gradient(var(--color-foreground), var(--color-foreground)),
-    linear-gradient(to bottom left, transparent 50%, var(--color-foreground) 50%),
+    linear-gradient(to bottom left, transparent calc(50% - var(--manga-aa)), var(--color-foreground) calc(50% + var(--manga-aa))),
     linear-gradient(var(--color-foreground), var(--color-foreground)),
-    linear-gradient(to top right, var(--color-foreground) 50%, transparent 50%);
+    linear-gradient(to top right, var(--color-foreground) calc(50% - var(--manga-aa)), transparent calc(50% + var(--manga-aa)));
   --appearance-ink-image-size: 100% round(up, calc(2px * var(--frame-detail, 1)), 1px), 100% calc(5px * var(--frame-detail, 1)), round(up, calc(2px * var(--frame-detail, 1)), 1px) 100%, round(up, calc(2px * var(--frame-detail, 1)), 1px) 100%, 100% round(up, calc(2px * var(--frame-detail, 1)), 1px), 100% calc(3px * var(--frame-detail, 1)), round(up, calc(2px * var(--frame-detail, 1)), 1px) 100%, round(up, calc(2px * var(--frame-detail, 1)), 1px) 100%;
   --appearance-ink-image-position: left top, left top round(up, calc(2px * var(--frame-detail, 1)), 1px), right top, right round(up, calc(2px * var(--frame-detail, 1)), 1px) top, left bottom, left bottom round(up, calc(2px * var(--frame-detail, 1)), 1px), left top, left round(up, calc(2px * var(--frame-detail, 1)), 1px) top;
   --appearance-overlay-inset: calc(-1 * round(up, calc(8px * var(--frame-detail, 1)), 1px));
@@ -4068,11 +4072,13 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 }
 
 /* Canvas backgrounds belong to one shell, never to its cards or overlays. */
-:where([data-background-style="momoi"], [data-background-style="momoi-repeat"], [data-background-style="enso"], [data-background-style="rings"]) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: initial; --canvas-mask-color: initial; --canvas-pattern: initial; --canvas-size: initial; --canvas-repeat: initial; --canvas-position: initial; }
+:where([data-background-style="momoi"], [data-background-style="momoi-repeat"], [data-background-style="enso"], [data-background-style="rings"], [data-background-style="screentone"]) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: initial; --canvas-mask-color: initial; --canvas-pattern: initial; --canvas-size: initial; --canvas-repeat: initial; --canvas-position: initial; --canvas-mask-size: initial; --canvas-mask-position: initial; --canvas-mask-repeat: initial; }
+:where([data-background-style="screentone"] [data-background-style]:not([data-background-style="momoi"], [data-background-style="momoi-repeat"], [data-background-style="enso"], [data-background-style="rings"], [data-background-style="screentone"])) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: inherit; --canvas-mask-color: inherit; --canvas-pattern: inherit; --canvas-size: inherit; --canvas-repeat: inherit; --canvas-position: inherit; --canvas-mask-size: initial; --canvas-mask-position: initial; --canvas-mask-repeat: initial; }
+:where([data-background-style="screentone"] [data-background-style]:not([data-background-style="screentone"]) :is([data-background-style="momoi"], [data-background-style="momoi-repeat"], [data-background-style="enso"], [data-background-style="rings"], [data-background-style="screentone"])) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: initial; --canvas-mask-color: initial; --canvas-pattern: initial; --canvas-size: initial; --canvas-repeat: initial; --canvas-position: initial; --canvas-mask-size: initial; --canvas-mask-position: initial; --canvas-mask-repeat: initial; }
 :where([data-background-style="rings"], [data-diagram-background-style]:not([data-diagram-background-style="inherit"])) :where(.diagram:not([data-background-strength])) .diagram-canvas { --canvas-opacity: .14; }
 :where(:is([data-background-style="rings"], [data-diagram-background-style]:not([data-diagram-background-style="inherit"]))[data-background-strength="visible"]) :where(.diagram:not([data-background-strength])) .diagram-canvas { --canvas-opacity: .22; }
 [data-background-style],
-:where([data-diagram-background-style]:not([data-diagram-background-style="inherit"])) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: none; --canvas-mask-color: transparent; --canvas-pattern: none; --canvas-size: auto; --canvas-repeat: repeat; --canvas-position: left top; }
+:where([data-diagram-background-style]:not([data-diagram-background-style="inherit"])) :where(.diagram:not([data-background-style])) .diagram-canvas { --canvas-mask: none; --canvas-mask-color: transparent; --canvas-pattern: none; --canvas-size: auto; --canvas-repeat: repeat; --canvas-position: left top; --canvas-mask-size: initial; --canvas-mask-position: initial; --canvas-mask-repeat: initial; }
 [data-background-strength="quiet"],
 :where([data-diagram-background-strength="quiet"]) :where(.diagram:not([data-background-strength])) .diagram-canvas { --canvas-opacity: .14; }
 [data-background-strength="visible"],
@@ -4083,6 +4089,17 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 :where([data-diagram-background-style="dots"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
   --canvas-pattern: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1px);
   --canvas-size: var(--spacing-xl) var(--spacing-xl);
+}
+[data-background-style="screentone"] {
+  --canvas-pattern: radial-gradient(circle at 2px 2px, var(--color-border-strong) 1px, transparent 1.4px),
+    radial-gradient(circle at 6px 6px, var(--color-border-strong) 1px, transparent 1.4px);
+  --canvas-size: 8px 8px;
+  --canvas-repeat: repeat;
+  --canvas-mask-color: transparent;
+  --canvas-mask: radial-gradient(ellipse 100% 100% at 100% 0%, #000 0%, rgba(0, 0, 0, .65) 42%, transparent 78%);
+  --canvas-mask-size: min(48%, 360px) min(58%, 320px);
+  --canvas-mask-position: right top;
+  --canvas-mask-repeat: no-repeat;
 }
 [data-background-style="grid"],
 :where([data-diagram-background-style="grid"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
@@ -4260,9 +4277,9 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   pointer-events: none;
   background-color: var(--canvas-mask-color, transparent);
   mask-image: var(--canvas-mask, none);
-  mask-size: var(--canvas-size);
-  mask-position: var(--canvas-position);
-  mask-repeat: var(--canvas-repeat);
+  mask-size: var(--canvas-mask-size, var(--canvas-size));
+  mask-position: var(--canvas-mask-position, var(--canvas-position));
+  mask-repeat: var(--canvas-mask-repeat, var(--canvas-repeat));
   background-image: var(--canvas-pattern);
   background-size: var(--canvas-size);
   background-position: var(--canvas-position);
@@ -4638,6 +4655,114 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 @media (min-width: 721px) {
   .lifecycle > .cluster-status > .badge.badge { clip-path: none; border-inline-start-width: 1px; }
   .lifecycle > .cluster-status > .badge.badge::after { content: none; }
+}
+
+:where([data-border-style="manga"], [data-outer-border-style="manga"]) {
+  & :is(.empty, [data-slot="empty-state"]) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    &.hatch { background-image: none; }
+    & > * { position: relative; z-index: 1; }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--color-foreground);
+      opacity: .12;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 180' preserveAspectRatio='none'%3E%3Cpath d='M0 0H16L122 48ZM90 0H99L192 40ZM200 0H210L256 28ZM390 0H400L344 28ZM500 0H510L408 40ZM584 0H600L478 48ZM600 115V130L534 100ZM510 180H522L410 145ZM380 180H390L346 154ZM210 180H220L254 154ZM78 180H90L190 145ZM0 115V130L66 100Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+  }
+
+  & .separator:not(.separator-v) {
+    height: 7px;
+    margin-block: -3px;
+    pointer-events: none;
+    background-color: var(--color-border-strong);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 7' preserveAspectRatio='none'%3E%3Cpath d='M0 5L600 0V1L0 6.5Z'/%3E%3Cpath opacity='.35' d='M0 6.5L600 2V2.5L0 7Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    @media (forced-colors: active), print {
+      height: 1px;
+      margin-block: 0;
+      mask-image: none;
+      background-color: var(--color-border);
+    }
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+
+  & .badge-burst {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -5px -8px;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--color-accent);
+      opacity: .22;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath d='M60 0L70 8 92 2 86 13 118 12 96 20 116 30 88 28 96 39 72 32 60 40 48 32 24 39 32 28 4 30 24 20 2 12 34 13 28 2 50 8Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+    & > .badge { position: relative; z-index: 1; }
+  }
+
+  @media (forced-colors: active), print {
+    & :is(.empty, [data-slot="empty-state"], .badge-burst)::before { display: none; }
+  }
+}
+
+:where([data-border-style="manga"], [data-outer-border-style="manga"]):not(:where([data-corner-style="pixel"][data-frame-scope="all"], [data-border-style="brush"][data-frame-scope="all"])) .alert.alert-info:where(:not(.alert-rail, .alert-loud, .alert-overlay)):not([data-corner-style="pixel"] .alert, [data-border-style="brush"] .alert) {
+  --alert-tail-border: 1px;
+  --alert-tail-direction: to right;
+  position: relative;
+  clip-path: none;
+  margin-block-end: calc(var(--spacing-sm) + 8px);
+  border-block-end-width: 0;
+  padding-block-end: calc(var(--spacing-md) + var(--alert-tail-border));
+  @media screen and (forced-colors: none) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  background:
+    linear-gradient(var(--alert-tail-direction),
+      var(--color-info-border) 0 24px,
+      var(--alert-surface) 24px 36px,
+      var(--color-info-border) 36px) bottom / 100% var(--alert-tail-border) no-repeat padding-box,
+    linear-gradient(var(--alert-surface), var(--alert-surface)) top / 100% calc(100% - var(--alert-tail-border)) no-repeat padding-box;
+  &:dir(rtl) { --alert-tail-direction: to left; }
+  &:where([data-border-style="manga"][data-frame-scope="all"] .alert) {
+    --alert-tail-border: round(calc(3px * var(--frame-detail, 1)), 1px);
+  }
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 24px;
+    width: 12px;
+    height: 9px;
+    pointer-events: none;
+  }
+  &::before {
+    background-color: var(--color-info-border);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1.5L3 9 10 0H12V1.5L2 12 0 1.5Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  &::after {
+    background-color: var(--alert-surface);
+    clip-path: polygon(1.5px 0, 10px 0, 3px 75%);
+  }
+  @media (forced-colors: active), print {
+    border-block-end-width: var(--alert-tail-border);
+    padding-block-end: var(--spacing-md);
+    background: var(--alert-surface);
+    margin-block-end: 0;
+    &::before, &::after { display: none; }
+  }
 }
 
 /* Patterns can pass behind page labels. Raise secondary text to full contrast
@@ -5101,13 +5226,13 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   color: var(--choice-border);
   background-image:
     linear-gradient(currentColor, currentColor),
-    linear-gradient(to bottom right, currentColor 50%, transparent 50%),
+    linear-gradient(to bottom right, currentColor calc(50% - var(--manga-aa)), transparent calc(50% + var(--manga-aa))),
     linear-gradient(currentColor, currentColor),
-    linear-gradient(to top right, transparent 50%, currentColor 50%),
+    linear-gradient(to top right, transparent calc(50% - var(--manga-aa)), currentColor calc(50% + var(--manga-aa))),
     linear-gradient(currentColor, currentColor),
-    linear-gradient(to bottom left, transparent 50%, currentColor 50%),
+    linear-gradient(to bottom left, transparent calc(50% - var(--manga-aa)), currentColor calc(50% + var(--manga-aa))),
     linear-gradient(currentColor, currentColor),
-    linear-gradient(to top right, currentColor 50%, transparent 50%);
+    linear-gradient(to top right, currentColor calc(50% - var(--manga-aa)), transparent calc(50% + var(--manga-aa)));
 }
 :where([data-frame-scope="all"][data-border-style="brush"]) :is(.radio-item:where(.radio-group[data-variant="tiles"] > *), .file-dropzone)::before {
   box-shadow: inset 0 0 0 calc(5px * var(--frame-detail, 1)) var(--choice-border);

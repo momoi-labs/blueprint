@@ -116,9 +116,9 @@
      an image for the line patterns. */
   background-color: var(--canvas-mask-color, transparent);
   mask-image: var(--canvas-mask, none);
-  mask-size: var(--canvas-size);
-  mask-position: var(--canvas-position);
-  mask-repeat: var(--canvas-repeat);
+  mask-size: var(--canvas-mask-size, var(--canvas-size));
+  mask-position: var(--canvas-mask-position, var(--canvas-position));
+  mask-repeat: var(--canvas-mask-repeat, var(--canvas-repeat));
   background-image: var(--canvas-pattern, none);
   background-size: var(--canvas-size);
   background-position: var(--canvas-position);
@@ -168,7 +168,7 @@
 .layout-login-mobile {
   display: none;
 }
-@media (forced-colors: active) {
+@media (forced-colors: active), print {
   .layout-login::before { display: none; }
 }
 @container (max-width: 1050px) {
