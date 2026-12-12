@@ -1,0 +1,21 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products / Shuriken, four point Edit                                      Shop open   ◎
+
+ SHOP
+                      Edit Shuriken, four point
+  ▦ Overview          Unsaved changes. Save them before you leave.
+▌ ▣ Products       •
+ INSIGHTS             Name *
+                       Shuriken, four point
+  ∿ Charts            SKU
+  ▤ Reports            SHU-0406
+                      The SKU stays the same for the life of the product.
+                      Category
+                       Throwing
+                      Price (USD)
+                       24.00
+                      Stock
+                       242
+                      The shop reorders at 60 units.
+
+                       Discard      Save

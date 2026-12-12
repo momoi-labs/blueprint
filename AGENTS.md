@@ -1,5 +1,7 @@
 ## Agent skills
 
+Read `STRATEGY.md` before changing product behavior or UI.
+
 For design-system consumption rules, read [`kiso/AGENTS.md`](kiso/AGENTS.md).
 
 For the default architecture of Momoi Labs web applications, read

@@ -1,25 +1,23 @@
 //! The Kiso layout templates in a terminal, as the web gallery shows them:
 //! the Tabi & Smoke back office's sign-in, its products (list, record, new
 //! one, delete), its overview, its charts and its monthly reports.
-//!
-//! Run: cargo run --manifest-path crates/tui-kiso/Cargo.toml --example screens
-//! Options: --page <login|crud|dashboard|charts|reports|report>,
-//! --accent <name>, --light, --snapshot <dir>, --json <file>
 
 use std::io::IsTerminal;
+
+mod store;
+use store::data::{Month, Product, MONTHS, PRODUCTS};
 use std::path::Path;
 use std::process::ExitCode;
 
 use ratatui::backend::TestBackend;
 use ratatui::buffer::{Buffer, Cell};
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::symbols::Marker;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Axis, Chart, Dataset, GraphType, Sparkline, Widget};
 use ratatui::{Frame, Terminal};
 use tui_kiso::{
-    set_background, set_foreground, Act, AppShell, Columns, Field, Form, KeyHints, Mark, Page, Question, Scroll, Side, SideItem,
+    AppShell, Columns, Field, Form, KeyHints, Mark, Page, Question, Scroll, Side, SideItem,
     Sidebar, StatusBadge, Tabs, Theme, Title, wrap, ACCENTS,
 };
 
@@ -30,36 +28,19 @@ const SMALL: (u16, u16) = (80, 24);
 const TALL: (u16, u16) = (100, 40);
 
 const USAGE: &str = "\
-Usage: screens [--page <id>] [--accent <name>] [--light] [--snapshot <dir>] [--json <file>]
+Usage: screens [--page <id>] [--accent <name>] [--light | --dark] [--text]
+               [--as-of <YYYY-MM-DD>] [--snapshot <dir>] [--json <file>]
+               [--graphics-snapshots <dir>]
 
-  --page <id>        Start on login, crud, dashboard, charts, reports or report
-                     (default: login).
-  --accent <name>    Start in this accent (default: the first).
-  --light            Start in the light theme.
-  --snapshot <dir>   Draw every screen to HTML files in <dir> and exit.
-  --json <file>      Write every screen in every theme as JSON for the Kiso
-                     site and exit.";
-
-struct Product {
-    name: &'static str,
-    sku: &'static str,
-    price: &'static str,
-    stock: u64,
-    reorder: u64,
-    sold: u64,
-}
-
-impl Product {
-    fn status(&self) -> (&'static str, Tone) {
-        if self.stock == 0 {
-            ("Out of stock", Tone::Danger)
-        } else if self.stock <= self.reorder {
-            ("Low stock", Tone::Neutral)
-        } else {
-            ("In stock", Tone::Success)
-        }
-    }
-}
+  --page <id>                 Start on dashboard, crud, charts, reports, report
+                              or login (default: dashboard).
+  --accent <name>             Start in this accent (default: Stone on SNES).
+  --light | --dark            Choose the initial theme (default: light).
+  --text                      Start in text mode.
+  --as-of <YYYY-MM-DD>         Use this UTC date for the shop activity sample.
+  --snapshot <dir>            Draw the text screens to HTML files and exit.
+  --json <file>                Write the text screens for the Kiso gallery and exit.
+  --graphics-snapshots <dir>   Draw the pixel previews for the Kiso gallery and exit.";
 
 #[derive(Clone, Copy)]
 enum Tone {
@@ -77,34 +58,6 @@ impl Tone {
         }
     }
 }
-
-const PRODUCTS: [Product; 7] = [
-    Product { name: "Shuriken, four point", sku: "SHU-0406", price: "$24.00", stock: 182, reorder: 60, sold: 96 },
-    Product { name: "Kunai, classic", sku: "KUN-0101", price: "$18.50", stock: 64, reorder: 40, sold: 71 },
-    Product { name: "Smoke bomb, grey", sku: "SMK-0303", price: "$12.00", stock: 0, reorder: 50, sold: 88 },
-    Product { name: "Grappling hook, 15 m", sku: "GRP-0015", price: "$89.00", stock: 9, reorder: 20, sold: 23 },
-    Product { name: "Tabi boots, split toe", sku: "TAB-0042", price: "$54.00", stock: 31, reorder: 15, sold: 34 },
-    Product { name: "Water shoes, mizugumo", sku: "MIZ-0007", price: "$120.00", stock: 4, reorder: 5, sold: 7 },
-    Product { name: "Night suit, midnight blue", sku: "SUT-0021", price: "$64.00", stock: 48, reorder: 20, sold: 29 },
-];
-
-struct Month {
-    name: &'static str,
-    period: &'static str,
-    prepared: &'static str,
-    days: [&'static str; 3],
-    first: i32,
-    orders: &'static str,
-    revenue: &'static str,
-    average: &'static str,
-    on_time: u64,
-}
-
-const MONTHS: [Month; 3] = [
-    Month { name: "September 2026", period: "1 to 30 September", prepared: "1 October", days: ["09-01", "09-15", "09-30"], first: 61, orders: "312", revenue: "$18,420", average: "$59.04", on_time: 96 },
-    Month { name: "August 2026", period: "1 to 31 August", prepared: "1 September", days: ["08-01", "08-15", "08-30"], first: 31, orders: "286", revenue: "$16,390", average: "$57.31", on_time: 94 },
-    Month { name: "July 2026", period: "1 to 31 July", prepared: "3 August", days: ["07-01", "07-15", "07-30"], first: 1, orders: "241", revenue: "$13,105", average: "$54.38", on_time: 91 },
-];
 
 /// Why a sign-in failed, as the web example's results.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -179,83 +132,11 @@ struct App {
     create: Form,
     scroll: Scroll,
     month: usize,
-    quit: bool,
 }
 
 impl App {
     fn new(theme: Theme) -> Self {
-        Self { theme, screen: Screen::Login(None), login: login_form(None), edit: edit_form(), create: create_form(), scroll: Scroll::default(), month: 0, quit: false }
-    }
-
-    fn key(&mut self, key: KeyEvent) {
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
-            self.quit = true;
-            return;
-        }
-        // The sidebar's pages, from any page that has the sidebar.
-        if matches!(self.screen, Screen::List | Screen::Dashboard | Screen::Charts | Screen::Reports | Screen::Report(_)) {
-            match key.code {
-                KeyCode::Char('o') => return self.open(Screen::Dashboard),
-                KeyCode::Char('p') => return self.open(Screen::List),
-                KeyCode::Char('c') => return self.open(Screen::Charts),
-                KeyCode::Char('r') => return self.open(Screen::Reports),
-                KeyCode::Char('q') => {
-                    self.quit = true;
-                    return;
-                }
-                _ => {}
-            }
-        }
-        match self.screen {
-            Screen::Login(_) => match self.login.key(key) {
-                Act::Submit | Act::Press(_) => self.open(Screen::Dashboard),
-                Act::Cancel => self.quit = true,
-                Act::None => {}
-            },
-            Screen::Dashboard | Screen::Charts => {}
-            Screen::Reports => match key.code {
-                KeyCode::Char('j') | KeyCode::Down => self.month = (self.month + 1).min(MONTHS.len() - 1),
-                KeyCode::Char('k') | KeyCode::Up => self.month = self.month.saturating_sub(1),
-                KeyCode::Enter => self.open(Screen::Report(self.month)),
-                _ => {}
-            },
-            Screen::Report(_) => {
-                if key.code == KeyCode::Esc {
-                    self.open(Screen::Reports);
-                }
-            }
-            Screen::List => match key.code {
-                KeyCode::Enter => self.open(Screen::Detail),
-                KeyCode::Char('n') => self.open(Screen::Create),
-                _ => {}
-            },
-            Screen::Detail => match key.code {
-                KeyCode::Char('x') => self.open(Screen::Delete),
-                KeyCode::Esc => self.open(Screen::List),
-                _ => {
-                    if self.edit.key(key) == Act::Cancel {
-                        self.open(Screen::List);
-                    }
-                }
-            },
-            Screen::Create => match self.create.key(key) {
-                Act::Cancel => self.open(Screen::List),
-                Act::Submit | Act::Press(_) => {
-                    self.create = create_form();
-                    self.open(Screen::List);
-                }
-                Act::None => {}
-            },
-            Screen::Delete => match key.code {
-                KeyCode::Enter => self.open(Screen::List),
-                _ => self.open(Screen::Detail),
-            },
-        }
-    }
-
-    fn open(&mut self, screen: Screen) {
-        self.screen = screen;
-        self.scroll.top();
+        Self { theme, screen: Screen::Login(None), login: login_form(None), edit: edit_form(), create: create_form(), scroll: Scroll::default(), month: 0 }
     }
 
     fn sidebar(&self) -> Sidebar<'_> {
@@ -772,34 +653,64 @@ fn create_form() -> Form {
 }
 // gallery end
 
-/// The first screen, the accent, light, and where to write a snapshot or JSON.
-type Options = (Screen, usize, bool, Option<String>, Option<String>);
+struct Options {
+    screen: Screen,
+    accent: Option<usize>,
+    light: Option<bool>,
+    text: bool,
+    snapshot: Option<String>,
+    json: Option<String>,
+    graphics: Option<String>,
+    as_of: Option<chrono::NaiveDate>,
+}
 
 fn parse() -> Result<Options, String> {
-    let (mut screen, mut accent, mut light, mut snapshot, mut json) = (Screen::Login(None), 0, false, None, None);
+    let mut options = Options {
+        screen: Screen::Dashboard,
+        accent: None,
+        light: None,
+        text: false,
+        snapshot: None,
+        json: None,
+        graphics: None,
+        as_of: None,
+    };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--accent" => {
                 let name = args.next().ok_or("--accent needs a name")?;
-                accent = ACCENTS.iter().position(|a| a.name == name).ok_or(format!("unknown accent {name}"))?;
+                options.accent = Some(ACCENTS.iter().position(|a| a.name == name).ok_or(format!("unknown accent {name}"))?);
             }
             "--page" => {
                 let id = args.next().ok_or("--page needs an id")?;
-                screen = PAGES.iter().find(|page| page.0 == id).ok_or(format!("unknown page {id}"))?.3[0].0;
+                options.screen = match id.as_str() {
+                    "overview" => Screen::Dashboard,
+                    "products" => Screen::List,
+                    id => PAGES.iter().find(|page| page.0 == id).ok_or(format!("unknown page {id}"))?.3[0].0,
+                };
             }
-            "--light" => light = true,
-            "--snapshot" => snapshot = Some(args.next().ok_or("--snapshot needs a directory")?),
-            "--json" => json = Some(args.next().ok_or("--json needs a file")?),
+            "--light" | "--dark" => options.light = Some(arg == "--light"),
+            "--text" => options.text = true,
+            "--snapshot" => options.snapshot = Some(args.next().ok_or("--snapshot needs a directory")?),
+            "--json" => options.json = Some(args.next().ok_or("--json needs a file")?),
+            "--graphics-snapshots" => options.graphics = Some(args.next().ok_or("--graphics-snapshots needs a directory")?),
+            "--as-of" => {
+                let date = args.next().ok_or("--as-of needs a UTC date (YYYY-MM-DD)")?;
+                options.as_of = Some(chrono::NaiveDate::parse_from_str(&date, "%Y-%m-%d")
+                    .ok().filter(|date| date >= &chrono::NaiveDate::from_ymd_opt(1970, 1, 1).unwrap()
+                        && date <= &chrono::NaiveDate::from_ymd_opt(9999, 12, 31).unwrap())
+                    .ok_or("use a valid UTC date with --as-of (YYYY-MM-DD)")?);
+            }
             "-h" | "--help" => return Err(String::new()),
             other => return Err(format!("unknown option {other}")),
         }
     }
-    Ok((screen, accent, light, snapshot, json))
+    Ok(options)
 }
 
 fn main() -> ExitCode {
-    let (first, accent, light, snapshot_dir, json) = match parse() {
+    let options = match parse() {
         Ok(options) => options,
         Err(message) => {
             if !message.is_empty() {
@@ -809,42 +720,7 @@ fn main() -> ExitCode {
             return ExitCode::from(if message.is_empty() { 0 } else { 2 });
         }
     };
-    let tokens = ACCENTS[accent].tokens(light);
-    if let Some(file) = json {
-        return match export(Path::new(&file), accent, light) {
-            Ok(count) => {
-                println!("Wrote {count} screens to {file}");
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("screens: could not write {file}: {error}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    if let Some(dir) = snapshot_dir {
-        return match snapshot(Path::new(&dir), Theme::truecolor(tokens)) {
-            Ok(count) => {
-                println!("Wrote {count} screens to {dir}");
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("screens: could not write to {dir}: {error}");
-                ExitCode::FAILURE
-            }
-        };
-    }
-    if !std::io::stdout().is_terminal() {
-        eprintln!("screens: stdout is not a terminal. Use --snapshot <dir>.");
-        return ExitCode::from(2);
-    }
-    let mut terminal = ratatui::init();
-    let mut app = App::new(Theme::new(tokens));
-    app.screen = first;
-    let result = run(&mut terminal, app);
-    let _ = set_background(&mut std::io::stdout(), None);
-    let _ = set_foreground(&mut std::io::stdout(), None);
-    ratatui::restore();
+    let result = run_options(options);
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -854,20 +730,38 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(terminal: &mut ratatui::DefaultTerminal, mut app: App) -> std::io::Result<()> {
-    let mut out = std::io::stdout();
-    let tokens = app.theme.tokens();
-    set_background(&mut out, Some(tokens.background))?;
-    set_foreground(&mut out, Some(tokens.foreground))?;
-    while !app.quit {
-        terminal.draw(|f| app.draw(f))?;
-        if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Press {
-                app.key(key);
-            }
-        }
+fn run_options(options: Options) -> std::io::Result<()> {
+    let accent = options.accent.unwrap_or(0);
+    let light = options.light.unwrap_or(false);
+    if let Some(file) = options.json {
+        let count = export(Path::new(&file), accent, light)?;
+        println!("Wrote {count} screens to {file}");
+        return Ok(());
     }
+    if let Some(dir) = options.snapshot {
+        let count = snapshot(Path::new(&dir), Theme::truecolor(ACCENTS[accent].tokens(light)))?;
+        println!("Wrote {count} screens to {dir}");
+        return Ok(());
+    }
+    if let Some(dir) = options.graphics {
+        return graphics_snapshots(Path::new(&dir), options.as_of);
+    }
+    if !std::io::stdout().is_terminal() || !std::io::stdin().is_terminal() {
+        return Err(std::io::Error::other("stdin and stdout must be terminals. Use --snapshot <dir>."));
+    }
+    store::run(options.screen, options.accent.map_or_else(store::shop_accent, |index| ACCENTS[index]), options.light.unwrap_or(true), options.text, options.as_of)
+}
+
+#[cfg(feature = "graphics")]
+fn graphics_snapshots(dir: &Path, date: Option<chrono::NaiveDate>) -> std::io::Result<()> {
+    let count = store::export_graphics(dir, date)?;
+    println!("Wrote {count} graphics previews to {}", dir.display());
     Ok(())
+}
+
+#[cfg(not(feature = "graphics"))]
+fn graphics_snapshots(_: &Path, _: Option<chrono::NaiveDate>) -> std::io::Result<()> {
+    Err(std::io::Error::other("graphics snapshots need the graphics feature"))
 }
 
 /// Every screen the site shows, by page: its id, label, the screen, and the

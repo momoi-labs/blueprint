@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from "re
 import { AppShell, AppShellMain, Toasts } from "@momoi-labs/kiso-react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import type { AppearanceSettings } from "./appearance-settings";
+import { appearanceDefaults, type AppearanceSettings } from "./appearance-settings";
 import { ShopApp, readShopPath, shopPages } from "./templates/shop";
 import "@momoi-labs/kiso-react/styles.css";
 import "./app.css";
@@ -74,6 +74,23 @@ function PhoneFrameView({ initialFrameLook }: { initialFrameLook: AppearanceSett
 
 export async function mountPhoneFrame(root: Root = createRoot(document.getElementById("root")!), params: URLSearchParams = new URLSearchParams(window.location.search)) {
   let initialFrameLook: AppearanceSettings | null = null;
+  const comparison = params.get("terminal-comparison");
+  if (comparison === "light" || comparison === "dark") {
+    initialFrameLook = window.kisoAppearance.apply({
+      ...appearanceDefaults,
+      theme: comparison, accent: "stone", neutral: "snes",
+      appShell: "default", appShellOuter: "auto", headerVariant: "default", brandStripe: "none",
+      cornerStyle: "square", cornerMarks: "ticks", cornerSize: "small",
+      outerBorderStyle: "solid", outerCornerStyle: "inherit",
+      outerCornerMarks: "inherit", outerShadowStyle: "inherit",
+      markScope: "panels", markClearance: "sheet", shadowScope: "first",
+      backgroundStyle: "guides", backgroundStrength: "visible", backgroundPlacement: "inside",
+      typeface: "inter", technicalText: "mono", progressStyle: "segmented",
+      shadowStyle: "none", chartPalette: "mono", chartLine: "straight", chartFill: "none",
+      chartLayout: "standard", chartLegend: "table",
+    });
+  }
+
   if (params.has("look")) {
     const { applyFrameShare } = await import("./frame-share");
     initialFrameLook = applyFrameShare(params);

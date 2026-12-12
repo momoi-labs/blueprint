@@ -1,4 +1,5 @@
 import { useState } from "react";
+import pixelPreviews from "../generated/tui-pixels/index.json";
 import { TimeRangeControl, type ChartSeries, type LiveTimeRange, type TimeRange } from "@momoi-labs/kiso-react";
 
 export type Product = { sku: string; name: string; category: string; price: number; stock: number; reorder: number; sold: number; note: string };
@@ -27,7 +28,9 @@ export const reports: MonthlyReport[] = [
    Charts page: orders and returns each day, and the units on the shelves. */
 const dayMs = 86_400_000;
 const retention = 90 * dayMs;
-const today = Math.floor(Date.now() / dayMs) * dayMs;
+const compare = new URLSearchParams(globalThis.location?.search).has("terminal-comparison");
+const sampleTime = compare ? Date.parse(`${pixelPreviews.date}T12:00:00Z`) : Date.now();
+const today = Math.floor(sampleTime / dayMs) * dayMs;
 export const salesSeries: ChartSeries[] = [
   { key: "orders", label: "Orders", slot: 1 },
   { key: "returns", label: "Returns", slot: 2 },
@@ -62,10 +65,10 @@ const rangePresets = [
    until the reader picks fixed dates or drags across a chart. The page
    loads once, so `now` is the moment it opened. */
 export function useReportRange() {
-  const [now] = useState(Date.now);
+  const [now] = useState(() => compare ? sampleTime : Date.now());
   const [value, setValue] = useState<LiveTimeRange>({ kind: "relative", duration: 30 * dayMs });
   const [resume, setResume] = useState(30 * dayMs);
-  const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [timeZone, setTimeZone] = useState(() => compare ? "UTC" : Intl.DateTimeFormat().resolvedOptions().timeZone);
   const change = (next: LiveTimeRange) => {
     setValue(next);
     if (next.kind === "relative") setResume(next.duration);

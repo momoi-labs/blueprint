@@ -3,7 +3,7 @@
 ## Contracts
 
 - This is the design system's own workspace gallery, not an external consumer.
-- `@momoi-labs/kiso` 1.6.0 and `@momoi-labs/kiso-react` 0.28.0 are local workspaces.
+- `@momoi-labs/kiso` and `@momoi-labs/kiso-react` are local workspaces.
 - Contracts: repository `kiso/`. Components: `packages/kiso-react/`.
 
 ## Paths
@@ -26,6 +26,7 @@
 - `FoundationLab` compares light and dark tokens with a draggable light boundary.
 - `HeroPanels` composes three interactive examples, with the project summary in front.
 - `ShellAssembly` builds a header, sidebar and content from switches. Steps shows which pieces are on. It assembles once, on the first visit.
+- `TuiPixels` shows the native Rust store at wide and compact sizes with an optional React comparison.
 - `ShopMark` is the Tabi & Smoke seal, traced from the approved raster as one path in `currentColor` with cutouts, so it follows the theme. `small` drops the frame and the cloud for 16 px.
 
 ## Product rules
@@ -68,6 +69,18 @@ stay, as the table contract asks.
 
 None.
 
+## Terminal store
+
+The ConsoleShell examples map to the same four pages in the Rust store.
+The pixel comparison uses the Stone accent, SNES palette, Inter and
+JetBrains Mono. The paired React frame uses the sample date in the Rust
+preview metadata. Each image shows the starting state and has a text
+representation. Run the Cargo command in the comparison to edit the store.
+
+At 640 logical pixels or below, Products keeps the name, stock and status
+in the table. Product detail keeps the SKU and price. At 641 pixels,
+the table shows all five columns.
+
 ## Verify
 
 1. Install with `npm ci` at the repository root, using Node 24 or later.
@@ -75,3 +88,6 @@ None.
 3. Run `npm run gallery` and open `http://127.0.0.1:5175`.
 4. Change accent and theme. Check the brand on Intro and Components at desktop
    and phone widths.
+5. Open Overview, Products, Charts and Reports in Layout examples. Choose
+   Pixels and Compare with React. Check the light and dark themes at both
+   terminal widths. Open August 2026 and confirm the $57.31 average order.

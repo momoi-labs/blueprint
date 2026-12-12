@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-12",
+  "screens": [
+    {"id": "dashboard-default", "wide": [1280, 1007], "compact": [390, 1856]},
+    {"id": "crud-list", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-empty", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-detail", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-detail-stock", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-detail-orders", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-create", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-edit", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "crud-edit-dirty", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "charts-default", "wide": [1280, 1448], "compact": [390, 2075]},
+    {"id": "reports-default", "wide": [1280, 800], "compact": [390, 844]},
+    {"id": "report-2026-09", "wide": [1280, 1490], "compact": [390, 1706]},
+    {"id": "report-2026-08", "wide": [1280, 1490], "compact": [390, 1688]},
+    {"id": "report-2026-07", "wide": [1280, 1490], "compact": [390, 1688]}
+  ]
+}

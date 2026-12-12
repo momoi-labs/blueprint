@@ -78,6 +78,8 @@ mod steps;
 mod checkbox;
 mod chip_input;
 mod form_actions;
+#[cfg(feature = "graphics")]
+pub mod graphics;
 mod radio_group;
 mod select;
 

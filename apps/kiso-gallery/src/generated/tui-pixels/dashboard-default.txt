@@ -1,0 +1,32 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Overview                                                                  Shop open   ◎
+
+ SHOP
+                      Overview
+▌ ▦ Overview          Sales and orders this month, and the products to restock.                 Ⅱ  Last 30 days      Refresh
+  ▣ Products       •
+ INSIGHTS
+                       Revenue                   Orders                    Average order             Shipped on time
+  ∿ Charts             $18,420           +12.4%  312                +9.1%  $59.04             +3.0%  96%                  +2%
+  ▤ Reports            $2,030 more than August   26 more than August       $1.73 more than August    Above the 95% target
+
+                       Orders per day                                                   ↗    Shipping
+
+                       14  │⠤⠤⠤⢄⣀⡀                       ⣀⣀⠤⠤⠤⠤⠤⠤⠔⠒⠒⠒⠒⠉⠉⠉⠉⠉⠉⠒⠒⠒⠒⠢⠤⠤⠤⠤⠤⠤⣀⣀⣀   Orders sh…                ▌  96%
+                           │     ⠈⠉⠉⠉⠉⠒⠒⠒⠒⠤⠤⠤⠤⠤⠤⠔⠒⠒⠒⠒⠉⠉⠉⠉                                    Throwing                ▌     96
+                       0   │••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••   Vanishing              ▌      88
+                           └──────────────────────────────────────────────────────────────   Tools              ▌          71
+                       11-13                            11-28                        12-12   Footwear                      41
+                       Orders per day: summary                                               Apparel      ▌                29
+                        SERIES                                    AVG             CURRENT    Climbing     ▌                23
+                        1. Orders                                  11                  10
+                        2. Returns                                  1                   1
+                       ▸ View exact values
+
+
+                      Needs attention                                                                       View all products
+                        Product                         SKU                  Reorder at        In stock  Status
+                        Smoke bomb, grey                SMK-0303                     50               0  ● Out of stock
+                        Grappling hook, 15 m            GRP-0015                     20               9  ○ Low stock
+                        Water shoes, mizugumo           MIZ-0007                      5               4  ○ Low stock
+                        3 of 7 products need attention
