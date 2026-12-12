@@ -70,6 +70,12 @@ impl<'a> Question<'a> {
 
 impl Widget for Question<'_> {
     fn render(self, screen: Rect, buf: &mut Buffer) {
+        self.draw_with_actions(screen, buf, |_, _| {});
+    }
+}
+
+impl Question<'_> {
+    pub fn draw_with_actions(self, screen: Rect, buf: &mut Buffer, hit: impl FnMut(usize, Rect)) {
         let t = self.theme;
         let content = self.block.iter().map(|line| cells(line) + 4).max().unwrap_or(0).max(44);
         let gap = usize::from(!self.facts.is_empty());
@@ -92,7 +98,7 @@ impl Widget for Question<'_> {
             .hints([("←/→", "choose"), ("enter", "confirm"), ("esc", "cancel")]);
         // The footer keeps its rows when the screen is too short for
         // everything: the body gives first.
-        let area = modal.draw(screen, buf);
+        let area = modal.draw_with_actions(screen, buf, hit);
         if area.is_empty() {
             return;
         }

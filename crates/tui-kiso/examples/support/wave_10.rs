@@ -9,10 +9,10 @@ use tui_kiso::{AccentSelector, BrandMark, Header, Theme, ACCENTS};
 
 use super::{caption, inside, put};
 
-pub fn accent_selector_page(t: &Theme, buf: &mut Buffer, area: Rect) {
+pub fn accent_selector_page(t: &Theme, buf: &mut Buffer, area: Rect, current: usize) {
     caption(t, buf, area, 0, "Focus bars mark the current accent. Left and right move it.");
     let width = AccentSelector::width();
-    let rows = [(0, "First", false), (5, "Fifth", false), (ACCENTS.len() - 1, "Last", false), (2, "Light swatches", true)];
+    let rows = [(0, "First", false), (current, "Current", false), (ACCENTS.len() - 1, "Last", false), (2, "Light swatches", true)];
     for (i, (selected, label, light)) in rows.into_iter().enumerate() {
         let dy = 2 + i as u16 * 3;
         put(buf, area, dy, Line::styled(label, t.muted()));
@@ -20,7 +20,7 @@ pub fn accent_selector_page(t: &Theme, buf: &mut Buffer, area: Rect) {
             AccentSelector::new(t, selected).light(light).render(rect, buf);
         }
     }
-    let name = ACCENTS[5].name;
+    let name = ACCENTS[current].name;
     put(buf, area, 15, Line::from(vec![Span::styled("Current: ", t.muted()), Span::styled(name, t.strong())]));
 }
 

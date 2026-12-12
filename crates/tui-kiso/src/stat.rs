@@ -136,6 +136,27 @@ impl Widget for Stat<'_> {
     }
 }
 
+impl crate::Component for Stat<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        self.clone().render(area, frame);
+        if self.loading {
+            return;
+        }
+        let inner = if self.card { Card::new(self.theme).inner(area) } else { area };
+        if let Some(trend) = self.trend {
+            if inner.height >= 3 {
+                frame.draw(trend, Rect { y: inner.y + 2, height: 1, ..inner });
+            }
+        }
+        #[cfg(feature = "graphics")]
+        if inner.height >= 2 {
+            let (value, width) = crate::text::take_cells(self.value, usize::from(inner.width));
+            frame.layer(Rect::new(inner.x, inner.y + 1, width as u16, 1),
+                crate::component_frame::Paint::Value(value.to_owned()));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

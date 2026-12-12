@@ -340,16 +340,20 @@
 }
 /* The tabs sit in the middle; their rule runs a little past the first and
    last tab. */
-.tui-caption > nav { grid-column: 2; }
+.tui-caption > nav { grid-column: 2; min-width: 0; overflow-x: auto; }
 .tui-caption > nav .nav-row { padding-inline: var(--spacing-md); }
 .tui-caption > nav .nav-item { white-space: nowrap; }
-.tui-caption > .badge { grid-column: 3; justify-self: end; }
+.tui-caption > .tui-renderer { grid-column: 3; justify-self: end; }
 /* On a narrow screen the tabs take a row of their own, below the name. */
 @media (max-width: 699px) {
-  .tui-caption { grid-template-columns: 1fr auto; }
+  .tui-caption { grid-template-columns: minmax(0, 1fr) auto; }
+  .tui-caption > p { overflow-wrap: anywhere; }
   .tui-caption > nav { grid-column: 1 / -1; grid-row: 2; justify-self: start; max-width: 100%; overflow-x: auto; }
-  .tui-caption > .badge { grid-column: 2; }
+  .tui-caption > .tui-renderer { grid-column: 2; }
 }
+.tui-renderer { gap: var(--spacing-sm); justify-content: end; }
+.tui-vector { position: relative; max-width: 100cqi; overflow: hidden; border-radius: inherit; }
+.tui-vector img { display: block; max-width: 100%; height: auto; }
 .tui-frame { padding: 0; }
 .tui-stage {
   container-type: inline-size;

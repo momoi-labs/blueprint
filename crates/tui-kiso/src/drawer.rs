@@ -85,6 +85,10 @@ impl<'a> Drawer<'a> {
     /// Dims the screen, draws the surface, the title, the footer and the
     /// body, and returns the area of the body.
     pub fn draw(self, screen: Rect, buf: &mut Buffer) -> Rect {
+        self.draw_with_actions(screen, buf, |_, _| {})
+    }
+
+    pub fn draw_with_actions(self, screen: Rect, buf: &mut Buffer, hit: impl FnMut(usize, Rect)) -> Rect {
         let t = self.theme;
         let screen = screen.intersection(buf.area);
         Scrim::new(t).render(screen, buf);
@@ -92,7 +96,7 @@ impl<'a> Drawer<'a> {
         if area.is_empty() {
             return area;
         }
-        let body = self.panel.draw(t, buf, area, Self::PAD);
+        let body = self.panel.draw(t, buf, area, Self::PAD, hit);
         Paragraph::new(self.body).style(t.text()).render(body, buf);
         body
     }

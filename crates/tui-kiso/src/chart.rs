@@ -6,7 +6,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::canvas::{Canvas, Line as Segment, Points};
 use ratatui::widgets::Widget;
 
-use crate::meter::{bounds, number};
+use crate::meter::{bounds, number, scale_factor};
 use crate::page::section_line;
 use crate::text::{cells, fit};
 use crate::Theme;
@@ -90,6 +90,7 @@ pub struct Chart<'a> {
     legend: ChartLegend,
     format: fn(f64) -> String,
     indent: usize,
+    cursor: Option<usize>,
 }
 
 impl<'a> Chart<'a> {
@@ -105,6 +106,7 @@ impl<'a> Chart<'a> {
             legend: ChartLegend::Table,
             format: number,
             indent: 2,
+            cursor: None,
         }
     }
 
@@ -248,7 +250,7 @@ impl<'a> Chart<'a> {
         // A flat series still draws, across the middle.
         if hi - lo <= f64::EPSILON {
             let pad = if lo == 0.0 { 1.0 } else { lo.abs() / 10.0 };
-            return Some((lo - pad, hi + pad));
+            return Some(((lo - pad).max(f64::MIN), (hi + pad).min(f64::MAX)));
         }
         Some((lo, hi))
     }
@@ -268,7 +270,10 @@ impl<'a> Chart<'a> {
         let (lo, hi) = self.scale().unwrap_or((0.0, 1.0));
         // A row shows the values from the middle of its dots, so the middle
         // row of an odd height reads exactly halfway.
-        let at = |row: usize| hi - (4.0 * row as f64 + 1.5) / (4.0 * rows as f64 - 1.0) * (hi - lo);
+        let at = |row: usize| {
+            let fraction = (4.0 * row as f64 + 1.5) / (4.0 * rows as f64 - 1.0);
+            if (hi - lo).is_finite() { hi - fraction * (hi - lo) } else { hi * (1. - fraction) + lo * fraction }
+        };
         let mut ticks = vec![(0, hi)];
         if rows >= 5 {
             ticks.push(((rows - 1) / 2, at((rows - 1) / 2)));
@@ -299,7 +304,13 @@ impl<'a> Chart<'a> {
         let samples = self.series.iter().map(|s| s.values.len()).max().unwrap_or(0);
         // One sample sits in the middle.
         let x_bounds = if samples > 1 { [0.0, (samples - 1) as f64] } else { [-1.0, 1.0] };
-        let canvas = Canvas::default().marker(Marker::Braille).x_bounds(x_bounds).y_bounds([lo, hi]).paint(|ctx| {
+        let rescale = hi - lo > f64::MAX / (4. * rows as f64);
+        let factor = scale_factor(lo, hi);
+        let y_bounds = if rescale { [0., 1.] } else { [lo, hi] };
+        let project = |y: f64| {
+            if rescale { (y * factor - lo * factor) / (hi * factor - lo * factor) } else { y }
+        };
+        let canvas = Canvas::default().marker(Marker::Braille).x_bounds(x_bounds).y_bounds(y_bounds).paint(|ctx| {
             for (i, series) in self.series.iter().enumerate() {
                 if i > 0 {
                     ctx.layer();
@@ -310,8 +321,8 @@ impl<'a> Chart<'a> {
                 for (x, value) in v.iter().enumerate() {
                     let Some(y) = *value else { continue };
                     match v.get(x + 1).copied().flatten() {
-                        Some(next) => ctx.draw(&Segment::new(x as f64, y, (x + 1) as f64, next, color)),
-                        None if x == 0 || v[x - 1].is_none() => lone.push((x as f64, y)),
+                        Some(next) => ctx.draw(&Segment::new(x as f64, project(y), (x + 1) as f64, project(next), color)),
+                        None if x == 0 || v[x - 1].is_none() => lone.push((x as f64, project(y))),
                         None => {}
                     }
                 }
@@ -356,11 +367,23 @@ impl<'a> Chart<'a> {
     }
 }
 
-impl Widget for Chart<'_> {
-    fn render(self, area: Rect, buf: &mut Buffer) {
+impl Chart<'_> {
+    #[must_use]
+    pub fn inspect(mut self, index: usize) -> Self {
+        self.cursor = Some(index);
+        self
+    }
+
+    fn cursor_position(&self) -> Option<f32> {
+        let index = self.cursor?;
+        let n = self.series.iter().map(|series| series.values.len()).max()?;
+        (index < n).then(|| if n == 1 { 0.5 } else { index as f32 / (n - 1) as f32 })
+    }
+
+    fn draw(&self, area: Rect, buf: &mut Buffer) -> Rect {
         let area = area.intersection(buf.area);
         if area.is_empty() {
-            return;
+            return area;
         }
         let width = usize::from(area.width);
         let height = usize::from(area.height);
@@ -396,6 +419,15 @@ impl Widget for Chart<'_> {
             y += 1;
         }
         let start = self.plot(Rect { y, height: plot_rows as u16, ..area }, buf).max(area.x);
+        let plot = Rect::new(start, y, area.right().saturating_sub(start), plot_rows as u16);
+        if let Some(cursor) = self.cursor_position().filter(|_| !plot.is_empty()) {
+            let x = plot.x + (cursor * f32::from(plot.width - 1)).round() as u16;
+            for y in plot.top()..plot.bottom() {
+                if let Some(cell) = buf.cell_mut((x, y)) {
+                    cell.set_bg(self.theme.color(self.theme.tokens().selected));
+                }
+            }
+        }
         y += plot_rows as u16;
         if times {
             self.times_line(Rect { x: start, y, width: area.right().saturating_sub(start), height: 1 }, buf);
@@ -408,6 +440,35 @@ impl Widget for Chart<'_> {
                 y += 1;
             }
         }
+        plot
+    }
+}
+
+impl Widget for Chart<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        self.draw(area, buf);
+    }
+}
+
+impl crate::Component for Chart<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        self.draw_in(area, frame);
+    }
+}
+
+impl Chart<'_> {
+    pub fn draw_in(self, area: Rect, frame: &mut crate::ComponentFrame) -> Rect {
+        let plot = self.draw(area, frame);
+        #[cfg(feature = "graphics")]
+        if self.series.iter().any(|s| s.known().next().is_some()) {
+            let scale = self.scale().unwrap_or((0., 1.));
+            let series = self.series.iter().enumerate().map(|(i, s)| {
+                let values = s.values.iter().map(|v| v.filter(|n| n.is_finite())).collect();
+                (self.color(i).fg.unwrap_or_default(), values)
+            }).collect();
+            frame.layer(plot, crate::component_frame::Paint::Plot { series, scale, grid: true, cursor: self.cursor_position() });
+        }
+        plot
     }
 }
 

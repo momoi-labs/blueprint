@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before } from "node:test";
+import { gunzipSync } from "node:zlib";
 import { test } from "./shard.mjs";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
@@ -19,13 +20,19 @@ after(async () => {
   if (server) await new Promise(resolve => server.httpServer.close(resolve));
 });
 
-async function open(route, { width = 1440, accent = "violet", theme = "dark" } = {}) {
+async function open(route, { width = 1440, accent = "violet", theme = "dark", pixels = false, block = false, setup } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: theme });
   page.setDefaultTimeout(5000);
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.addInitScript(({ accent, theme }) => localStorage.setItem("kiso-gallery-appearance", JSON.stringify({ accent, theme })), { accent, theme });
+  if (block) await page.route("**/*.gz", route => route.abort());
+  await setup?.(page);
   await page.goto(`${url}#${route}`);
-  await page.locator(".tui-term").waitFor();
+  await page.locator(".tui-screen").waitFor();
+  if (!pixels) {
+    await page.keyboard.press("g");
+    await page.locator(".tui-term").waitFor();
+  }
   return page;
 }
 
@@ -198,11 +205,110 @@ test("A phone opens the TUI gallery from Browse and scrolls the screen, not the 
     await page.goto(`${url}#intro`);
     await page.getByRole("button", { name: "Browse" }).click();
     await page.getByRole("navigation", { name: "More pages" }).getByRole("link", { name: /TUI gallery/ }).click();
+    await page.getByRole("radiogroup", { name: "Terminal rendering" }).getByRole("radio", { name: "Text" }).click();
     await page.locator(".tui-term").waitFor();
     assert.equal(new URL(page.url()).hash, "#tui");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "The page does not overflow");
     const left = await page.locator(".tui-screen").evaluate(el => el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left);
     assert(left >= 0, "The stage scrolls from the screen's left edge");
+  } finally {
+    await page.close();
+  }
+});
+
+test("Every terminal state and scroll position has a distinct frame in every theme", async () => {
+  const states = data.pages.flatMap(page => page.states);
+  assert.equal(new Set(states.map(state => state.id)).size, states.length);
+  for (const theme of data.themes) {
+    const bytes = await readFile(new URL(`../src/generated/tui-gallery.vectors/${theme}.gz`, import.meta.url));
+    const frames = new Map(gunzipSync(bytes).toString().trim().split("\n").map(row => JSON.parse(row)));
+    assert.equal(frames.size, states.length);
+    for (const state of states) {
+      const pictures = frames.get(state.id);
+      assert.equal(pictures.length, 1 + (state.scroll?.length ?? 0), state.id);
+      for (const svg of pictures) {
+        assert(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="${state.size[0]*9}" height="${state.size[1]*18}">`));
+        assert(svg.endsWith("</svg>"));
+      }
+    }
+  }
+});
+
+test("Pixels open first and keep the scroll, state and sidebar links across mode changes", async () => {
+  const page = await open("tui/theme", { pixels: true });
+  try {
+    const picture = page.locator(".tui-vector img");
+    await picture.waitFor();
+    await picture.evaluate(image => image.decode());
+    const src = await picture.getAttribute("src");
+    await page.keyboard.press("j");
+    await page.waitForFunction(old => document.querySelector(".tui-vector img").src !== old, src);
+    const text = await page.locator(".tui-text").textContent();
+    await page.keyboard.press("g");
+    await page.locator(".tui-term").waitFor();
+    assert.equal(await page.locator(".tui-text").textContent(), text);
+    await page.keyboard.press("g");
+    await page.locator('.tui-vector .tui-link[data-page="tabs"]').click();
+    await page.getByRole("group", { name: /Tabs, Default/ }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("group", { name: /Tabs, Logs/ }).waitFor();
+    await page.getByRole("radio", { name: "Text", exact: true }).click();
+    assert.match(await page.locator(".tui-term").textContent(), /Logs/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("A missing vector file leaves the selected state readable in text", async () => {
+  const page = await open("tui/form/form-select", { pixels: true, block: true, width: 320 });
+  try {
+    await page.getByText("Pixel preview unavailable. Showing text.").waitFor();
+    assert.match(await page.locator(".tui-term").textContent(), /Compose file/);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  } finally {
+    await page.close();
+  }
+});
+
+test("A decoded frame with a non-string value falls back to Text", async () => {
+  const page = await open("tui/form/form-select", {
+    pixels: true,
+    setup: page => page.route("**/*.gz", route =>
+      route.fulfill({ body: JSON.stringify(["form-select", [{ invalid: true }]]) })),
+  });
+  try {
+    await page.getByText("Pixel preview unavailable. Showing text.").waitFor();
+    assert.match(await page.locator(".tui-term").textContent(), /Compose file/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("A failed image retries when Pixels is selected again", async () => {
+  const page = await open("tui/form/form-select", {
+    pixels: true,
+    setup: page => page.addInitScript(() => {
+      const create = URL.createObjectURL;
+      let failures = 2;
+      URL.createObjectURL = blob => create(blob.type === "image/svg+xml" && failures-- > 0
+        ? new Blob(["invalid image"], { type: blob.type })
+        : blob);
+    }),
+  });
+  try {
+    const fallback = page.getByText("Pixel preview unavailable. Showing text.");
+    const pixels = page.getByRole("radio", { name: "Pixels", exact: true });
+    await fallback.waitFor();
+    assert.match(await page.locator(".tui-term").textContent(), /Compose file/);
+    await page.getByRole("radio", { name: "Text", exact: true }).click();
+    await fallback.waitFor({ state: "hidden" });
+    await pixels.click();
+    await fallback.waitFor();
+    await pixels.click();
+    const picture = page.locator(".tui-vector img[src]");
+    await picture.waitFor();
+    await picture.evaluate(image => image.decode());
+    assert.equal(await page.locator(".tui-term").count(), 0);
   } finally {
     await page.close();
   }

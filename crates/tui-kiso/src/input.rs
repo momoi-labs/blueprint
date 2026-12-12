@@ -17,16 +17,7 @@ use crate::text::{cells, cut, first_grapheme, take_cells};
 use crate::{blend, Size, Theme};
 
 /// The states of a field that change how its surface looks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Flags {
-    pub focused: bool,
-    pub disabled: bool,
-    pub read_only: bool,
-    pub invalid: bool,
-    /// The row selection of a list shows the focus, so the focus bars stay
-    /// off. The danger bars of an invalid field stay on.
-    pub selection: bool,
-}
+pub(crate) use crate::component_frame::Flags;
 
 /// The colors of a field surface in one state.
 pub(crate) struct Paint {
@@ -337,6 +328,18 @@ impl<'a> Input<'a> {
     }
 }
 
+impl crate::Component for Input<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(), self.common.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
+    }
+}
+
 impl Widget for Input<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let lines = self.lines(area.width, self.common.behind(buf, area));
@@ -374,6 +377,18 @@ impl<'a> PasswordInput<'a> {
 
     pub(crate) fn lines(&self, width: u16, behind: Rgb) -> Vec<Line<'static>> {
         text_lines(&self.common, width, behind, Some(self.shown))
+    }
+}
+
+impl crate::Component for PasswordInput<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(), self.common.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
     }
 }
 

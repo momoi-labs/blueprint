@@ -67,11 +67,12 @@ jobs:
           test -s "$RUNNER_TEMP/tui-kiso-screens/index.html"
       - name: Check the site's copy of the tui-kiso gallery
         run: |
-          cargo run --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --json apps/kiso-gallery/src/generated/tui-gallery.json
+          cargo run --release --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery -- --json apps/kiso-gallery/src/generated/tui-gallery.json
           cargo run --manifest-path crates/tui-kiso/Cargo.toml --example screens -- --json apps/kiso-gallery/src/generated/tui-screens.json
           cargo run --manifest-path crates/tui-kiso/Cargo.toml --locked --example screens -- --graphics-snapshots apps/kiso-gallery/src/generated/tui-pixels
           git diff --exit-code -- apps/kiso-gallery/src/generated/tui-gallery.json apps/kiso-gallery/src/generated/tui-screens.json
           test -z "$(git status --porcelain -- apps/kiso-gallery/src/generated/tui-pixels)"
+          test -z "$(git status --porcelain -- apps/kiso-gallery/src/generated/tui-gallery.vectors)"
 
   contrast:
     name: Check AA contrast

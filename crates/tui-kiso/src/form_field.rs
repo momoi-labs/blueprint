@@ -301,7 +301,7 @@ impl<'a> FormField<'a> {
 
     /// The control's area in `area`: after the label column and its gap,
     /// or under the label.
-    fn control(&self, area: Rect) -> Rect {
+    pub fn control_area(&self, area: Rect) -> Rect {
         let (dx, dy) = match (self.layout, &self.field.input) {
             (_, Control::Check(_)) => (0, 0),
             (FieldLayout::Column, _) => (self.column().saturating_add(Grid::GAP), 0),
@@ -322,15 +322,39 @@ impl<'a> FormField<'a> {
 
     /// The rows the field takes in an area `width` columns wide.
     pub fn height(&self, width: u16) -> u16 {
-        let control = self.control(Rect::new(0, 0, width, 0));
+        let control = self.control_area(Rect::new(0, 0, width, 0));
         control.bottom().saturating_add(self.under(control.width).len() as u16)
+    }
+}
+
+impl crate::Component for FormField<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        {
+            let rect = self.control_area(area);
+            if rect.intersection(area) != rect { return; }
+            match &self.field.input {
+                Control::Check(value) => {
+                    let check = Checkbox::new(self.theme, &self.field.label, *value).flags(self.flags).strong(self.flags.focused && !self.flags.disabled);
+                    frame.draw(check, rect);
+                }
+                Control::Switch(value) => {
+                    let state = if self.flags.disabled { SwitchState::Disabled } else if self.flags.focused { SwitchState::Focus } else { SwitchState::Rest };
+                    let row = Rect { y: rect.y + rect.height / 2, height: 1, ..rect };
+                    frame.draw(Switch::new(self.theme, *value).word(true).state(state), row);
+                }
+                Control::Radio(..) => {}
+                _ => frame.field(rect, self.flags),
+            }
+        }
     }
 }
 
 impl Widget for FormField<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let t = self.theme;
-        let control = self.control(area);
+        let control = self.control_area(area);
         if !matches!(self.field.input, Control::Check(_)) {
             let text_row = match self.layout {
                 FieldLayout::Column => control.y.saturating_add(u16::from(self.size != Size::Sm)),

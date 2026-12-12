@@ -1,7 +1,7 @@
 //! The pages of the form choices and actions: FormActions, Checkbox,
 //! RadioGroup, Select, Combobox, ChipInput and the icon button.
 
-use ratatui::buffer::Buffer;
+use tui_kiso::ComponentFrame as Buffer;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
 use tui_kiso::{
@@ -50,7 +50,7 @@ pub fn form_actions_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         let height = actions.height(width);
         super::caption(t, buf, area, dy + 1, name);
         if let Some(rect) = super::inside(area, AT, dy, width, height) {
-            actions.render(rect, buf);
+            buf.draw(actions, rect);
         }
         dy += height + 1;
     }
@@ -68,10 +68,10 @@ pub fn checkbox_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         ("Disabled, checked", Checkbox::new(t, "Start on boot", true).disabled(true)),
     ];
     for (i, (name, checkbox)) in boxes.into_iter().enumerate() {
-        row(t, buf, area, i as u16 * 2, name, (WIDTH, 1), |rect, buf| checkbox.render(rect, buf));
+        row(t, buf, area, i as u16 * 2, name, (WIDTH, 1), |rect, buf| buf.draw(checkbox, rect));
     }
     row(t, buf, area, 17, "A parent and its choices", (WIDTH, 3), |rect, buf| {
-        Checkbox::new(t, "All regions", false).indeterminate(true).render(Rect { height: 1, ..rect }, buf);
+        buf.draw(Checkbox::new(t, "All regions", false).indeterminate(true), Rect { height: 1, ..rect });
         let child = |dy: u16| Rect { x: rect.x + 4, y: rect.y + dy, width: rect.width.saturating_sub(4), height: 1 };
         Checkbox::new(t, "eu-west-1", true).render(child(1), buf);
         Checkbox::new(t, "us-east-1", false).render(child(2), buf);
@@ -90,7 +90,7 @@ pub fn radio_group_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     let mut dy = 0;
     for (name, group, width) in groups {
         let height = group.height(width);
-        row(t, buf, area, dy, name, (width, height), |rect, buf| group.render(rect, buf));
+        row(t, buf, area, dy, name, (width, height), |rect, buf| buf.draw(group, rect));
         dy += height + 1;
     }
 }
@@ -102,23 +102,23 @@ pub fn select_page(t: &Theme, buf: &mut Buffer, area: Rect) {
         ("Invalid", Select::new(t, REGIONS, None).placeholder("Pick a region").invalid(true)),
     ];
     for (i, (name, select)) in selects.into_iter().enumerate() {
-        row(t, buf, area, i as u16 * 4, name, (WIDTH, 3), |rect, buf| select.render(rect, buf));
+        row(t, buf, area, i as u16 * 4, name, (WIDTH, 3), |rect, buf| buf.draw(select, rect));
     }
     let disabled = Select::new(t, REGIONS, Some(0)).size(Size::Sm).disabled(true);
-    row(t, buf, area, 12, "Disabled, size sm", (WIDTH, 1), |rect, buf| disabled.render(rect, buf));
+    row(t, buf, area, 12, "Disabled, size sm", (WIDTH, 1), |rect, buf| buf.draw(disabled, rect));
     let open = Select::new(t, REGIONS, Some(2)).size(Size::Sm).focused(true).open(Some(3));
-    row(t, buf, area, 14, "Open: the list under it", (WIDTH, 1), |rect, buf| open.render(rect, buf));
+    row(t, buf, area, 14, "Open: the list under it", (WIDTH, 1), |rect, buf| buf.draw(open, rect));
 }
 
 pub fn combobox_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     let rest = Combobox::new(t, REGIONS, None).placeholder("Type a region");
-    row(t, buf, area, 0, "Rest, with a placeholder", (WIDTH, 3), |rect, buf| rest.render(rect, buf));
+    row(t, buf, area, 0, "Rest, with a placeholder", (WIDTH, 3), |rect, buf| buf.draw(rest, rect));
     let chosen = Combobox::new(t, REGIONS, Some(3)).focused(true);
-    row(t, buf, area, 4, "Chosen, focus", (WIDTH, 3), |rect, buf| chosen.render(rect, buf));
+    row(t, buf, area, 4, "Chosen, focus", (WIDTH, 3), |rect, buf| buf.draw(chosen, rect));
     let typing = Combobox::new(t, REGIONS, Some(0)).size(Size::Sm).focused(true).query("eu", None).open(Some(1));
-    row(t, buf, area, 8, "Typing filters the list", (WIDTH, 1), |rect, buf| typing.render(rect, buf));
+    row(t, buf, area, 8, "Typing filters the list", (WIDTH, 1), |rect, buf| buf.draw(typing, rect));
     let none = Combobox::new(t, REGIONS, None).size(Size::Sm).focused(true).query("mars", None).open(Some(0));
-    row(t, buf, area, 15, "No match: one muted row", (WIDTH, 1), |rect, buf| none.render(rect, buf));
+    row(t, buf, area, 15, "No match: one muted row", (WIDTH, 1), |rect, buf| buf.draw(none, rect));
 }
 
 pub fn chip_input_page(t: &Theme, buf: &mut Buffer, area: Rect) {
@@ -132,13 +132,13 @@ pub fn chip_input_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     let mut dy = 0;
     for (name, input) in inputs {
         let height = input.height(WIDTH);
-        row(t, buf, area, dy, name, (WIDTH, height), |rect, buf| input.render(rect, buf));
+        row(t, buf, area, dy, name, (WIDTH, height), |rect, buf| buf.draw(input, rect));
         dy += height + 1;
     }
     let invalid = ChipInput::new(t, ["web-1"], "db main").size(Size::Sm).invalid(true);
-    row(t, buf, area, dy, "Invalid, size sm", (WIDTH, 1), |rect, buf| invalid.render(rect, buf));
+    row(t, buf, area, dy, "Invalid, size sm", (WIDTH, 1), |rect, buf| buf.draw(invalid, rect));
     let disabled = ChipInput::new(t, hosts, "").size(Size::Sm).disabled(true);
-    row(t, buf, area, dy + 2, "Disabled", (WIDTH, 1), |rect, buf| disabled.render(rect, buf));
+    row(t, buf, area, dy + 2, "Disabled", (WIDTH, 1), |rect, buf| buf.draw(disabled, rect));
 }
 
 pub fn icon_button_page(t: &Theme, buf: &mut Buffer, area: Rect) {
@@ -185,7 +185,7 @@ pub fn icon_button_page(t: &Theme, buf: &mut Buffer, area: Rect) {
                 if x + width >= rect.right() {
                     break;
                 }
-                button.render(Rect::new(x, rect.y, width, height), buf);
+                buf.draw(button, Rect::new(x, rect.y, width, height));
                 x += width + 2;
             }
         });

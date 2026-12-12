@@ -8,6 +8,7 @@ use ratatui::crossterm::{cursor, queue, terminal, SynchronizedUpdate};
 use ratatui::layout::{Rect, Size};
 use resvg::{tiny_skia, usvg};
 
+mod components;
 mod input;
 mod probe;
 mod sixel;

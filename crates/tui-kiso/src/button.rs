@@ -153,11 +153,9 @@ impl<'a> Button<'a> {
     }
 }
 
-impl Widget for Button<'_> {
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let t = self.theme;
-        let r = t.tokens();
-        let (x, y) = (area.x, area.y);
+impl Button<'_> {
+    fn colors(self) -> (Option<kiso_tokens::Rgb>, kiso_tokens::Rgb) {
+        let r = self.theme.tokens();
         let hover = self.state == ButtonState::Hover;
         let (mut fill, mut text) = match (self.variant, hover) {
             (ButtonVariant::Default, false) => (Some(r.secondary), r.secondary_foreground),
@@ -174,6 +172,17 @@ impl Widget for Button<'_> {
             fill = fill.map(|_| r.disabled_surface);
             text = r.disabled;
         }
+        (fill, text)
+    }
+}
+
+impl Widget for Button<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let t = self.theme;
+        let r = t.tokens();
+        let (x, y) = (area.x, area.y);
+        let (fill, text) = self.colors();
+        let off = self.disabled();
         let mut style = match fill {
             // Disabled text is exempt from contrast, so the fill keeps its
             // own color in 256 colors too.
@@ -233,6 +242,31 @@ impl Widget for Button<'_> {
             if let Some(cell) = buf.cell_mut((column, row)) {
                 cell.modifier.insert(Modifier::UNDERLINED);
             }
+        }
+    }
+}
+
+impl crate::Component for Button<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        let rect = Rect::new(area.x, area.y, self.width(), self.height());
+        let clipped = rect.intersection(area).intersection(frame.area);
+        if clipped.is_empty() {
+            return;
+        }
+        #[cfg(feature = "graphics")]
+        let surface = frame.surface(self.theme, clipped.x, clipped.y);
+        if clipped == rect {
+            self.render(area, frame);
+        } else {
+            frame.render_clipped(self, area, clipped);
+        }
+        #[cfg(feature = "graphics")]
+        {
+            let (fill, ink) = self.colors();
+            frame.layer(clipped, crate::component_frame::Paint::Button {
+                label: self.label().to_owned(), fill, ink, surface, focused: self.state == ButtonState::Focus,
+                loading: if let ButtonState::Loading(tick) = self.state { Some(tick) } else { None },
+            });
         }
     }
 }

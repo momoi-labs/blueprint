@@ -1,7 +1,7 @@
 //! The pages of the data visualization wave: Diagram, TimeRangeControl and
 //! the dashboard that puts the data components on a grid of cards.
 
-use ratatui::buffer::Buffer;
+use tui_kiso::ComponentFrame as Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Widget;
@@ -16,7 +16,7 @@ use super::{caption, put, wave};
 pub const RANGES: [&str; 5] = ["15m", "1h", "6h", "24h", "7d"];
 
 /// The path from a client to the databases.
-fn topology(t: &Theme) -> Diagram<'_> {
+pub(super) fn topology(t: &Theme) -> Diagram<'_> {
     Diagram::new(t)
         .node(DiagramNode::new("app", "Client", 0, 0))
         .node(DiagramNode::new("pool", "Pooler", 1, 0).detail("pgbouncer"))
@@ -106,7 +106,7 @@ pub fn dashboard_page(t: &Theme, buf: &mut Buffer, area: Rect, chosen: usize) {
     for (stat, span) in [(queries, half), (latency, rest)] {
         let cell = grid.cell(span, stat.height());
         if fits(cell) {
-            stat.render(cell, buf);
+            buf.draw(stat, cell);
         }
     }
 
@@ -114,7 +114,7 @@ pub fn dashboard_page(t: &Theme, buf: &mut Buffer, area: Rect, chosen: usize) {
     if fits(cell) {
         let card = Card::new(t).size(Size::Sm);
         card.render(cell, buf);
-        Chart::new(t, "CPU by machine (%)")
+        buf.draw(Chart::new(t, "CPU by machine (%)")
             .meta(format!("last {}", RANGES[chosen]))
             .series([
                 Series::new("pg-main-1", wave(60, 55.0, 20.0, shift)),
@@ -124,8 +124,7 @@ pub fn dashboard_page(t: &Theme, buf: &mut Buffer, area: Rect, chosen: usize) {
             .range(0.0, 100.0)
             .legend(ChartLegend::Inline)
             .indent(0)
-            .format(|v| format!("{v:.0}"))
-            .render(card.inner(cell), buf);
+            .format(|v| format!("{v:.0}")), card.inner(cell));
     }
 
     let cell = grid.cell(half, 6);
@@ -141,7 +140,7 @@ pub fn dashboard_page(t: &Theme, buf: &mut Buffer, area: Rect, chosen: usize) {
         ];
         for (i, meter) in meters.into_iter().enumerate() {
             let row = Rect { y: inner.y + 1 + i as u16, height: 1, ..inner };
-            put(buf, row, 0, meter.thresholds(70.0, 90.0).indent(0).label_width(11).line(usize::from(inner.width)));
+            buf.draw(meter.thresholds(70.0, 90.0).indent(0).label_width(11), row);
         }
     }
 
@@ -157,8 +156,6 @@ pub fn dashboard_page(t: &Theme, buf: &mut Buffer, area: Rect, chosen: usize) {
             .thresholds(400.0, 480.0)
             .indent(0)
             .format(|v| format!("{v:.0}"));
-        for (i, line) in gauge.lines(usize::from(inner.width)).into_iter().enumerate().take(usize::from(inner.height)) {
-            put(buf, Rect { y: inner.y + i as u16, height: 1, ..inner }, 0, line);
-        }
+        buf.draw(gauge, inner);
     }
 }

@@ -257,7 +257,7 @@ impl Theme {
 }
 
 /// The RGB a terminal draws for a color Kiso sends.
-fn drawn_rgb(color: Color) -> Option<Rgb> {
+pub(crate) fn drawn_rgb(color: Color) -> Option<Rgb> {
     match color {
         Color::Rgb(r, g, b) => Some([r, g, b]),
         Color::Indexed(i) if i >= 16 => Some(xterm_rgb(i)),

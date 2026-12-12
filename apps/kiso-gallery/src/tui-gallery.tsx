@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Badge, Card, Navigation, NavigationItem, NavigationLink, NavigationList } from "@momoi-labs/kiso-react";
+import { Badge, Card, Navigation, NavigationItem, NavigationLink, NavigationList, RadioGroup, RadioGroupItem } from "@momoi-labs/kiso-react";
 import galleryUrl from "./generated/tui-gallery.json?url";
 
 // The tui-kiso gallery, written by `cargo run --manifest-path
@@ -190,6 +190,72 @@ export function TuiScreen({
   );
 }
 
+const vectorFiles = import.meta.glob<string>("./generated/tui-gallery.vectors/*.gz", { query: "?url", import: "default", eager: true });
+const fonts = import.meta.glob<string>("../../../crates/tui-kiso/src/graphics/fonts/*.ttf", { query: "?inline", import: "default" });
+
+async function vectorFonts() {
+  const rules = await Promise.all(Object.entries(fonts).map(async ([path, load]) => {
+    const weight = path.match(/-(\d+)-normal/)?.[1];
+    const family = path.includes("jetbrains") ? "JetBrains Mono" : "Inter";
+    return `@font-face{font-family:"${family}";font-weight:${weight};src:url("${await load()}")}`;
+  }));
+  return `<style>${rules.join("")}</style>`;
+}
+
+async function loadVectors(name: string, signal: AbortSignal) {
+  const file = vectorFiles[`./generated/tui-gallery.vectors/${name}.gz`];
+  if (!file) throw new Error("Missing terminal theme");
+  const response = await fetch(file, { signal });
+  if (!response.ok || !response.body) throw new Error("Missing terminal previews");
+  const body = await response.blob();
+  const signature = new Uint8Array(await body.slice(0, 2).arrayBuffer());
+  const decoded = signature[0] === 0x1f && signature[1] === 0x8b
+    ? await new Response(body.stream().pipeThrough(new DecompressionStream("gzip"))).text()
+    : await body.text();
+  const rows = decoded.trim().split("\n");
+  const frames = new Map<string, unknown>(rows.map(row => JSON.parse(row)));
+  return { name, frames, fonts: await vectorFonts() };
+}
+
+function useVectors(enabled: boolean, name: string) {
+  const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadVectors>>>();
+  const [failed, setFailed] = useState("");
+  useEffect(() => {
+    if (!enabled || loaded?.name === name) return;
+    const controller = new AbortController();
+    setFailed("");
+    loadVectors(name, controller.signal).then(
+      value => { if (!controller.signal.aborted) setLoaded(value); },
+      () => { if (!controller.signal.aborted) setFailed(name); },
+    );
+    return () => controller.abort();
+  }, [name, enabled, loaded?.name]);
+  return failed === name ? "failed" : loaded?.name === name ? loaded : undefined;
+}
+
+function VectorScreen({ svg, fonts, width, height, children, onError }: {
+  svg: string; fonts: string; width: number; height: number; children: ReactNode; onError: () => void;
+}) {
+  const [src, setSrc] = useState<string>();
+  const imageRef = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = new Blob([svg.replace(/<\/svg>$/, () => fonts + "</svg>")], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(image);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [svg, fonts]);
+  return (
+    <div className="tui-vector" aria-hidden="true" style={{ minWidth: width * 6 }}>
+      <img key={src} ref={imageRef} src={src} width={width * 9} height={height * 18} alt=""
+        onError={event => {
+          if (src && event.currentTarget === imageRef.current && event.currentTarget.src === src) onError();
+        }}
+      />
+      {children}
+    </div>
+  );
+}
+
 export function TuiGallery({
   route,
   data,
@@ -206,6 +272,13 @@ export function TuiGallery({
   // at once. It runs before the shell's own focus move, which then leaves
   // it, as the screen keeps focus.
   const screenRef = useRef<HTMLDivElement>(null);
+  const [pixels, setPixels] = useState(true);
+  const [broken, setBroken] = useState("");
+  function selectPixels(next: boolean) {
+    if (next) setBroken("");
+    setPixels(next);
+  }
+  const vectors = useVectors(pixels && !!data && data !== "failed", name);
   const shown = (route === "tui" || route.startsWith("tui/")) && data !== null && data !== "failed";
   useEffect(() => {
     if (shown) screenRef.current?.focus({ preventScroll: true });
@@ -264,6 +337,11 @@ export function TuiGallery({
   // components, and ←→ or h/l through the states of one.
   function onKeyDown(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "g") {
+      event.preventDefault();
+      selectPixels(!pixels);
+      return;
+    }
     if (event.key === "j" || event.key === "k") {
       event.preventDefault();
       scrollBy(event.key === "j" ? 1 : -1);
@@ -286,6 +364,22 @@ export function TuiGallery({
     (row, y) => frame?.variants?.[name]?.[y] ?? frame?.rows[y] ?? state.variants?.[name]?.[y] ?? row,
   );
   const text = screenText(rows);
+  const imageKey = `${name}/${key}/${top}`;
+  const images = vectors && vectors !== "failed" ? vectors.frames.get(state.id) : undefined;
+  const svg: unknown = Array.isArray(images) ? images[top] : undefined;
+  const showPixels = pixels && vectors && vectors !== "failed" && typeof svg === "string" && svg.length > 0 && broken !== imageKey;
+  const links = state.links?.map(([y, x, cells, target]) => (
+    <a
+      key={y}
+      className="tui-link"
+      href={href(target, 0)}
+      tabIndex={-1}
+      data-page={pages[target].id}
+      style={showPixels
+        ? { top: `${100 * y / height}%`, left: `${100 * x / width}%`, width: `${100 * cells / width}%`, height: `${100 / height}%` }
+        : { top: `calc(0.65em + ${y * 1.3}em)`, left: `calc(1ch + ${x}ch)`, width: `${cells}ch` }}
+    />
+  ));
   const screen = (
     <div
       ref={screenRef}
@@ -295,24 +389,16 @@ export function TuiGallery({
       tabIndex={0}
       data-keeps-focus
       aria-label={`${page.name}, ${state.label}: the tui-kiso gallery at ${width} by ${height}`}
-      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight j k"
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight j k g"
       onKeyDown={onKeyDown}
     >
-      <TuiTerm rows={rows} width={width} style={styles[state.screen]} styles={styles}>
-        {/* A click on a name in the screen's sidebar opens it, as the site's
-            navigation does. The keys and the site's navigation already
-            reach them, so these stay out of the tab order. */}
-        {state.links?.map(([y, x, cells, target]) => (
-          <a
-            key={y}
-            className="tui-link"
-            href={href(target, 0)}
-            tabIndex={-1}
-            data-page={pages[target].id}
-            style={{ top: `calc(0.65em + ${y * 1.3}em)`, left: `calc(1ch + ${x}ch)`, width: `${cells}ch` }}
-          />
-        ))}
-      </TuiTerm>
+      {showPixels ? (
+        <VectorScreen key={imageKey} svg={svg} fonts={vectors.fonts} width={width} height={height} onError={() => setBroken(imageKey)}>
+          {links}
+        </VectorScreen>
+      ) : (
+        <TuiTerm rows={rows} width={width} style={styles[state.screen]} styles={styles}>{links}</TuiTerm>
+      )}
       <pre className="tui-text">{text}</pre>
     </div>
   );
@@ -338,17 +424,29 @@ export function TuiGallery({
             </NavigationList>
           </Navigation>
         )}
-        <Badge variant="neutral">Snapshot</Badge>
+        <div className="tui-renderer row-wrap">
+          <RadioGroup label="Terminal rendering" variant="segmented" className="layout-scene"
+            value={pixels ? "pixels" : "text"} onValueChange={value => selectPixels(value === "pixels")}>
+            <RadioGroupItem value="pixels" label="Pixels" onClick={() => { if (pixels) selectPixels(true); }} />
+            <RadioGroupItem value="text" label="Text" />
+          </RadioGroup>
+          <Badge variant="neutral">Snapshot</Badge>
+        </div>
       </div>
+      {pixels && !showPixels && (
+        <p className="muted t-label" role="status">
+          {vectors ? "Pixel preview unavailable. Showing text." : "Loading pixel preview..."}
+        </p>
+      )}
       <Card className="tui-frame">
         <div className="tui-stage hatch">{screen}</div>
       </Card>
       <p className="muted t-label">
         <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> component, <kbd className="kbd">←</kbd>{" "}
-        <kbd className="kbd">→</kbd> state, <kbd className="kbd">j</kbd> <kbd className="kbd">k</kbd> scroll
+        <kbd className="kbd">→</kbd> state, <kbd className="kbd">j</kbd> <kbd className="kbd">k</kbd> scroll, <kbd className="kbd">g</kbd> switch rendering
       </p>
       <pre className="tui-run">
-        <code>cargo run --manifest-path crates/tui-kiso/Cargo.toml --example gallery</code>
+        <code>cargo run --release --locked --manifest-path crates/tui-kiso/Cargo.toml --example gallery -- --page {page.name}{pixels ? "" : " --text"}</code>
       </pre>
     </section>
   );

@@ -20,13 +20,13 @@ pub(super) fn opens(name: &str) -> bool {
 
 /// True when the open overlay takes typed text.
 pub(super) fn types(name: &str) -> bool {
-    matches!(name, "CommandPalette" | "ScopeSwitcher")
+    matches!(name, "CommandPalette" | "ScopeSwitcher" | "Modal")
 }
 
 /// The row or the button the overlay opens on: Save, or the current scope.
 pub(super) fn first(name: &str) -> usize {
     match name {
-        "Modal" => 1,
+        "Modal" | "Drawer" => 1,
         "ScopeSwitcher" => CURRENT,
         _ => 0,
     }
@@ -38,6 +38,7 @@ pub(super) fn rows(t: &Theme, name: &str, query: &str) -> usize {
         "Modal" | "Question" => 2,
         "CommandPalette" => commands(query).iter().map(|(_, c)| c.len()).sum(),
         "DropdownMenu" => 5,
+        "Drawer" => 2,
         "ScopeSwitcher" => switcher(t, query).shown().len(),
         _ => 0,
     }
@@ -50,7 +51,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 3] = [
 ];
 
 /// The commands that hold `query`, in their groups.
-fn commands(query: &str) -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+pub(super) fn commands(query: &str) -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     let query = query.to_lowercase();
     COMMANDS
         .iter()
@@ -58,10 +59,10 @@ fn commands(query: &str) -> Vec<(&'static str, Vec<(&'static str, &'static str)>
         .collect()
 }
 
-const SCOPES: [&str; 10] = ["acme", "acme-staging", "laya", "momoi", "pg-main", "pg-replica", "probe", "sandbox", "studio", "web"];
+pub(super) const SCOPES: [&str; 10] = ["acme", "acme-staging", "laya", "momoi", "pg-main", "pg-replica", "probe", "sandbox", "studio", "web"];
 
 /// The current scope, pg-main.
-const CURRENT: usize = 4;
+pub(super) const CURRENT: usize = 4;
 
 fn switcher<'a>(t: &'a Theme, query: &'a str) -> ScopeSwitcher<'a> {
     ScopeSwitcher::new(t, SCOPES, CURRENT).query(query)
@@ -92,8 +93,8 @@ pub(super) fn popover_page(t: &Theme, buf: &mut Buffer, area: Rect) {
     facts(t, buf, area);
 }
 
-pub(super) fn scope_page(t: &Theme, buf: &mut Buffer, area: Rect, focused: bool) {
-    let switcher = switcher(t, "").focused(focused);
+pub(super) fn scope_page(t: &Theme, buf: &mut Buffer, area: Rect, focused: bool, current: usize) {
+    let switcher = ScopeSwitcher::new(t, SCOPES, current).focused(focused);
     let label = switcher.label();
     let header = Header::new(t, "pg-probe", "0.4.0").scope(&label).title("Machines");
     let row = Rect { height: 1, ..area };
@@ -134,17 +135,23 @@ pub(super) fn detail_select_page(t: &Theme, buf: &mut Buffer, area: Rect, select
 
 /// Draws the open overlay of page `name` over `screen`. `area` is where
 /// the page drew, for the anchors.
-pub(super) fn overlay(t: &Theme, buf: &mut Buffer, screen: Rect, area: Rect, name: &str, pick: usize, query: &str) {
+pub(super) fn overlay(t: &Theme, buf: &mut Buffer, area: Rect, name: &str, pick: usize, query: &str, scope: usize) -> Vec<(Rect, Option<usize>)> {
+    let screen = buf.area;
+    let mut hits = Vec::new();
+    let mut hit = |i, rect| hits.push((rect, Some(i)));
     let focus = |i: usize| if i == pick { ButtonState::Focus } else { ButtonState::Rest };
     match name {
         "Modal" => {
             let body = Text::from(vec![
                 Line::styled("The URL and the lists show the new name.", t.muted()),
                 Line::default(),
-                Line::styled("pg-main-2", t.text()),
+                Line::styled(format!("{query}▏"), t.text()),
+                Line::styled(if query.trim().is_empty() { "Enter a machine name." } else { "" }, t.danger()),
             ]);
             let buttons = [Button::new(t, "Cancel").state(focus(0)), Button::new(t, "Save").variant(ButtonVariant::Primary).state(focus(1))];
-            Modal::new(t, "Rename machine").size(Size::Md).body(body).actions(buttons).hints([("esc", "cancel")]).render(screen, buf);
+            let modal = Modal::new(t, "Rename machine").size(Size::Md).body(body).actions(buttons).hints([("esc", "cancel")]);
+            hits.push((modal.area(screen), None));
+            modal.draw_with_actions(screen, buf, |i, rect| hits.push((rect, Some(i))));
         }
         "Question" => Question::new(t, "Delete pg-main-2?")
             .facts([("Machine", "pg-main-2"), ("Region", "eu-west")])
@@ -152,20 +159,21 @@ pub(super) fn overlay(t: &Theme, buf: &mut Buffer, screen: Rect, area: Rect, nam
             .buttons(["Cancel", "Delete"])
             .focused(pick)
             .danger(true)
-            .render(screen, buf),
+            .draw_with_actions(screen, buf, hit),
         "CommandPalette" => {
             let groups = commands(query);
             let mut palette = CommandPalette::new(t, []).title("Type a command").filter(query).selected(pick);
             for (group, commands) in groups {
                 palette = palette.group(group, commands);
             }
-            palette.render(screen, buf);
+            palette.draw_with_actions(screen, buf, hit);
         }
         "DropdownMenu" => {
             let (page, rest) = behind(t, area);
             if let Some(row) = page.item_area(1, rest, &Scroll::default()) {
                 let menu = DropdownMenu::new(t, "pg-main-2", row).action("Open", "enter").action("Restart", "r").action("Copy URL", "c");
-                menu.separator().disabled("Move", "m").danger("Delete", "x").selected(pick).render(screen, buf);
+                menu.separator().disabled("Move", "m").danger("Delete", "x").selected(pick)
+                    .draw_with_actions(screen, buf, |i, rect| hits.push((rect, (i != 3).then_some(i))));
             }
         }
         "Drawer" => {
@@ -178,8 +186,8 @@ pub(super) fn overlay(t: &Theme, buf: &mut Buffer, screen: Rect, area: Rect, nam
                 Line::default(),
                 Line::styled("Started 3 days ago.", t.muted()),
             ]);
-            let buttons = [Button::new(t, "Restart"), Button::new(t, "Open").variant(ButtonVariant::Primary).state(ButtonState::Focus)];
-            Drawer::new(t, "pg-main-2").body(body).actions(buttons).hints([("esc", "close")]).render(screen, buf);
+            let buttons = [Button::new(t, "Restart").state(focus(0)), Button::new(t, "Open").variant(ButtonVariant::Primary).state(focus(1))];
+            Drawer::new(t, "pg-main-2").body(body).actions(buttons).hints([("esc", "close")]).draw_with_actions(screen, buf, hit);
         }
         "Popover" => {
             let anchor = facts(t, &mut Buffer::empty(buf.area), area);
@@ -191,13 +199,14 @@ pub(super) fn overlay(t: &Theme, buf: &mut Buffer, screen: Rect, area: Rect, nam
             Popover::new(t, anchor).title("eu-west").body(body).render(screen, buf);
         }
         "ScopeSwitcher" => {
-            let switcher = switcher(t, query).focused(true).open(Some(pick));
+            let switcher = ScopeSwitcher::new(t, SCOPES, scope).query(query).focused(true).open(Some(pick));
             let label = switcher.label();
             let row = Rect { height: 1, ..area };
             if let Some(scope) = Header::new(t, "pg-probe", "0.4.0").scope(&label).scope_area(row) {
-                switcher.render(scope, buf);
+                switcher.draw_with_actions(scope, buf, &mut hit);
             }
         }
         _ => {}
     }
+    hits
 }

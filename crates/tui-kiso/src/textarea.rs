@@ -116,6 +116,18 @@ impl<'a> Textarea<'a> {
     }
 }
 
+impl crate::Component for Textarea<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(), self.common.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
+    }
+}
+
 impl Widget for Textarea<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let lines = self.lines(area.width, self.common.behind(buf, area));

@@ -113,6 +113,12 @@ enum Row<'a> {
 
 impl Widget for CommandPalette<'_> {
     fn render(self, screen: Rect, buf: &mut Buffer) {
+        self.draw_with_actions(screen, buf, |_, _| {});
+    }
+}
+
+impl CommandPalette<'_> {
+    pub fn draw_with_actions(self, screen: Rect, buf: &mut Buffer, mut hit: impl FnMut(usize, Rect)) {
         let t = self.theme;
         let screen = screen.intersection(buf.area);
         Scrim::new(t).render(screen, buf);
@@ -152,6 +158,7 @@ impl Widget for CommandPalette<'_> {
                 Row::Gap => {}
                 Row::Caption(caption) => _ = write(buf, x, y, take_cells(caption, room).0, t.muted()),
                 Row::Command(name, key, i) => {
+                    hit(i, Rect::new(area.x, y, area.width, 1));
                     // The key keeps its room on the right; the name takes the rest.
                     let (key, key_width) = take_cells(key, room / 2);
                     let name_room = room.saturating_sub(key_width + 1);

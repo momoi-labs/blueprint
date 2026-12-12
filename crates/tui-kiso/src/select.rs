@@ -144,6 +144,18 @@ impl<'a> Select<'a> {
     }
 }
 
+impl crate::Component for Select<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(), self.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
+    }
+}
+
 impl Widget for Select<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let behind = under(self.theme, buf, area.x, area.y.saturating_add(u16::from(self.size != Size::Sm)));
@@ -236,6 +248,18 @@ impl<'a> Combobox<'a> {
         let options = shown.into_iter().map(|i| self.options[i].clone()).collect();
         let anchor = Rect { height: self.height(), ..area };
         Some(OptionList::new(self.theme, options, anchor).selected(selected).chosen(chosen).empty(self.empty))
+    }
+}
+
+impl crate::Component for Combobox<'_> {
+    fn compose(self, area: Rect, frame: &mut crate::ComponentFrame) {
+        #[cfg(feature = "graphics")]
+        let (height, flags) = (self.height(), self.flags);
+        self.render(area, frame);
+        #[cfg(feature = "graphics")]
+        if height <= area.height {
+            frame.field(Rect { height, ..area }, flags);
+        }
     }
 }
 
