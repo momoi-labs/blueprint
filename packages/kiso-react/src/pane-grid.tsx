@@ -59,6 +59,17 @@ const PaneContext = React.createContext<{ placement: Placement; api: Api } | nul
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
+function readColumnGap(body: HTMLElement | null, gapEl: HTMLElement | null) {
+  if (!body) return 0
+  const raw = getComputedStyle(body).columnGap
+  if (raw.includes("%") && gapEl) {
+    if (gapEl.style.width !== raw) gapEl.style.width = raw
+    return gapEl.getBoundingClientRect().width
+  }
+  if (gapEl && gapEl.style.width) gapEl.style.width = ""
+  return parseFloat(raw) || 0
+}
+
 /* Every pane appears exactly once, with a size at or above its minimum.
    Panes missing from the layout go to the end, or to a row of their own. */
 function normalize(layout: PaneGridLayout | undefined, specs: Spec[]): PaneGridLayout {
@@ -186,17 +197,27 @@ export function PaneGrid({
   }
 
   const bodyRef = React.useRef<HTMLDivElement>(null)
+  const gapRef = React.useRef<HTMLSpanElement>(null)
   const dropRef = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(0)
   useIsomorphicLayoutEffect(() => {
     const body = bodyRef.current
-    if (!body || typeof ResizeObserver === "undefined") return
-    const measure = () => setWidth(body.clientWidth)
+    if (!body || isStatic || typeof ResizeObserver === "undefined") return
+    const measure = () => {
+      const next = body.clientWidth
+      setWidth((prev) =>
+        overflow === "scroll"
+          ? next
+          : pickColumns(prev) === pickColumns(next)
+            ? prev
+            : next,
+      )
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(body)
     return () => observer.disconnect()
-  }, [])
+  }, [overflow, isStatic])
   const columns = isStatic ? 1 : pickColumns(width)
   const compact = columns !== COLUMNS
   const stacked = columns === 1
@@ -210,19 +231,84 @@ export function PaneGrid({
     return { ids, lines }
   })
 
-  // Pixel tracks keep natural heights while sharing the same column grid.
-  // Observe direct children only: nested PaneGrids own their measurements.
+  const masonryRowsRef = React.useRef(rows)
+  masonryRowsRef.current = rows
+  const masonryKey = masonry
+    ? JSON.stringify([
+        columns,
+        pack,
+        debug,
+        !!props.hidden,
+        layout.rows.map((row) =>
+          row.map((id) => [id, layout.sizes[id], elements.get(id)?.key ?? null]),
+        ),
+      ])
+    : ""
+
+  const measureRef = React.useRef<(() => void) | null>(null)
+  const measuredOnCommitRef = React.useRef(false)
+
+  // Place natural-height panes on compressed-coordinate grid tracks without
+  // creating thousands of 1px row tracks. Observe direct children only: nested
+  // PaneGrids own their measurements.
   useIsomorphicLayoutEffect(() => {
     const body = bodyRef.current
-    if (!body || !masonry) return
-    const panes = Array.from(body.children).filter((node): node is HTMLElement =>
-      node instanceof HTMLElement && node.hasAttribute("data-pane-id"))
-    const byId = new Map(panes.map(pane => [pane.dataset.paneId!, pane]))
-    const measure = () => {
-      const gap = parseFloat(getComputedStyle(body).columnGap) || 0
+    if (!body) return
+    const setVar = (el: HTMLElement, name: string, value: string) => {
+      if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
+    }
+    const clearVar = (el: HTMLElement, name: string) => {
+      if (el.style.getPropertyValue(name)) el.style.removeProperty(name)
+    }
+    if (!masonry) {
+      measureRef.current = null
+      measuredOnCommitRef.current = false
+      if (body.style.gridTemplateRows) body.style.removeProperty("grid-template-rows")
+      for (const child of Array.from(body.children)) {
+        if (!(child instanceof HTMLElement)) continue
+        if (child.hasAttribute("data-pane-id")) {
+          clearVar(child, "--masonry-r")
+          clearVar(child, "--masonry-e")
+          clearVar(child, "--masonry-c")
+        } else if (child.hasAttribute("data-pane-row")) {
+          clearVar(child, "--masonry-r")
+        }
+      }
+      return
+    }
+    const gapEl = gapRef.current
+    const collectChildren = () => {
+      const nextPanes = Array.from(body.children).filter((node): node is HTMLElement =>
+        node instanceof HTMLElement && node.hasAttribute("data-pane-id"))
+      const nextRules = new Map(
+        Array.from(body.children)
+          .filter((node): node is HTMLElement => node instanceof HTMLElement && node.hasAttribute("data-pane-row"))
+          .map(rule => [rule.dataset.paneRow!, rule]),
+      )
+      return { nextPanes, nextRules }
+    }
+    let { nextPanes: panes, nextRules: rules } = collectChildren()
+    let byId = new Map(panes.map(pane => [pane.dataset.paneId!, pane]))
+    let lastBodyWidth = 0
+    let lastGap = 0
+    let lastColumnGap = 0
+    const lastPaneHeights = new Map<Element, number>()
+    const measure = (seedSizes = false) => {
+      const gap = readColumnGap(body, gapEl)
+      lastColumnGap = gap
+      if (gapEl && gapEl.style.width) lastGap = gap
       const heights = new Map(panes.map(pane => [pane.dataset.paneId!, pane.getBoundingClientRect().height]))
+      if (seedSizes) {
+        lastBodyWidth = body.getBoundingClientRect().width
+        lastGap = gapEl ? gapEl.getBoundingClientRect().width : gap
+        lastPaneHeights.clear()
+        panes.forEach(pane => lastPaneHeights.set(pane, heights.get(pane.dataset.paneId!) ?? 0))
+      }
+      const placements: { pane: HTMLElement; topPx: number; endPx: number; col: number }[] = []
+      const rulePositions: { rule: HTMLElement; basePx: number }[] = []
+      const stops = new Set<number>([0])
       let base = 0
-      rows.forEach((row, index) => {
+      masonryRowsRef.current.forEach((row, index) => {
         const bottoms = Array<number>(columns).fill(base)
         const items = row.lines.flatMap(line => line.items)
         if (pack) items.sort((a, b) => b.size - a.size)
@@ -235,27 +321,147 @@ export function PaneGrid({
             const candidate = Math.max(...bottoms.slice(start, start + item.span))
             if (candidate < top) { col = start; top = candidate }
           }
+          const topPx = Math.ceil(top)
           const height = Math.ceil(heights.get(item.id) ?? 0)
-          pane.style.setProperty("--masonry-r", String(Math.ceil(top) + 1))
-          pane.style.setProperty("--masonry-c", String(col + 1))
-          pane.style.setProperty("--masonry-h", String(Math.max(1, height)))
+          const endPx = topPx + Math.max(1, height)
+          placements.push({ pane, topPx, endPx, col })
+          stops.add(topPx)
+          stops.add(endPx)
           for (let at = col; at < col + item.span; at++) bottoms[at] = top + height + gap
         }
-        const rule = body.querySelector<HTMLElement>(`:scope > [data-pane-row="${index}"]`)
-        rule?.style.setProperty("--masonry-r", String(Math.ceil(base) + 1))
+        const rule = rules.get(String(index))
+        if (rule) {
+          const basePx = Math.ceil(base)
+          rulePositions.push({ rule, basePx })
+          stops.add(basePx)
+        }
         base = Math.max(...bottoms)
       })
+      const coords = Array.from(stops).sort((a, b) => a - b)
+      const lineIndex = new Map(coords.map((y, i) => [y, i + 1]))
+      const tracks = coords.length > 1 ? coords.slice(1).map((y, i) => `${y - coords[i]!}px`).join(" ") : ""
+      if (tracks) {
+        if (body.style.gridTemplateRows !== tracks) body.style.gridTemplateRows = tracks
+      } else if (body.style.gridTemplateRows) {
+        body.style.removeProperty("grid-template-rows")
+      }
+      for (const { pane, topPx, endPx, col } of placements) {
+        setVar(pane, "--masonry-r", String(lineIndex.get(topPx)!))
+        setVar(pane, "--masonry-e", String(lineIndex.get(endPx)!))
+        setVar(pane, "--masonry-c", String(col + 1))
+      }
+      for (const { rule, basePx } of rulePositions) {
+        setVar(rule, "--masonry-r", String(lineIndex.get(basePx)!))
+      }
     }
-    measure()
-    if (typeof ResizeObserver === "undefined") return
+    measure(true)
+    measureRef.current = () => measure(true)
+    measuredOnCommitRef.current = true
+    if (typeof ResizeObserver === "undefined") {
+      return () => { measureRef.current = null }
+    }
     let frame = 0
-    const observer = new ResizeObserver(() => {
+    const sizeOf = (entry: ResizeObserverEntry, axis: "inline" | "block") => {
+      const box = entry.borderBoxSize?.[0]
+      if (box) return axis === "inline" ? box.inlineSize : box.blockSize
+      return axis === "inline" ? entry.contentRect.width : entry.contentRect.height
+    }
+    const observer = new ResizeObserver((entries) => {
+      let relevant = false
+      for (const entry of entries) {
+        if (entry.target === body) {
+          const nextWidth = sizeOf(entry, "inline")
+          if (Math.abs(nextWidth - lastBodyWidth) > 0.01) {
+            lastBodyWidth = nextWidth
+            relevant = true
+          }
+        } else if (gapEl && entry.target === gapEl) {
+          const nextGap = sizeOf(entry, "inline")
+          if (Math.abs(nextGap - lastGap) > 0.01) {
+            lastGap = nextGap
+            relevant = true
+          }
+        } else {
+          const nextHeight = sizeOf(entry, "block")
+          const prevHeight = lastPaneHeights.get(entry.target)
+          if (prevHeight === undefined || Math.abs(nextHeight - prevHeight) > 0.01) {
+            lastPaneHeights.set(entry.target, nextHeight)
+            relevant = true
+          }
+        }
+      }
+      if (!relevant) {
+        const nextColumnGap = readColumnGap(body, gapEl)
+        if (Math.abs(nextColumnGap - lastColumnGap) > 0.01) {
+          lastColumnGap = nextColumnGap
+          relevant = true
+        }
+      }
+      if (!relevant) return
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(measure)
+      frame = requestAnimationFrame(() => measure())
     })
-    observer.observe(body)
-    panes.forEach(pane => observer.observe(pane))
-    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+    observer.observe(body, { box: "border-box" })
+    if (gapEl) observer.observe(gapEl, { box: "border-box" })
+    panes.forEach(pane => observer.observe(pane, { box: "border-box" }))
+
+    const childObserver = typeof MutationObserver !== "undefined"
+      ? new MutationObserver((records) => {
+          let childrenDirty = false
+          if (records.some(record => record.type === "childList")) {
+            const { nextPanes, nextRules } = collectChildren()
+            const panesChanged = nextPanes.length !== panes.length || nextPanes.some((pane, i) => pane !== panes[i])
+            const rulesChanged = nextRules.size !== rules.size || Array.from(nextRules).some(([k, el]) => rules.get(k) !== el)
+            if (panesChanged || rulesChanged) {
+              childrenDirty = true
+              if (panesChanged) {
+                const nextSet = new Set(nextPanes)
+                for (const oldPane of panes) {
+                  if (!nextSet.has(oldPane)) {
+                    observer.unobserve(oldPane)
+                    lastPaneHeights.delete(oldPane)
+                  }
+                }
+                const prevSet = new Set(panes)
+                for (const newPane of nextPanes) {
+                  if (!prevSet.has(newPane)) observer.observe(newPane, { box: "border-box" })
+                }
+                panes = nextPanes
+                byId = new Map(panes.map(pane => [pane.dataset.paneId!, pane]))
+              }
+              rules = nextRules
+            }
+          }
+          if (childrenDirty) {
+            cancelAnimationFrame(frame)
+            measure(true)
+            return
+          }
+          if (records.some(record => record.type === "attributes")) {
+            const nextColumnGap = readColumnGap(body, gapEl)
+            if (Math.abs(nextColumnGap - lastColumnGap) > 0.01) {
+              lastColumnGap = nextColumnGap
+              cancelAnimationFrame(frame)
+              frame = requestAnimationFrame(() => measure())
+            }
+          }
+        })
+      : null
+    childObserver?.observe(body, { childList: true, attributes: true, attributeFilter: ["style", "class"] })
+    return () => {
+      measureRef.current = null
+      childObserver?.disconnect()
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [masonry, columns, pack, debug, props.hidden, masonryKey])
+
+  useIsomorphicLayoutEffect(() => {
+    if (measuredOnCommitRef.current) {
+      measuredOnCommitRef.current = false
+      return
+    }
+    measureRef.current?.()
   })
 
   /* Handlers read the latest render through this ref, so a drag that spans
@@ -273,8 +479,10 @@ export function PaneGrid({
       return undefined
     }
     const gaps = () => {
-      const style = bodyRef.current ? getComputedStyle(bodyRef.current) : null
-      return { x: parseFloat(style?.columnGap ?? "0") || 0, y: parseFloat((state.current.masonry ? style?.columnGap : style?.rowGap) ?? "0") || 0 }
+      const body = bodyRef.current
+      if (!body) return { x: 0, y: 0 }
+      const x = readColumnGap(body, gapRef.current)
+      return { x, y: state.current.masonry ? x : parseFloat(getComputedStyle(body).rowGap) || 0 }
     }
     const maxOf = (id: string) => {
       const { layout, columns, scrolling, masonry, scrollMax } = state.current
@@ -517,9 +725,10 @@ export function PaneGrid({
         data-compact={compact ? "true" : undefined}
         data-overflow={overflow}
         data-flow={masonry ? "masonry" : "rows"}
+        data-masonry={masonry ? "tracks" : undefined}
         data-debug={debug ? "true" : undefined}
         data-static={isStatic ? "true" : undefined}
-        style={{ "--pane-cols": columns, "--pane-grid-width": `${width}px` } as React.CSSProperties}
+        style={{ "--pane-cols": columns, ...(scrolling ? { "--pane-grid-width": `${width}px` } : {}) } as React.CSSProperties}
       >
         {/* One flat list keyed by pane id, so a pane that changes row keeps
             its DOM node and its focus. */}
@@ -546,6 +755,7 @@ export function PaneGrid({
                 ],
           )),
         ])}
+        {masonry && <div className="pane-grid-gap" aria-hidden="true"><span ref={gapRef} /></div>}
         <div ref={dropRef} className="pane-grid-drop" aria-hidden="true" hidden />
       </div>
     </section>

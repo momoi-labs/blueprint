@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { PaneGridLayout } from "@momoi-labs/kiso-react";
 
 export function usePaneLayout(key: string) {
@@ -11,13 +11,17 @@ export function usePaneLayout(key: string) {
     } catch { /* Use the default layout when storage is unavailable. */ }
     return undefined;
   });
-  function onLayoutChange(next: PaneGridLayout) {
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const onLayoutChange = useCallback((next: PaneGridLayout) => {
     // Keep panes hidden by the gallery's current filter in the saved layout.
+    const prev = layoutRef.current;
     const visible = new Set(next.rows.flat());
-    const hidden = (layout?.rows ?? []).map(row => row.filter(id => !visible.has(id))).filter(row => row.length);
-    const value = { rows: [...next.rows, ...hidden], sizes: { ...layout?.sizes, ...next.sizes } };
+    const hidden = (prev?.rows ?? []).map(row => row.filter(id => !visible.has(id))).filter(row => row.length);
+    const value = { rows: [...next.rows, ...hidden], sizes: { ...prev?.sizes, ...next.sizes } };
+    layoutRef.current = value;
     setLayout(value);
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Keep edits for this session. */ }
-  }
-  return { layout, onLayoutChange };
+  }, [key]);
+  return useMemo(() => ({ layout, onLayoutChange }), [layout, onLayoutChange]);
 }
