@@ -47,7 +47,7 @@ $color-terracotta-700: #a44700;
 $color-terracotta-800: #783100;
 $color-terracotta-900: #561f00;
 $color-terracotta-950: #3b1100;
-$color-terracotta-base: #ef8c56; // The terracotta ink: text-eligible in both themes.
+$color-terracotta-base: #faab85; // The terracotta ink: text-eligible in both themes.
 $color-teal-50: #ecfaf7;
 $color-teal-200: #d7f2ee;
 $color-teal-300: #b6e7e0;
@@ -58,7 +58,7 @@ $color-teal-700: #00776d;
 $color-teal-800: #00564e;
 $color-teal-900: #003c36;
 $color-teal-950: #002723;
-$color-teal-base: #05c3b4; // The teal ink: text-eligible in both themes.
+$color-teal-base: #55e0cf; // The teal ink: text-eligible in both themes.
 $color-cobalt-50: #f1f7ff;
 $color-cobalt-200: #e1edfe;
 $color-cobalt-300: #c7ddfe;
@@ -69,7 +69,7 @@ $color-cobalt-700: #2463bd;
 $color-cobalt-800: #00449b;
 $color-cobalt-900: #002d72;
 $color-cobalt-950: #051f43;
-$color-cobalt-base: #71aafe; // The cobalt ink: text-eligible in both themes.
+$color-cobalt-base: #94baff; // The cobalt ink: text-eligible in both themes.
 $color-accent-50: #f7f4ff; // Lightest lilac. Light-theme tinted surface (row hover, ghost hover).
 $color-accent-200: #ede8fd;
 $color-accent-300: #ded5fb;
@@ -95,7 +95,7 @@ $color-tangerine-700: #945401;
 $color-tangerine-800: #6d3d02;
 $color-tangerine-900: #4c2901;
 $color-tangerine-950: #311800;
-$color-tangerine-base: #ffab64; // Text and focus ink, independent of the bright primary fill.
+$color-tangerine-base: #ffb57b; // Text and focus ink, independent of the bright primary fill.
 $color-red-50: #fcf5f2;
 $color-red-200: #f0cabd;
 $color-red-300: #e8a28e;
@@ -128,7 +128,7 @@ $color-lime-700: #526f00;
 $color-lime-800: #3f5300;
 $color-lime-900: #2b3900;
 $color-lime-950: #1c2600;
-$color-lime-base: #ceff76; // Text and focus ink, independent of the bright primary fill.
+$color-lime-base: #c5fa69; // Text and focus ink, independent of the bright primary fill.
 $color-nocturne-50: #f3f5fb;
 $color-nocturne-200: #e8eaf7;
 $color-nocturne-300: #d5d9f0;
@@ -139,7 +139,7 @@ $color-nocturne-700: #5a609b;
 $color-nocturne-800: #3f4380;
 $color-nocturne-900: #2a2d59;
 $color-nocturne-950: #1a1d35;
-$color-nocturne-base: #abb3eb; // The nocturne ink: the site's link colour, text-eligible in both themes.
+$color-nocturne-base: #b4bce7; // The nocturne ink: the site's link colour, text-eligible in both themes.
 $color-plum-50: #fbf2f7;
 $color-plum-200: #fbe3f2;
 $color-plum-300: #f7cce7;
@@ -150,7 +150,7 @@ $color-plum-700: #9b3c80;
 $color-plum-800: #74285f;
 $color-plum-900: #521a42;
 $color-plum-950: #350d2a;
-$color-plum-base: #e18fc6; // Text and focus ink, text-eligible in both themes.
+$color-plum-base: #f4a5cc; // Text and focus ink, text-eligible in both themes.
 $color-stone-50: #f7f5f1;
 $color-stone-200: #eeeae5;
 $color-stone-300: #dfdad4;
@@ -161,7 +161,7 @@ $color-stone-700: #6b655e;
 $color-stone-800: #4e4a43;
 $color-stone-900: #36322d;
 $color-stone-950: #221f1b;
-$color-stone-base: #c2bdb5; // Text and focus ink, text-eligible in both themes.
+$color-stone-base: #d3c1ad; // Text and focus ink, text-eligible in both themes.
 $color-steel-50: #f1f6fa;
 $color-steel-200: #e4ecf4;
 $color-steel-300: #d1dce8;
@@ -172,7 +172,7 @@ $color-steel-700: #586878;
 $color-steel-800: #3e4c5a;
 $color-steel-900: #293440;
 $color-steel-950: #182029;
-$color-steel-base: #adc0d4; // Text and focus ink, text-eligible in both themes.
+$color-steel-base: #a4c9e7; // Text and focus ink, text-eligible in both themes.
 $color-snes-50: #eceaf0;
 $color-snes-200: #dedbe4;
 $color-snes-300: #cfcdd8;
@@ -296,13 +296,13 @@ $accent-terracotta-accent-700: #a44700;
 $accent-terracotta-accent-800: #783100;
 $accent-terracotta-accent-900: #561f00;
 $accent-terracotta-accent-950: #3b1100;
-$accent-terracotta-accent-base: #ef8c56;
-$accent-terracotta-primary: #9f4400; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
-$accent-terracotta-primary-hover: #b95100;
+$accent-terracotta-accent-base: #faab85;
+$accent-terracotta-primary: #9e412c; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
+$accent-terracotta-primary-hover: #b34d32;
 $accent-terracotta-primary-foreground: #fef4f0;
-$accent-terracotta-accent-surface: #402516;
-$accent-terracotta-accent-surface-hover: #532f1c;
-$accent-terracotta-selected: #683a22;
+$accent-terracotta-accent-surface: #39231e;
+$accent-terracotta-accent-surface-hover: #4c2e25;
+$accent-terracotta-selected: #66382a;
 $accent-teal-accent-50: #ecfaf7;
 $accent-teal-accent-200: #d7f2ee;
 $accent-teal-accent-300: #b6e7e0;
@@ -313,13 +313,13 @@ $accent-teal-accent-700: #00776d;
 $accent-teal-accent-800: #00564e;
 $accent-teal-accent-900: #003c36;
 $accent-teal-accent-950: #002723;
-$accent-teal-accent-base: #05c3b4;
-$accent-teal-primary: #00736a; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
-$accent-teal-primary-hover: #027d73;
-$accent-teal-primary-foreground: #eef9f7;
-$accent-teal-accent-surface: #053430;
-$accent-teal-accent-surface-hover: #00433d;
-$accent-teal-selected: #00544d;
+$accent-teal-accent-base: #55e0cf;
+$accent-teal-primary: #22c6b4;
+$accent-teal-primary-hover: #6cdeca;
+$accent-teal-primary-foreground: #002723;
+$accent-teal-accent-surface: #092f34;
+$accent-teal-accent-surface-hover: #0e4043;
+$accent-teal-selected: #105354;
 $accent-cobalt-accent-50: #f1f7ff;
 $accent-cobalt-accent-200: #e1edfe;
 $accent-cobalt-accent-300: #c7ddfe;
@@ -330,13 +330,13 @@ $accent-cobalt-accent-700: #2463bd;
 $accent-cobalt-accent-800: #00449b;
 $accent-cobalt-accent-900: #002d72;
 $accent-cobalt-accent-950: #051f43;
-$accent-cobalt-accent-base: #71aafe;
-$accent-cobalt-primary: #1c5fbc; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
-$accent-cobalt-primary-hover: #296cc9;
+$accent-cobalt-accent-base: #94baff;
+$accent-cobalt-primary: #204bcc; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
+$accent-cobalt-primary-hover: #305fe0;
 $accent-cobalt-primary-foreground: #f2f7ff;
-$accent-cobalt-accent-surface: #1d2d45;
-$accent-cobalt-accent-surface-hover: #253a59;
-$accent-cobalt-selected: #2d4870;
+$accent-cobalt-accent-surface: #172846;
+$accent-cobalt-accent-surface-hover: #203964;
+$accent-cobalt-selected: #284783;
 $accent-nocturne-accent-50: #f3f5fb;
 $accent-nocturne-accent-200: #e8eaf7;
 $accent-nocturne-accent-300: #d5d9f0;
@@ -347,14 +347,14 @@ $accent-nocturne-accent-700: #5a609b;
 $accent-nocturne-accent-800: #3f4380;
 $accent-nocturne-accent-900: #2a2d59;
 $accent-nocturne-accent-950: #1a1d35;
-$accent-nocturne-accent-base: #abb3eb;
+$accent-nocturne-accent-base: #b4bce7;
 $accent-nocturne-primary: #4c518f; // The site's primary fill.
-$accent-nocturne-primary-hover: #595f9e;
+$accent-nocturne-primary-hover: #60669d;
 $accent-nocturne-primary-foreground: #f7f5fe;
 $accent-nocturne-accent-surface: #272a3d;
 $accent-nocturne-accent-surface-hover: #32364f;
-$accent-nocturne-selected: #3e4262;
-$accent-nocturne-focus: #abb3eb;
+$accent-nocturne-selected: #42455c;
+$accent-nocturne-focus: #b4bce7;
 $accent-nocturne-background: #161826;
 $accent-nocturne-surface: #232532;
 $accent-nocturne-elevated-surface: #292b31;
@@ -383,13 +383,13 @@ $accent-tangerine-accent-700: #945401;
 $accent-tangerine-accent-800: #6d3d02;
 $accent-tangerine-accent-900: #4c2901;
 $accent-tangerine-accent-950: #311800;
-$accent-tangerine-accent-base: #ffab64;
+$accent-tangerine-accent-base: #ffb57b;
 $accent-tangerine-primary: #ff8a1f; // Bright action fill with dark text in both themes.
-$accent-tangerine-primary-hover: #ffa34d;
+$accent-tangerine-primary-hover: #ffac60;
 $accent-tangerine-primary-foreground: #1b1a1e;
 $accent-tangerine-accent-surface: #362718;
 $accent-tangerine-accent-surface-hover: #47311c;
-$accent-tangerine-selected: #563a1e;
+$accent-tangerine-selected: #633816;
 $accent-red-accent-50: #fcf5f2;
 $accent-red-accent-200: #f0cabd;
 $accent-red-accent-300: #e8a28e;
@@ -402,11 +402,11 @@ $accent-red-accent-900: #471309;
 $accent-red-accent-950: #150a06;
 $accent-red-accent-base: #ff8566;
 $accent-red-primary: #d12b10;
-$accent-red-primary-hover: #e6391c;
+$accent-red-primary-hover: #d8351b;
 $accent-red-primary-foreground: #ffffff;
 $accent-red-accent-surface: #2b140e;
 $accent-red-accent-surface-hover: #381a12;
-$accent-red-selected: #451e14;
+$accent-red-selected: #60261e;
 $accent-red-selected-foreground: #ffe4dc;
 $accent-red-ring: #f26444;
 $accent-red-link: #ff8a70;
@@ -424,9 +424,9 @@ $accent-gold-accent-base: #ffd45c;
 $accent-gold-primary: #f2c438; // Bright action fill with dark text in both themes.
 $accent-gold-primary-hover: #ffda66;
 $accent-gold-primary-foreground: #1b1a1e;
-$accent-gold-accent-surface: #382e17;
-$accent-gold-accent-surface-hover: #4a3c1c;
-$accent-gold-selected: #382e17;
+$accent-gold-accent-surface: #292418;
+$accent-gold-accent-surface-hover: #372d19;
+$accent-gold-selected: #473100;
 $accent-lime-accent-50: #f4fbdc;
 $accent-lime-accent-200: #e5f5bc;
 $accent-lime-accent-300: #cee999;
@@ -437,13 +437,13 @@ $accent-lime-accent-700: #526f00;
 $accent-lime-accent-800: #3f5300;
 $accent-lime-accent-900: #2b3900;
 $accent-lime-accent-950: #1c2600;
-$accent-lime-accent-base: #ceff76;
+$accent-lime-accent-base: #c5fa69;
 $accent-lime-primary: #b8f536; // Bright action fill with dark text in both themes.
 $accent-lime-primary-hover: #ceff70;
 $accent-lime-primary-foreground: #1b1a1e;
 $accent-lime-accent-surface: #2b3418;
 $accent-lime-accent-surface-hover: #37441e;
-$accent-lime-selected: #2b3418;
+$accent-lime-selected: #435521;
 $accent-plum-accent-50: #fbf2f7;
 $accent-plum-accent-200: #fbe3f2;
 $accent-plum-accent-300: #f7cce7;
@@ -454,13 +454,13 @@ $accent-plum-accent-700: #9b3c80;
 $accent-plum-accent-800: #74285f;
 $accent-plum-accent-900: #521a42;
 $accent-plum-accent-950: #350d2a;
-$accent-plum-accent-base: #e18fc6;
-$accent-plum-primary: #8e3776; // The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible.
-$accent-plum-primary-hover: #9f4685;
-$accent-plum-primary-foreground: #fdf2f1;
-$accent-plum-accent-surface: #3b2634;
-$accent-plum-accent-surface-hover: #4c3043;
-$accent-plum-selected: #5d3b52;
+$accent-plum-accent-base: #f4a5cc;
+$accent-plum-primary: #db89b4;
+$accent-plum-primary-hover: #efadcf;
+$accent-plum-primary-foreground: #350d2a;
+$accent-plum-accent-surface: #351e30;
+$accent-plum-accent-surface-hover: #482841;
+$accent-plum-selected: #613153;
 $accent-stone-accent-50: #f7f5f1;
 $accent-stone-accent-200: #eeeae5;
 $accent-stone-accent-300: #dfdad4;
@@ -471,13 +471,13 @@ $accent-stone-accent-700: #6b655e;
 $accent-stone-accent-800: #4e4a43;
 $accent-stone-accent-900: #36322d;
 $accent-stone-accent-950: #221f1b;
-$accent-stone-accent-base: #c2bdb5;
-$accent-stone-primary: #d6d0c9; // Ink fill in light; in dark a light stone fill with dark text.
-$accent-stone-primary-hover: #e9e4dd;
+$accent-stone-accent-base: #d3c1ad;
+$accent-stone-primary: #dccab5; // Ink fill in light; in dark a light stone fill with dark text.
+$accent-stone-primary-hover: #f0e3d3;
 $accent-stone-primary-foreground: #1b1a1e;
 $accent-stone-accent-surface: #3a342e;
 $accent-stone-accent-surface-hover: #443f37;
-$accent-stone-selected: #524c44;
+$accent-stone-selected: #584837;
 $accent-steel-accent-50: #f1f6fa;
 $accent-steel-accent-200: #e4ecf4;
 $accent-steel-accent-300: #d1dce8;
@@ -488,13 +488,13 @@ $accent-steel-accent-700: #586878;
 $accent-steel-accent-800: #3e4c5a;
 $accent-steel-accent-900: #293440;
 $accent-steel-accent-950: #182029;
-$accent-steel-accent-base: #adc0d4;
-$accent-steel-primary: #46607c; // The primary fill. Light: deep steel. Dark: a deeper fill that is not text-eligible.
-$accent-steel-primary-hover: #536f8b;
+$accent-steel-accent-base: #a4c9e7;
+$accent-steel-primary: #375a78; // The primary fill. Light: deep steel. Dark: a deeper fill that is not text-eligible.
+$accent-steel-primary-hover: #466d8d;
 $accent-steel-primary-foreground: #f5f6f8;
 $accent-steel-accent-surface: #2a343e;
 $accent-steel-accent-surface-hover: #333e4b;
-$accent-steel-selected: #3e4c5a;
+$accent-steel-selected: #304c64;
 $accent-snes-accent-50: #eceaf0;
 $accent-snes-accent-200: #dedbe4;
 $accent-snes-accent-300: #cfcdd8;
@@ -543,11 +543,11 @@ $accent-pine-accent-900: #0b3d3b;
 $accent-pine-accent-950: #062826;
 $accent-pine-accent-base: #c2dca0;
 $accent-pine-primary: #a7c97a; // The primary fill. Light: the ink. Dark: the sage fill, with dark text.
-$accent-pine-primary-hover: #c2dca0;
+$accent-pine-primary-hover: #bde294;
 $accent-pine-primary-foreground: #1b1a1e;
-$accent-pine-accent-surface: #1b4039;
-$accent-pine-accent-surface-hover: #244d44;
-$accent-pine-selected: #2e5e54;
+$accent-pine-accent-surface: #17392e;
+$accent-pine-accent-surface-hover: #214a38;
+$accent-pine-selected: #225844;
 $accent-blueprint-accent-50: #f1f7ff;
 $accent-blueprint-accent-200: #e1edfe;
 $accent-blueprint-accent-300: #c7ddfe;
@@ -560,11 +560,11 @@ $accent-blueprint-accent-900: #002d72;
 $accent-blueprint-accent-950: #051f43;
 $accent-blueprint-accent-base: #79aeec; // The drawing ink for links, focus and the primary fill.
 $accent-blueprint-primary: #79aeec;
-$accent-blueprint-primary-hover: #93bff2;
+$accent-blueprint-primary-hover: #a1cdf9;
 $accent-blueprint-primary-foreground: #142338;
-$accent-blueprint-accent-surface: #233b58;
+$accent-blueprint-accent-surface: #1b3451;
 $accent-blueprint-accent-surface-hover: #2b4668;
-$accent-blueprint-selected: #34527a;
+$accent-blueprint-selected: #30537c;
 $accent-blueprint-focus: #79aeec;
 $accent-blueprint-background: #192a41; // The sheet: warm off-white in light, saturated navy in dark.
 $accent-blueprint-surface: #1d2e46;

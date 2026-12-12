@@ -39,6 +39,7 @@ const nonTextRoles = new Map([
 // outline. Each pair is checked in both themes.
 const fillPairs = [
   ['primary-foreground', 'primary', 4.5],
+  ['primary-foreground', 'primary-hover', 4.5],
   ['danger-foreground', 'danger', 4.5],
   ['secondary-foreground', 'secondary', 4.5],
   ['selected-foreground', 'selected', 4.5],

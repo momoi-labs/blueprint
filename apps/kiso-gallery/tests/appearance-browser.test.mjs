@@ -104,6 +104,24 @@ for (const width of [390, 1440]) test(`Chart treatments select, persist and expo
   } finally { await page.close(); }
 });
 
+for (const theme of ['light', 'dark']) test(`Accent samples resolve both themes on a ${theme} page`, async () => {
+  const page = await open('accents', 1280, theme);
+  try {
+    const sections = page.locator('.accents-section');
+    const check = async () => {
+      await sections.first().locator('details .badge').first().waitFor({ state: 'attached' });
+      assert.equal(await sections.count(), await page.evaluate(() => window.kisoAppearance.options.accent.length));
+      assert.deepEqual(await sections.locator('details tr:has(.badge-danger)').allTextContents(), []);
+    };
+    await check();
+    await page.evaluate(() => window.kisoAppearance.save({
+      ...window.kisoAppearance.read(), accent: 'cobalt', neutral: 'tinted', backgroundStyle: 'construction', panelFill: 'solid',
+    }));
+    await page.reload();
+    await check();
+  } finally { await page.close(); }
+});
+
 for (const accent of ['red', 'gold', 'lime']) for (const theme of ['light', 'dark']) test(`${accent} accent can be selected and restored in ${theme}`, async () => {
   const page = await open('intro', 1440, theme);
   try {

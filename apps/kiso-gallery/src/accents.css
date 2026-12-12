@@ -10,6 +10,8 @@
 .accents-section p { margin: 0; }
 .accents-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--spacing-md); }
 .accent-sample {
+  --surface-muted-foreground: var(--color-muted-foreground);
+  --surface-subtle-foreground: var(--color-subtle-foreground);
   position: relative;
   isolation: isolate;
   overflow: hidden;
