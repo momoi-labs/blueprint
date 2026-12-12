@@ -22,51 +22,91 @@ import {
 } from "@momoi-labs/kiso-react";
 
 const about: Record<Accent, string> = {
-  violet: "The default. Violet ink and fill on the warm neutrals.",
-  terracotta: "Same roles, hue turned to terracotta.",
-  teal: "Same roles, hue turned to teal.",
-  cobalt: "Same roles, hue turned to cobalt.",
-  nocturne: "The marketing site's palette: cool slate neutrals under a muted indigo ink.",
-  tangerine: "Bright orange fill and dark text, with separate ink.",
-  red: "Red ink and fill, close to the danger color. Made for admin pages that should feel like attention.",
-  gold: "Golden yellow fill and dark text, with separate ink.",
-  lime: "Neon lime fill and dark text, with separate ink.",
-  plum: "Same roles, hue turned to plum, between violet and red.",
-  stone: "Warm gray in the paper's hue. The dark fill is light, with dark text.",
-  steel: "Blue-gray, with enough chroma to read apart from stone.",
-  pine: "Deep green ink and fill with a sage step, warmer and greener than teal.",
-  blueprint: "Technical drawing: blue ink on a warm off-white sheet in light, pale ink on navy in dark.",
-  snes: "Super Nintendo: purple ink over beige in light, plum in dark.",
+  violet: "Momoi signature pairs rich violet buttons with lilac links in dark mode.",
+  terracotta: "Fired clay buttons deepen to brick on hover in light mode. Copper marks selected rows.",
+  teal: "Deep blue-green buttons turn mint in dark mode, with dark lettering and a cool green selection.",
+  cobalt: "Royal blue buttons keep white lettering in both themes. Links turn ice blue on dark panels.",
+  nocturne: "Muted indigo buttons sit on cool slate panels. Links turn periwinkle in dark mode.",
+  tangerine: "Orange buttons use dark labels. Burnt orange links turn apricot in dark mode.",
+  red: "Vermilion actions sit beside softer red selections. Name destructive actions clearly.",
+  gold: "Yellow buttons darken to amber on light paper. Ochre marks the selected row in dark mode.",
+  lime: "Neon green buttons keep dark labels. Links shift from olive on light paper to lime on dark panels.",
+  plum: "Berry buttons turn rose in dark mode, with dark plum labels and wine-colored selections.",
+  stone: "Warm gray links stay underlined. Buttons switch from dark umber to pale sandstone.",
+  steel: "Blue-gray buttons keep white labels, with underlined links and blue selection marks.",
+  snes: "Console purple buttons turn lavender in dark mode. Selected rows use a muted violet gray.",
+  pine: "Forest green buttons turn sage in dark mode. The deeper greens stay in the selected rows.",
+  blueprint: "Drawing ink shifts from blue on light paper to pale blue on navy. Selections use a denser wash.",
 };
 
 const steps = ["50", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
 const themes = ["light", "dark"] as const;
 
-// Each check reads two rendered colors from probes inside a sample, so the
-// numbers follow the shipped tokens rather than a copy of them.
 const checks = [
-  { label: "Primary button text", fg: "primary-foreground", bg: "primary", min: 4.5 },
-  { label: "Primary hover text", fg: "primary-foreground", bg: "primary-hover", min: 4.5 },
+  { label: "Primary button text", fg: "primary", bg: "primary", min: 4.5 },
+  { label: "Primary hover text", fg: "hover", bg: "hover", min: 4.5 },
   { label: "Link on background", fg: "link", bg: "background", min: 4.5 },
   { label: "Link on card", fg: "link", bg: "card", min: 4.5 },
   { label: "Link on popover", fg: "link", bg: "popover", min: 4.5 },
+  { label: "Selected row text", fg: "selected", bg: "selected", min: 4.5 },
+  { label: "Solid badge", fg: "solid", bg: "solid", min: 4.5 },
+  { label: "Soft badge", fg: "soft", bg: "soft", min: 4.5 },
+  { label: "Outline badge", fg: "outline", bg: "card", min: 4.5 },
   { label: "Focus ring on background", fg: "focus", bg: "background", min: 3 },
+  { label: "Focus ring on card", fg: "focus", bg: "card", min: 3 },
+  { label: "Strong border on card", fg: "border", bg: "card", min: 3 },
+  { label: "Corner mark on background", fg: "corner", bg: "background", min: 3 },
+  { label: "Selection mark", fg: "mark", bg: "selected", min: 3 },
 ] as const;
-const probes = [...new Set(checks.flatMap((check) => [check.fg, check.bg]))];
 
 type Ratios = Record<string, number>;
 
-function luminance(color: string) {
-  const [r, g, b] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((channel) => {
-    const value = Number(channel) / 255;
+function luminance(pixel: Uint8ClampedArray) {
+  const [r, g, b] = Array.from(pixel, channel => {
+    const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(a: string, b: string) {
-  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-  return (light + 0.05) / (dark + 0.05);
+function measure(sample: HTMLElement) {
+  const style = (selector: string, pseudo?: string) => getComputedStyle(sample.querySelector(selector)!, pseudo);
+  const elements = {
+    background: getComputedStyle(sample),
+    card: style(".card"),
+    popover: style("[data-probe=popover]"),
+    primary: style(".btn-primary"),
+    hover: style(".accent-sample-hover"),
+    selected: style("tr[aria-selected]"),
+    solid: style(".badge-solid"),
+    soft: style(".accent-sample-badge"),
+    outline: style(".badge-outline"),
+    link: style("a"),
+  };
+  const inks = {
+    ...elements,
+    focus: { color: style(".accent-sample-focus").outlineColor },
+    mark: { color: style("tr[aria-selected] td", "::before").borderInlineStartColor },
+    border: { color: elements.outline.borderTopColor },
+    corner: { color: elements.popover.borderTopColor },
+  };
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  const paint = (color: string) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+  };
+  const read = () => luminance(context.getImageData(0, 0, 1, 1).data);
+  return Object.fromEntries(checks.map(({ label, fg, bg }) => {
+    paint(elements.background.backgroundColor);
+    if (bg !== "background" && bg !== "popover") paint(elements.card.backgroundColor);
+    if (bg !== "background" && bg !== "card") paint(elements[bg].backgroundColor);
+    const paper = read();
+    paint(inks[fg].color);
+    const ink = read();
+    return [label, (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05)];
+  }));
 }
 
 function AccentSample({ accent, theme, onMeasure }: {
@@ -76,11 +116,11 @@ function AccentSample({ accent, theme, onMeasure }: {
 }) {
   const sample = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const colors = Object.fromEntries(probes.map((role) => [
-      role,
-      getComputedStyle(sample.current!.querySelector(`[data-probe="${role}"]`)!).color,
-    ]));
-    onMeasure(Object.fromEntries(checks.map((check) => [check.label, contrast(colors[check.fg], colors[check.bg])])));
+    const update = () => onMeasure(measure(sample.current!));
+    const forced = matchMedia("(forced-colors: active)");
+    update();
+    forced.addEventListener("change", update);
+    return () => forced.removeEventListener("change", update);
   }, [onMeasure]);
   const id = `accent-${accent}-${theme}`;
 
@@ -119,7 +159,7 @@ function AccentSample({ accent, theme, onMeasure }: {
       <div className="accent-sample-scale" aria-label={`${accent} scale`} role="img">
         {steps.map((step) => <span key={step}><span style={{ background: `var(--color-accent-${step})` }} />{step}</span>)}
       </div>
-      <span hidden>{probes.map((role) => <span key={role} data-probe={role} style={{ color: `var(--color-${role})` }} />)}</span>
+      <span hidden data-probe="popover" style={{ backgroundColor: "var(--color-popover)", borderColor: "var(--color-corner-mark)" }} />
     </div>
   );
 }
