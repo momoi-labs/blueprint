@@ -2679,6 +2679,10 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 [data-mark-size="small"] { --corner-mark-tick: 2px; --corner-mark-gap: 2px; }
 [data-mark-size="medium"] { --corner-mark-tick: 4px; --corner-mark-gap: 2px; }
 [data-mark-size="large"] { --corner-mark-tick: 8px; --corner-mark-gap: 2px; }
+:where(:root, [data-slot="app-shell-main"]) {
+  --mark-scale: var(--mark-dpr, 1);
+  --mark-stroke: calc(max(1px, round(1px * var(--mark-scale), 1px)) / var(--mark-scale));
+}
 [data-corner-marks],
 :where([data-outer-corner-marks]:not([data-outer-corner-marks="inherit"])) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
   --corner-mark: 1;
@@ -2701,6 +2705,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 :where([data-outer-corner-marks="none"]) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) { --corner-mark: 0; }
 :where(.card, .dialog, .table-wrap, .logview, .marked, .palette, pre, .code-block, main, [data-slot="app-shell-main"], .radio-item, .file-dropzone) {
   --mark-edge-top: 1; --mark-edge-right: 1; --mark-edge-bottom: 1; --mark-edge-left: 1;
+  --mark-end-top: var(--mark-edge-top); --mark-end-right: var(--mark-edge-right);
+  --mark-end-bottom: var(--mark-edge-bottom); --mark-end-left: var(--mark-edge-left);
+  --mark-gutter-top: 0px; --mark-gutter-right: 0px; --mark-gutter-bottom: 0px; --mark-gutter-left: 0px;
   --mark-shift-top: 0px; --mark-shift-right: 0px; --mark-shift-bottom: 0px; --mark-shift-left: 0px;
 }
 .app-shell:not(.app-shell .app-shell) > :is(main, [data-slot="app-shell-main"])::after { --mark-reach-limit: var(--app-shell-outer, 0px); }
@@ -2716,26 +2723,26 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
      offset to 0 so each corner's two lines meet in an L. */
   --mark-sheet: calc(var(--appearance-sheet, 0) * var(--appearance-mark-sheet, 1));
   --mark-rule: calc(var(--mark-sheet) * var(--appearance-mark-rule, 1) * (1 - var(--appearance-mark-offset-scale, 1)) * var(--marks-visible));
-  --mark-length: calc((1 - var(--mark-rule)) * (var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)));
-  --mark-offset: calc((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--appearance-mark-offset-scale, 1));
-  --mark-edges: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1));
+  --mark-length: calc((1 - var(--mark-rule)) * round((var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)) * var(--mark-scale), 1px) / var(--mark-scale));
+  --mark-offset: calc(var(--appearance-mark-offset-scale, 1) * round((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--mark-scale), 1px) / var(--mark-scale));
+  --mark-edges: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * var(--appearance-mark-rule, 1));
   background-size:
-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1)))) 1px,
-    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1)))),
-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1)))) 1px,
-    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1)))),
-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1)))) 1px,
-    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1)))),
-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1)))) 1px,
-    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1))));
-  --mark-join: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * (var(--corner-mark-gap) + 1px));
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left)))) var(--mark-stroke),
+    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right)))) var(--mark-stroke),
+    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-top)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-left)))) var(--mark-stroke),
+    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom)))),
+    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-right)))) var(--mark-stroke),
+    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-bottom))));
+  --mark-join: calc(var(--mark-edges) * (var(--mark-offset) + var(--mark-stroke) - var(--mark-length)));
   background-position:
-    left var(--mark-join) top var(--mark-offset),
-    left var(--mark-offset) top var(--mark-join),
-    right var(--mark-join) top var(--mark-offset),
+    left var(--mark-join) top calc(var(--mark-offset) + var(--mark-gutter-left)),
+    left calc(var(--mark-offset) + var(--mark-gutter-top)) top var(--mark-join),
+    right var(--mark-join) top calc(var(--mark-offset) + var(--mark-gutter-right)),
     right var(--mark-offset) top var(--mark-join),
     left var(--mark-join) bottom var(--mark-offset),
-    left var(--mark-offset) bottom var(--mark-join),
+    left calc(var(--mark-offset) + var(--mark-gutter-bottom)) bottom var(--mark-join),
     right var(--mark-join) bottom var(--mark-offset),
     right var(--mark-offset) bottom var(--mark-join);
   /* Marks that are off (`--corner-mark: 0`) also collapse the inset to 0, so
@@ -2746,9 +2753,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
      one shape. */
   /* Styles give their anchor as parts of the tick and gap, so it follows the
      mark size and grid gap of the region the panel sits in. */
-  --mark-anchor: calc((1 - var(--mark-rule)) * (var(--appearance-mark-anchor-tick, 1) * var(--corner-mark-tick) + var(--appearance-mark-anchor-gap, 1) * var(--corner-mark-gap) + var(--appearance-mark-anchor, 0px)));
+  --mark-anchor: calc(var(--mark-edges) * var(--mark-offset) + (1 - var(--mark-rule) - var(--mark-edges)) * (var(--appearance-mark-anchor-tick, 1) * var(--corner-mark-tick) + var(--appearance-mark-anchor-gap, 1) * var(--corner-mark-gap) + var(--appearance-mark-anchor, 0px)));
   --mark-reach: calc((1 - var(--mark-sheet)) * (var(--appearance-effect-clearance, 0px) + var(--appearance-cast-clearance, 0px) - var(--appearance-mark-inset, calc(-1 * (var(--corner-mark-tick) + var(--corner-mark-gap))))) + var(--mark-sheet) * (var(--presentation-grid-gap) / 2 + var(--mark-frame, 1px) + var(--mark-anchor)));
-  --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px);
+  --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px + var(--mark-edges) * (var(--mark-stroke) - 1px));
   --mark-reach-end: calc(var(--marks-visible, 1) * min(var(--mark-reach), var(--mark-reach-limit, 100vw)));
   --mark-reach-near: calc(var(--marks-visible, 1) * min(var(--mark-reach-start), var(--mark-reach-limit, 100vw)));
   /* Sheet brackets are the outline, cut to arms by the mask. A
@@ -2757,13 +2764,19 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
      plus a size that holds one snapped border, and the lines of two neighbours
      land on the same device pixels at any pixel ratio. */
   box-sizing: content-box;
+  --mark-border: calc(var(--mark-edges) * var(--marks-visible) * var(--mark-frame, 1px));
+  margin: auto;
   top: calc(var(--mark-rule) * 1px - var(--mark-reach-near) - var(--mark-shift-top, 0px));
   left: calc(var(--mark-rule) * 1px - var(--mark-reach-near) - var(--mark-shift-left, 0px));
-  width: calc(100% + var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px + var(--mark-shift-left, 0px) + var(--mark-shift-right, 0px));
-  height: calc(100% + var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px + var(--mark-shift-top, 0px) + var(--mark-shift-bottom, 0px));
-  border: 0 solid transparent;
-  border-top-width: calc(var(--mark-rule) * 1px);
-  border-left-width: calc(var(--mark-rule) * 1px);
+  bottom: calc(var(--mark-rule) * 1px - var(--mark-reach-end) - var(--mark-shift-bottom, 0px));
+  right: calc(var(--mark-rule) * 1px - var(--mark-reach-end) - var(--mark-shift-right, 0px));
+  --mark-span: calc(var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px - 2 * var(--mark-border));
+  width: calc(100% + var(--mark-span) + var(--mark-shift-left, 0px) + var(--mark-shift-right, 0px));
+  height: calc(100% + var(--mark-span) + var(--mark-shift-top, 0px) + var(--mark-shift-bottom, 0px));
+  border: var(--mark-border) solid transparent;
+  border-top-width: calc(var(--mark-border) + var(--mark-rule) * 1px);
+  border-left-width: calc(var(--mark-border) + var(--mark-rule) * 1px);
+  background-origin: border-box;
   outline: calc(var(--mark-rule) * 1px) solid var(--color-corner-mark);
   background-image: var(--appearance-mark-images,
     linear-gradient(var(--color-corner-mark), var(--color-corner-mark)),
@@ -3191,7 +3204,8 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 :where([data-mark-scope="all"]) :is(.btn-outline:where(:not(.btn-xs)), .btn-primary:where(:not(.btn-xs)), .btn-secondary:where(:not(.btn-xs)), .btn-danger:where(:not(.btn-xs)), .input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .radio-item, .file-dropzone, :where([data-frame-scope="all"]) .steps-marker) {
   --control-guide: color-mix(in srgb, var(--color-corner-mark) calc(var(--corner-mark, 1) * var(--appearance-marks-enabled, 1) * (1 - var(--appearance-mark-curve, 0) * max(var(--appearance-pixel, 0), var(--appearance-expressive, 0))) * (1 - var(--appearance-mark-excludes-brush, 0) * var(--appearance-brush, 0)) * 100%), transparent);
   --control-mark-images: linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide));
-  --control-mark-sizes: var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px;
+  --control-mark-size: calc(round(var(--corner-mark-tick) * var(--mark-scale), 1px) / var(--mark-scale)) var(--mark-stroke);
+  --control-mark-sizes: var(--control-mark-size), var(--control-mark-size), var(--control-mark-size), var(--control-mark-size);
   background-image: var(--select-arrow, linear-gradient(transparent, transparent)), var(--control-mark-images);
   background-size: var(--size-icon-md) var(--size-icon-md), var(--control-mark-sizes);
   --control-mark-positions: left 6px top 6px, right 6px top 6px, left 6px bottom 6px, right 6px bottom 6px;

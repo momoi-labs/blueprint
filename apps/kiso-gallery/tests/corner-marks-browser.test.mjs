@@ -342,9 +342,13 @@ async function sheetGroup({ page, session }, look, scale) {
       table: rect(document.querySelector("[data-pane-id='attention'] .table-wrap")),
       gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
       tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
-      styled: [...document.querySelectorAll("*")].filter(element => [...element.style].some(name => name.startsWith("--mark-edge-") || name.startsWith("--mark-line-"))).length,
+      styled: [...document.querySelectorAll("*")].filter(element => [...element.style].some(name => /^--mark-(edge|end|gutter|shift)-/.test(name))).length,
     };
   });
+  return { ...geo, shapes: await sheetShapes({ page, session }, scale) };
+}
+
+async function sheetShapes({ page, session }, scale) {
   const a = decodePng((await session.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data);
   const hide = await page.addStyleTag({ content: "*, *::after { --color-corner-mark: transparent !important; }" });
   const b = decodePng((await session.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data);
@@ -366,10 +370,11 @@ async function sheetGroup({ page, session }, look, scale) {
   for (let start = 0; start < n; start++) {
     if (!lit(start) || seen[start]) continue;
     const queue = [start];
-    let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    let x0 = w, x1 = 0, y0 = h, y1 = 0, area = 0;
     seen[start] = 1;
     while (queue.length) {
       const i = queue.pop(), x = i % w, y = (i - x) / w;
+      area++;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       const yMin = y > 0 ? y - 1 : 0, yMax = y + 1 < h ? y + 1 : h - 1;
       const xMin = x > 0 ? x - 1 : 0, xMax = x + 1 < w ? x + 1 : w - 1;
@@ -381,10 +386,128 @@ async function sheetGroup({ page, session }, look, scale) {
         }
       }
     }
-    shapes.push({ left: x0 / scale, top: y0 / scale, right: (x1 + 1) / scale, bottom: (y1 + 1) / scale });
+    shapes.push({ left: x0 / scale, top: y0 / scale, right: (x1 + 1) / scale, bottom: (y1 + 1) / scale, area });
   }
-  return { ...geo, shapes };
+  return shapes;
 }
+
+function checkTick(shapes, scale, x, y, width, height) {
+  const distance = s => Math.max(Math.abs((s.left + s.right) / 2 - x), Math.abs((s.top + s.bottom) / 2 - y));
+  const hits = shapes.filter(s => distance(s) < 4);
+  const w = Math.round(width * scale), h = Math.round(height * scale), stroke = Math.round(scale);
+  const area = width === height ? (w + h - stroke) * stroke : w * h;
+  const sizes = hits.map(s => [Math.round((s.right - s.left) * scale), Math.round((s.bottom - s.top) * scale), s.area]);
+  assert.deepEqual(sizes, [[w, h, area]], `one tick at ${x}, ${y} at ${scale}x`);
+  const [mark] = hits;
+  assert.ok(distance(mark) <= 1.5, `Expected tick near ${x}, ${y} at ${scale}x, got ${JSON.stringify(mark)}`);
+}
+
+const sheetTicks = { cornerMarks: "ticks", markClearance: "sheet", markSize: "medium", cornerStyle: "square", frameScope: "panels" };
+
+test("Drawing sheet keeps corner and gutter ticks the same size at fractional scales", async () => {
+  for (const scale of [1.6, 1.9]) {
+    const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
+    try {
+      for (const markSize of every.markSize) {
+        const { blocks, box, gap, tick, shapes } = await sheetGroup(view, { markSize }, scale);
+        const [stats, orders] = blocks;
+        const stroke = Math.round(scale) / scale;
+        for (const x of [box.left - gap / 2 - tick / 2, box.right + gap / 2 + tick / 2 - stroke]) {
+          checkTick(shapes, scale, x, box.top - gap / 2 - tick / 2, tick, tick);
+          checkTick(shapes, scale, x, (stats.bottom + orders.top) / 2, tick, 1);
+          checkTick(shapes, scale, x, (orders.bottom + blocks.at(-1).top) / 2, tick, 1);
+          checkTick(shapes, scale, x, box.bottom + gap / 2 + tick / 2 - stroke, tick, tick);
+        }
+      }
+    } finally { await view.close(); }
+  }
+});
+
+test("Drawing sheet closes exposed corners on short PaneGrid rows and leaves the inside clear", async () => {
+  const scale = 1.6;
+  const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
+  const { page } = view;
+  try {
+    await page.goto(`${url}#components/pane-grid`);
+    const routes = page.locator('[data-pane-id="routes"]');
+    await routes.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelector('[data-pane-id="routes"]')?.style.getPropertyValue("--mark-edge-bottom") === "1");
+    const { listener, start, variables, health, routes: last, gap, tick } = await routes.evaluate(el => {
+      const pane = id => el.parentElement.querySelector(`[data-pane-id="${id}"]`).getBoundingClientRect().toJSON();
+      const style = getComputedStyle(el);
+      return {
+        listener: pane("listener"), start: pane("start"), variables: pane("variables"), health: pane("health"), routes: pane("routes"),
+        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
+        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
+      };
+    });
+    assert.ok(last.right < variables.right - gap && listener.right < start.right - gap);
+    const shapes = await sheetShapes(view, scale);
+    const far = gap / 2 + tick / 2 - Math.round(scale) / scale;
+    for (const pane of [last, variables]) checkTick(shapes, scale, pane.right + far, pane.bottom + far, tick, tick);
+    for (const pane of [listener, start]) checkTick(shapes, scale, pane.right + far, pane.top - gap / 2 - tick / 2, tick, tick);
+    checkTick(shapes, scale, (health.right + last.left) / 2, last.bottom + far, 1, tick);
+    const inside = shapes.filter(s => s.left > health.left && s.right < variables.right && s.top > variables.bottom && s.bottom < last.top);
+    assert.deepEqual(inside, [], "No marks in the gap above Health and Routes");
+  } finally { await view.close(); }
+});
+
+test("The gallery paints one tick in each gap beside Breadcrumb", async () => {
+  const scale = 1.6;
+  const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
+  const { page } = view;
+  try {
+    await page.goto(`${url}#components`);
+    await page.locator('.catalog-sidebar [title="Navigation"]').click();
+    await page.getByRole("heading", { name: "Navigation", level: 1 }).waitFor();
+    await page.locator('[data-pane-id="breadcrumb"] .breadcrumb').waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-pane-id="tabs"]')?.style.getPropertyValue("--mark-edge-left") === "1");
+    const { steps, breadcrumb, tabs, gap, tick } = await page.evaluate(() => {
+      const pane = id => document.querySelector(`[data-pane-id="${id}"]`);
+      const rect = id => pane(id).getBoundingClientRect().toJSON();
+      const style = getComputedStyle(pane("breadcrumb"));
+      return {
+        steps: rect("steps"), breadcrumb: rect("breadcrumb"), tabs: rect("tabs"),
+        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
+        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
+      };
+    });
+    const shapes = await sheetShapes(view, scale);
+    const x = breadcrumb.left - gap / 2 - tick / 2;
+    checkTick(shapes, scale, x, (steps.bottom + breadcrumb.top) / 2, tick, 1);
+    checkTick(shapes, scale, x, (breadcrumb.bottom + tabs.top) / 2, tick, 1);
+  } finally { await view.close(); }
+});
+
+test("A tall masonry panel leaves room for one tick on each side of PresenterView", async () => {
+  const scale = 1.6;
+  const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
+  const { page } = view;
+  try {
+    await page.goto(`${url}#components`);
+    await page.locator('.catalog-sidebar [title="Presentation"]').click();
+    await page.getByRole("heading", { name: "Presentation", level: 1 }).waitFor();
+    const presenter = page.locator('[data-pane-id="presenter-view"]');
+    await presenter.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelector('[data-pane-id="slide"]')?.style.getPropertyValue("--mark-edge-top") === "1");
+    const { slide, panel, gap, tick } = await presenter.evaluate(el => {
+      const style = getComputedStyle(el);
+      return {
+        slide: document.querySelector('[data-pane-id="slide"]').getBoundingClientRect().toJSON(),
+        panel: el.getBoundingClientRect().toJSON(),
+        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
+        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
+      };
+    });
+    assert.ok(Math.abs(panel.top - slide.bottom - gap) <= 1, `Expected a ${gap}px gap, got ${panel.top - slide.bottom}px`);
+    const shapes = await sheetShapes(view, scale);
+    const y = (slide.bottom + panel.top) / 2;
+    checkTick(shapes, scale, panel.left - gap / 2 - tick / 2, y, tick, 1);
+    checkTick(shapes, scale, panel.right + gap / 2 + tick / 2 - Math.round(scale) / scale, y, tick, 1);
+  } finally { await view.close(); }
+});
 
 function outerEdge(problems, label, { box, blocks, attention, table, gap, tick, shapes }) {
   const reach = gap / 2 + tick + 4, near = 1.5, center = s => [(s.left + s.right) / 2, (s.top + s.bottom) / 2];
@@ -396,22 +519,27 @@ function outerEdge(problems, label, { box, blocks, attention, table, gap, tick, 
   }
   if (!attention) return;
   for (const side of ["left", "right"]) {
-    const touching = blocks.filter(b => Math.abs(b[side] - box[side]) <= 2);
-    const expected = touching.flatMap(b => [b.top > box.top + 1 && b.top - gap / 2, b.bottom < box.bottom - 1 && b.bottom + gap / 2].filter(y => y !== false))
-      .sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > near);
+    const touching = blocks.filter(b => Math.abs(b[side] - box[side]) <= 2).sort((a, b) => a.top - b.top);
+    const expected = touching.slice(1).flatMap((block, i) => {
+      const previous = touching[i];
+      if (block.top - previous.bottom <= gap + near) return [{ y: (previous.bottom + block.top) / 2, height: 1 }];
+      return [
+        { y: previous.bottom + gap / 2 + tick / 2 - 1, height: tick },
+        { y: block.top - gap / 2 - tick / 2, height: tick },
+      ];
+    });
     const found = shapes.filter(s => (side === "left" ? s.right <= box.left : s.left >= box.right) && s.top > box.top + 1 && s.bottom < box.bottom - 1);
-    if (found.length !== expected.length || !expected.every(y => found.some(s => Math.abs(center(s)[1] - y) <= near && s.bottom - s.top <= 1.01 && Math.abs(s.right - s.left - tick) <= 1.01)))
-      problems.push(`${label}: ${side} edge has ticks at ${found.map(s => center(s)[1])}, expected one short tick at each gutter ${expected}`);
+    if (found.length !== expected.length || !expected.every(({ y, height }) => found.some(s => Math.abs(center(s)[1] - y) <= near && Math.abs(s.bottom - s.top - height) <= 0.5 && Math.abs(s.right - s.left - tick) <= 1.01)))
+      problems.push(`${label}: ${side} edge needs one tick per gutter and an L at each exposed corner, got ${JSON.stringify(found)}`);
     const previous = blocks.filter(b => b.bottom <= attention.top + 1).sort((a, b) => b.bottom - a.bottom)[0];
     const between = found.filter(s => s.top >= previous.bottom && s.bottom <= table.top);
-    if (between.length !== 1 || Math.abs(center(between[0])[1] - (previous.bottom + attention.top) / 2) > near) problems.push(`${label}: ${side} of Needs attention has ${between.length} ticks, expected one above the heading`);
+    if (between.length !== 1 || Math.abs(between[0].bottom - (previous.bottom + attention.top) / 2) > near) problems.push(`${label}: ${side} of Needs attention has ${between.length} ticks, expected one above the heading`);
   }
 }
 
 test("Drawing sheet with Original ticks marks only the outer edge of a panel group", async () => {
   const scale = 2;
-  const base = { cornerMarks: "ticks", markClearance: "sheet", markSize: "medium", cornerStyle: "square", frameScope: "panels" };
-  const view = await open(scale, base);
+  const view = await open(scale, sheetTicks);
   const problems = [];
   try {
     const session = await view.page.context().newCDPSession(view.page);
@@ -421,8 +549,8 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
       await session.send("Browser.setWindowBounds", { windowId, bounds: { width: 1440, height: Math.max(1300, height) } });
     };
     await fit();
-    for (const markSize of every.markSize) outerEdge(problems, markSize, await sheetGroup(view, { ...base, markSize }, scale));
-    for (const look of [{ ...base, markClearance: "normal" }, { ...base, cornerMarks: "brackets" }, { ...base, cornerMarks: "arcs" }, { ...base, cornerMarks: "diagonal" }]) {
+    for (const markSize of every.markSize) outerEdge(problems, markSize, await sheetGroup(view, { ...sheetTicks, markSize }, scale));
+    for (const look of [{ ...sheetTicks, markClearance: "normal" }, { ...sheetTicks, cornerMarks: "brackets" }, { ...sheetTicks, cornerMarks: "arcs" }, { ...sheetTicks, cornerMarks: "diagonal" }]) {
       const { blocks, gap, tick, styled, shapes } = await sheetGroup(view, look, scale);
       const reach = gap / 2 + tick + 4;
       const bare = blocks.flatMap(b => [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]]).filter(([x, y]) => !shapes.some(s => s.left - reach <= x && x <= s.right + reach && s.top - reach <= y && y <= s.bottom + reach));
@@ -434,7 +562,7 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
     await view.page.getByRole("separator", { name: "Resize Orders per day" }).press("Home");
     await view.page.waitForFunction(wide => document.querySelector("[data-pane-id='activity']").getBoundingClientRect().width < wide - 10, wide);
     await fit();
-    const resized = await sheetGroup(view, base, scale);
+    const resized = await sheetGroup(view, sheetTicks, scale);
     if (Math.max(...resized.blocks.slice(1, -1).map(b => b.right)) > resized.box.right - 10) problems.push("resized: the Orders row still reaches the right edge");
     outerEdge(problems, "resized", resized);
     await view.page.evaluate(() => {
@@ -447,7 +575,7 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
       document.querySelector("[data-slot='dashboard-grid']").after(block);
     });
     await fit();
-    const split = await sheetGroup(view, base, scale);
+    const split = await sheetGroup(view, sheetTicks, scale);
     const grids = await view.page.evaluate(() => {
       const box = group => {
         const cards = [...document.querySelectorAll(`[data-test-group='${group}'] .card`)].map(card => card.getBoundingClientRect());
@@ -457,9 +585,99 @@ test("Drawing sheet with Original ticks marks only the outer edge of a panel gro
       return { above, below, gap: parseFloat(getComputedStyle(document.querySelector("[data-test-group]")).getPropertyValue("--presentation-grid-gap")) };
     });
     if (Math.abs(grids.below.top - grids.above.bottom - grids.gap) > 0.5) problems.push(`two groups: grids sit ${grids.below.top - grids.above.bottom}px apart, expected one grid gap of ${grids.gap}px`);
+    for (const grid of [grids.above, grids.below]) {
+      const x = (grid.left + grid.right) / 2;
+      checkTick(split.shapes, scale, x, grid.top - grids.gap / 2 - split.tick / 2, 1, split.tick);
+      checkTick(split.shapes, scale, x, grid.bottom + grids.gap / 2 + split.tick / 2 - 1, 1, split.tick);
+    }
     outerEdge(problems, "dashboard before two groups", split);
     outerEdge(problems, "grid above the heading", { ...split, box: grids.above, attention: null });
     outerEdge(problems, "grid below the heading", { ...split, box: grids.below, attention: null });
   } finally { await view.close(); }
   assert.deepEqual(problems, [], "Group corners draw one tick, each gutter one short tick on the outer edge, nothing inside, and one tick above an unframed block; other styles keep every mark");
+});
+
+async function injected(view, html) {
+  const { page } = view;
+  await page.evaluate(html => {
+    const block = document.createElement("div");
+    block.dataset.testInjected = "";
+    block.style.cssText = "margin-top: calc(2 * var(--presentation-grid-gap)); width: 480px";
+    block.innerHTML = html;
+    document.querySelector("[data-slot='dashboard-grid']").after(block);
+    block.scrollIntoView({ block: "center", behavior: "instant" });
+  }, html);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.evaluate(() => {
+    const rects = Object.fromEntries([...document.querySelectorAll("[data-test-injected] [data-test]")].map(el => [el.dataset.test, el.getBoundingClientRect().toJSON()]));
+    const style = getComputedStyle(document.querySelector("[data-test-injected] .card"));
+    return { ...rects, gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")), tick: parseFloat(style.getPropertyValue("--corner-mark-tick")) };
+  });
+}
+
+test("Drawing sheet treats a frameless block of two panels as one panel", async () => {
+  const scale = 2, stroke = 1;
+  const view = await open(scale, sheetTicks);
+  try {
+    const { block, side, gap, tick } = await injected(view,
+      '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap)">'
+      + '<div data-test="block" data-frame="none" style="grid-column: 1 / -1; display: grid; gap: var(--presentation-grid-gap)"><div class="card" style="height: 60px"></div><div class="card" style="height: 60px"></div></div>'
+      + '<div data-test="side" class="card" style="height: 80px"></div></div>');
+    const shapes = await sheetShapes(view, scale);
+    const out = gap / 2 + tick / 2, far = out - stroke;
+    checkTick(shapes, scale, block.left - out, block.top - out, tick, tick);
+    checkTick(shapes, scale, block.right + far, block.top - out, tick, tick);
+    checkTick(shapes, scale, block.right + far, block.bottom + far, tick, tick);
+    checkTick(shapes, scale, side.left - out, (block.bottom + side.top) / 2, tick, 1);
+    checkTick(shapes, scale, side.left - out, side.bottom + far, tick, tick);
+    checkTick(shapes, scale, side.right + far, side.bottom + far, tick, tick);
+    const inside = shapes.filter(s => s.right > block.left && s.left < block.right && s.bottom > block.top && s.top < block.bottom);
+    assert.deepEqual(inside, [], "No marks between the panels of the frameless block");
+  } finally { await view.close(); }
+});
+
+test("Drawing sheet keeps the L on a corner set back by less than one grid gap", async () => {
+  const scale = 2, stroke = 1;
+  const view = await open(scale, sheetTicks);
+  try {
+    const { wide, short, gap, tick } = await injected(view,
+      '<div style="display: grid; gap: var(--presentation-grid-gap); width: 200px">'
+      + '<div data-test="wide" class="card" style="height: 60px"></div>'
+      + '<div data-test="short" class="card" style="height: 60px; width: calc(100% - var(--presentation-grid-gap) / 2)"></div></div>');
+    assert.ok(wide.right - short.right > 2 && wide.right - short.right < gap, `Expected a setback under ${gap}px, got ${wide.right - short.right}px`);
+    const shapes = await sheetShapes(view, scale);
+    const out = gap / 2 + tick / 2, far = out - stroke;
+    checkTick(shapes, scale, wide.right + far, wide.bottom + far, tick, tick);
+    checkTick(shapes, scale, short.right + far, short.bottom + far, tick, tick);
+    checkTick(shapes, scale, wide.left - out, (wide.bottom + short.top) / 2, tick, 1);
+  } finally { await view.close(); }
+});
+
+test("Drawing sheet keeps the L on panels that meet only at a corner", async () => {
+  const scale = 2, stroke = 1;
+  const view = await open(scale, sheetTicks);
+  try {
+    const { first, second, gap, tick } = await injected(view,
+      '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--presentation-grid-gap)">'
+      + '<div data-test="first" class="card" style="height: 60px"></div>'
+      + '<div data-test="second" class="card" style="grid-column: 2; grid-row: 2; height: 60px"></div></div>');
+    assert.ok(Math.abs(second.left - first.right - gap) <= 0.5 && Math.abs(second.top - first.bottom - gap) <= 0.5, "The panels sit one grid gap apart on both axes");
+    const shapes = await sheetShapes(view, scale);
+    const x = (first.right + second.left) / 2, y = (first.bottom + second.top) / 2;
+    const hits = shapes.filter(s => Math.max(Math.abs((s.left + s.right) / 2 - x), Math.abs((s.top + s.bottom) / 2 - y)) < tick);
+    const side = 2 * tick * scale - stroke * scale, area = 2 * side * stroke * scale - (stroke * scale) ** 2;
+    assert.deepEqual(hits.map(s => [Math.round((s.right - s.left) * scale), Math.round((s.bottom - s.top) * scale), s.area]), [[side, side, area]], "Both exposed corners draw an L, back to back at the gap center");
+  } finally { await view.close(); }
+});
+
+test("Forced colors hide every sheet mark instead of drawing its border", async () => {
+  const view = await open(1, sheetTicks);
+  try {
+    await view.page.emulateMedia({ forcedColors: "active" });
+    const drawn = await view.page.evaluate(() => [...document.querySelectorAll(".card, .table-wrap, main")]
+      .map(el => ({ el, after: getComputedStyle(el, "::after") }))
+      .filter(({ after }) => after.display !== "none" && after.content !== "none" && parseFloat(after.borderTopWidth) > 0)
+      .map(({ el }) => `${el.tagName}.${[...el.classList].join(".")}`));
+    assert.deepEqual(drawn, [], "No panel draws its mark border in forced colors");
+  } finally { await view.close(); }
 });

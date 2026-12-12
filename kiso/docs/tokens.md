@@ -623,10 +623,11 @@ and `data-shadow-style`.
 A nested attribute can override its inherited inner choice.
 
 With `data-corner-marks="ticks"` and `data-mark-clearance="sheet"`,
-`AppShellMain` from `@momoi-labs/kiso-react` marks only the outer edge of each
-panel group. Each group corner gets one corner tick, and each gutter gets one
-short tick where it meets that edge. Gutters inside the group get no mark. A
-group is a run of panels one grid gap apart, so a heading between two grids
+`AppShellMain` from `@momoi-labs/kiso-react` follows the outline of each panel
+group. It draws an L at each exposed corner, including the ends of shorter
+rows and columns. A gutter gets one short tick where it meets a straight
+outer edge. Inside corners and internal gutters stay clear. A group is a
+run of panels one grid gap apart, so a heading between two grids
 starts a new group. A `data-frame="none"` block counts as one panel. Without
 `AppShellMain`, every panel keeps its four corner ticks.
 
