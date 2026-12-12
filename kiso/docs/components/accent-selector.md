@@ -110,10 +110,9 @@ Pill: height `--size-control-xs`, radius `--radius-full`, border
 `--color-border`, fill `--color-card`, text `--color-muted-foreground` at
 `--type-size-label`, dot `--spacing-md` square in `--color-primary`.
 
-Selected pill: border `--color-primary` (`--color-link` for Gold and Lime), fill `--color-accent-surface`, text
-`--color-foreground` at `--type-weight-medium`. The pill is outlined and
-tinted, not filled with `--color-primary`: the fill is already on the dot,
-and a solid pill would compete with the page's actual primary action.
+The selected pill uses `--color-link` for its border, `--color-accent-surface`
+for its fill and `--color-foreground` at `--type-weight-medium` for its label.
+Forced colors and increased contrast also underline the selected label.
 
 Preview: 120px tall, border `--color-border`, radius `--radius-lg`, canvas
 `--color-background`, strip `--color-sidebar`, marker and link `--color-link`,

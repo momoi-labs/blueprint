@@ -1,7 +1,9 @@
-import { Fragment, useId, useState, type ReactNode } from "react";
-import { AccentSelector, Button, Disclosure, RadioGroup, RadioGroupItem, ThemeSelector } from "@momoi-labs/kiso-react";
+import { createContext, Fragment, useContext, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { AccentSelector, Button, Disclosure, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ThemeSelector } from "@momoi-labs/kiso-react";
 import { chartFillOptions, chartLayoutOptions, chartLegendOptions, chartLineOptions } from "../../../kiso/blocks/react-prototype/src/chart-style-options";
 import type { AppearanceSettings, BorderStyle, CornerStyle, CornerMarks, MarkSize, Size } from "./appearance-settings";
+import { Check } from "lucide-react";
+import { exportedPatch } from "./project-config";
 import { randomAppearance } from "./appearance-settings";
 import { BackgroundPreview, PanelPreview } from "./appearance-previews";
 
@@ -37,17 +39,17 @@ const sizes: Size[] = ["off", "small", "medium", "large"];
 const markSizes: MarkSize[] = ["small", "medium", "large"];
 
 const compositions: { label: string; settings: Partial<AppearanceSettings> }[] = [
-  { label: "Kiso classic", settings: { shadowStyle: "soft", theme: "system", appShell: "default" } },
-  { label: "Blueprint", settings: { shadowStyle: "none", neutral: "tinted", accent: "cobalt", backgroundStyle: "construction", backgroundPlacement: "both", outerBorderStyle: "solid", technicalText: "mono", controlStyle: "tactile", progressStyle: "segmented", panelLabels: "numbered", chartPalette: "mono", markClearance: "sheet", frameScope: "all" } },
-  { label: "Drawing plate", settings: { shadowStyle: "hard", accent: "terracotta", backgroundStyle: "fibers", outerBorderStyle: "double", cornerMarks: "none", outerCornerMarks: "ticks", markScope: "outer" } },
-  { label: "Drafting sheet", settings: { shadowStyle: "none", backgroundStyle: "dots", cornerMarks: "none", outerCornerMarks: "ticks", markScope: "outer" } },
-  { label: "Pixel workshop", settings: { shadowStyle: "hard", backgroundStyle: "dots", outerCornerStyle: "pixel", cornerMarks: "none", outerCornerMarks: "brackets", markScope: "outer" } },
-  { label: "Manga board", settings: { shadowStyle: "hard", backgroundStyle: "grid", phoneBackgroundStyle: "dots", outerBorderStyle: "manga", cornerMarks: "none", outerCornerMarks: "diagonal", markScope: "outer" } },
-  { label: "Brush study", settings: { shadowStyle: "soft", backgroundStyle: "fibers", outerBorderStyle: "brush", cornerMarks: "none", frameScope: "outer", markScope: "outer" } },
+  { label: "Kiso classic", settings: { shadowStyle: "soft", theme: "system", appShell: "default", neutral: "warm", technicalText: "sans", borderStyle: "solid", cornerStyle: "square", backgroundStyle: "solid", panelFill: "solid" } },
+  { label: "Blueprint", settings: { shadowStyle: "none", neutral: "tinted", accent: "cobalt", backgroundStyle: "construction", backgroundPlacement: "both", outerBorderStyle: "solid", technicalText: "mono", controlStyle: "tactile", progressStyle: "segmented", panelLabels: "numbered", chartPalette: "mono", markClearance: "sheet", frameScope: "all", chartLayout: "split", chartLine: "stepped" } },
+  { label: "Drawing plate", settings: { shadowStyle: "hard", accent: "terracotta", backgroundStyle: "fibers", outerBorderStyle: "double", cornerMarks: "none", outerCornerMarks: "ticks", markScope: "outer", cornerStyle: "square", visualStyle: "editorial", headerSize: "editorial", appShellOuter: "full", backgroundStrength: "visible", chartLine: "straight" } },
+  { label: "Drafting sheet", settings: { shadowStyle: "none", backgroundStyle: "dots", cornerMarks: "none", outerCornerMarks: "ticks", markScope: "outer", typeface: "dm-sans", neutral: "zinc", headerVariant: "plain", headerSize: "compact", appShellOuter: "compact", markSize: "small", backgroundStrength: "quiet" } },
+  { label: "Pixel workshop", settings: { shadowStyle: "hard", backgroundStyle: "dots", outerCornerStyle: "pixel", cornerMarks: "none", outerCornerMarks: "brackets", markScope: "outer", outerBorderStyle: "solid", appShellOuter: "full", borderStyle: "rail", cornerStyle: "square", controlStyle: "tactile", chartFill: "squares" } },
+  { label: "Manga board", settings: { shadowStyle: "hard", backgroundStyle: "grid", phoneBackgroundStyle: "dots", outerBorderStyle: "manga", cornerMarks: "none", outerCornerMarks: "diagonal", markScope: "outer", appShellOuter: "full", frameDetail: "large", cornerStyle: "square", frameScope: "all", primary: "contrast", chartFill: "dots" } },
+  { label: "Brush study", settings: { shadowStyle: "soft", backgroundStyle: "fibers", outerBorderStyle: "brush", cornerMarks: "none", frameScope: "outer", markScope: "outer", appShellOuter: "full", visualStyle: "editorial", cornerStyle: "rounded", cornerSize: "small", headerVariant: "plain", chartLine: "curved", chartLegend: "inline" } },
   { label: "Momoi signature", settings: { theme: "light", accent: "violet", neutral: "warm", primary: "accent", typeface: "inter", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "asym", cornerMarks: "none", cornerSize: "medium", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "default", headerSize: "default", headerWidth: "page", appShellOuter: "full", brandBar: "full", pageWidth: "contained", pageAlign: "center", frameScope: "panels", markScope: "outer", markClearance: "normal", backgroundStyle: "momoi-repeat", backgroundStrength: "quiet", backgroundPlacement: "both", frameDetail: "medium", paperTone: "theme", panelFill: "translucent", landingBands: "inside", outerBorderStyle: "inherit", outerCornerStyle: "asym", outerCornerMarks: "inherit", outerShadowStyle: "inherit", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit" } },
   { label: "SNES", settings: { theme: "system", accent: "violet", neutral: "snes", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", frameDetail: "medium", paperTone: "theme", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full" } },
   { label: "pg-probe", settings: { theme: "dark", accent: "gold", neutral: "zinc", primary: "contrast", typeface: "dm-sans", shadowStyle: "none", borderStyle: "solid", cornerStyle: "rounded", cornerSize: "small", cornerMarks: "none", visualStyle: "default", appShell: "default", headerVariant: "default", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", backgroundStyle: "solid", panelFill: "solid", paperTone: "theme" } },
-  { label: "Pixel everywhere", settings: { shadowStyle: "hard", theme: "system", cornerStyle: "pixel", cornerSize: "small", backgroundStyle: "fibers", visualStyle: "editorial", frameScope: "all", markScope: "panels" } },
+  { label: "Pixel everywhere", settings: { shadowStyle: "hard", theme: "system", cornerStyle: "pixel", cornerSize: "small", backgroundStyle: "checker", backgroundPlacement: "outside", appShellOuter: "full", visualStyle: "editorial", frameScope: "all", markScope: "panels", technicalText: "mono", chartLine: "stepped", chartFill: "scanlines", progressStyle: "segmented" } },
 ];
 
 const sameLook = (look: AppearanceSettings, settings: AppearanceSettings) =>
@@ -61,6 +63,52 @@ export function presetLooks() {
 export function presetName(settings: AppearanceSettings) {
   return presetLooks().find(preset => sameLook(preset.look, settings))?.label ?? "Custom";
 }
+
+export type PresetActions = {
+  settings: AppearanceSettings;
+  onChange: (patch: Partial<AppearanceSettings>) => void;
+  onPreset?: (defined: Partial<AppearanceSettings>) => void;
+};
+
+export function suggestedPreset(settings: AppearanceSettings) {
+  return presetName(settings) === "Momoi signature" ? "SNES" : "Momoi signature";
+}
+
+export function usePresetPreview({ settings, onChange, onPreset }: PresetActions, name?: string, preview = true) {
+  const preset = useMemo(() => presetLooks().find(item => item.label === name), [name]);
+  const look = useMemo(() => {
+    if (!preset) return settings;
+    return onPreset
+      ? { ...settings, ...exportedPatch(preset.defined) }
+      : { ...preset.look, theme: settings.theme };
+  }, [settings, preset, onPreset]);
+  useLayoutEffect(() => {
+    if (!preview || !preset) return;
+    window.kisoAppearance.apply(look);
+    return () => { window.kisoAppearance.apply(settings); };
+  }, [preview, preset, look, settings]);
+
+  function apply() {
+    if (!preset) return;
+    if (onPreset) onPreset(preset.defined);
+    else onChange(look);
+  }
+  return { look, apply, applied: sameLook(look, settings) };
+}
+
+export function PresetPicker({ id, value, onChange, current }: {
+  id: string; value: string; onChange: (name: string) => void; current?: string;
+}) {
+  return <Select value={value} onValueChange={onChange}>
+    <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+    <SelectContent>
+      {current && <SelectItem value="current">{current}</SelectItem>}
+      {compositions.map(({ label }) => <SelectItem key={label} value={label}>{label}</SelectItem>)}
+    </SelectContent>
+  </Select>;
+}
+
+export const PresetComparison = createContext<{ toggle: ReactNode; controls?: ReactNode } | null>(null);
 
 export function VisualSelector<T extends string>({ label, value, options, onChange, preview, disabled = false, disabledOptions = [], layout = "compact" }: {
   label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void;
@@ -144,10 +192,7 @@ export type AppearanceSectionId = "presets" | "colors" | "sketch" | "shell" | "h
 const phoneKeys = ["phoneShadowStyle", "phoneBackgroundStyle", "phoneBorderStyle", "phoneCornerStyle", "phoneCornerMarks", "phonePanelFill"] as const;
 const isExpressive = (border: string) => border === "manga" || border === "brush";
 
-export function AppearanceControls({ settings, onChange, onPreset, sections: shown, collapsed = [], icons, idPrefix, onJump, galleryOnly = false, phoneHint = "Layouts > Phone shows the result." }: {
-  settings: AppearanceSettings;
-  onChange: (patch: Partial<AppearanceSettings>) => void;
-  onPreset?: (defined: Partial<AppearanceSettings>) => void;
+export function AppearanceControls({ settings, onChange, onPreset, sections: shown, collapsed = [], icons, idPrefix, onJump, galleryOnly = false, phoneHint = "Layouts > Phone shows the result." }: PresetActions & {
   sections: readonly AppearanceSectionId[];
   collapsed?: readonly AppearanceSectionId[];
   icons?: Partial<Record<AppearanceSectionId, ReactNode>>;
@@ -156,6 +201,7 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   galleryOnly?: boolean;
   phoneHint?: string;
 }) {
+  const comparison = useContext(PresetComparison);
   const borderName = useId();
   const cornerName = useId();
   const markName = useId();
@@ -204,15 +250,20 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   const landingBands = <Segmented label="Landing bands" options={["inside", "full"] as const} names={{ inside: "Inside frame", full: "Full width" }} value={settings.landingBands} onChange={landingBands => onChange({ landingBands })} />;
   const sections: Record<AppearanceSectionId, ReactNode> = {
   presets: <AppearanceSection {...head("presets")} title="Presets" collapsed={collapsed.includes("presets")}>
-    <p className="muted t-label" role="status">Current look: <strong>{presetName(settings)}</strong></p>
-    <div className="appearance-presets">
+    <div className="appearance-preset-bar">
+      <p className="t-label" role="status">{comparison?.controls ? "Preview only" : <>Current look: <strong>{presetName(settings)}</strong></>}</p>
+      {comparison?.toggle}
+    </div>
+    {comparison?.controls ?? <div className="appearance-presets">
       {presetLooks().map(({ label, look: next, defined }) => {
-        return <Button key={label} variant="ghost" className="appearance-composition" aria-pressed={sameLook(next, settings)} onClick={() => onPreset ? onPreset(defined) : onChange({ ...next, theme: settings.theme })}>
+        const selected = sameLook(next, settings);
+        return <Button key={label} variant="ghost" className="appearance-composition" aria-pressed={selected} onClick={() => onPreset ? onPreset(defined) : onChange({ ...next, theme: settings.theme })}>
           <span className="appearance-composition-preview" data-accent={next.accent} data-neutral={next.neutral} data-preview-tone={next.paperTone} aria-hidden="true">
             <BackgroundPreview background={next.backgroundStyle} tone={next.paperTone} />
             <PanelPreview shadow={next.outerShadowStyle === "inherit" ? next.shadowStyle : next.outerShadowStyle} border={next.outerBorderStyle === "inherit" ? next.borderStyle : next.outerBorderStyle} corner={next.outerCornerStyle === "inherit" ? next.cornerStyle : next.outerCornerStyle} marks={next.outerCornerMarks === "inherit" ? next.cornerMarks : next.outerCornerMarks} size={next.cornerSize} markSize={next.markSize} detail={next.frameDetail} />
           </span>
           <span>{label}</span>
+          {selected && <Check className="icon icon-sm" aria-hidden="true" />}
         </Button>;
       })}
       <Button variant="ghost" className="appearance-composition" onClick={() => onChange(randomAppearance(settings))}>
@@ -226,7 +277,7 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
         </span>
         <span>Random</span>
       </Button>
-    </div>
+    </div>}
   </AppearanceSection>,
   colors: <AppearanceSection {...head("colors")} title="Colors and type">
     <div className="appearance-colors">
@@ -401,5 +452,5 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
     </>}
   </AppearanceSection>,
   };
-  return <>{shown.map(id => <Fragment key={id}>{sections[id]}</Fragment>)}</>;
+  return <>{shown.map(id => <Fragment key={id}>{id === "colors" && comparison?.controls ? null : sections[id]}</Fragment>)}</>;
 }

@@ -430,7 +430,6 @@ export const accentTealAccent800: string;
 export const accentTealAccent900: string;
 export const accentTealAccent950: string;
 export const accentTealAccentBase: string;
-/** The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible. */
 export const accentTealPrimary: string;
 export const accentTealPrimaryHover: string;
 export const accentTealPrimaryForeground: string;
@@ -577,7 +576,6 @@ export const accentPlumAccent800: string;
 export const accentPlumAccent900: string;
 export const accentPlumAccent950: string;
 export const accentPlumAccentBase: string;
-/** The primary fill. Light: the ink. Dark: a deeper fill that is not text-eligible. */
 export const accentPlumPrimary: string;
 export const accentPlumPrimaryHover: string;
 export const accentPlumPrimaryForeground: string;

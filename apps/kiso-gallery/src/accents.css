@@ -3,10 +3,15 @@
    tokens, and paints the momoi-repeat glyphs with the canvas variables. */
 .accents-page { display: grid; gap: var(--spacing-2xl); }
 .accents-section { display: grid; gap: var(--spacing-md); }
+.accent-heading { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); }
+.accent-heading code { font-size: var(--type-size-label); }
+.accent-heading p { flex-basis: 100%; }
 .accents-section h2 { margin: 0; }
 .accents-section p { margin: 0; }
 .accents-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--spacing-md); }
 .accent-sample {
+  --surface-muted-foreground: var(--color-muted-foreground);
+  --surface-subtle-foreground: var(--color-subtle-foreground);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -72,6 +77,5 @@
 .accent-sample-badge { background: var(--color-accent-surface-hover); color: var(--color-accent); }
 .table tbody tr.accent-sample-row-hover { background: var(--color-accent-surface); }
 .accent-sample-scale { display: flex; overflow: hidden; border-radius: var(--radius-md); }
-.accent-sample-scale > span { flex: 1; height: var(--spacing-xl); display: flex; align-items: end; padding: 0 var(--spacing-2xs); }
-.accent-sample-scale > span > span { font-size: var(--type-size-metadata); color: var(--color-black); opacity: .55; }
-.accent-sample-scale > span:nth-child(n + 6) > span { color: var(--color-white); opacity: .7; }
+.accent-sample-scale > span { flex: 1; display: grid; gap: var(--spacing-xs); font-size: var(--type-size-metadata); text-align: center; }
+.accent-sample-scale > span > span { height: var(--spacing-lg); }

@@ -209,13 +209,19 @@ test("imported project config persists across routes, syncs Look panel edits and
       'data-corner-style="rounded"',
       'data-corner-marks="none"',
       'data-corner-size="medium"',
-      'data-mark-size="large"',
       'data-visual-style="default"',
       'data-app-shell="default"',
       'data-shadow-style="none"',
       'data-background-style="dots"',
       'data-outer-corner-marks="ticks"',
       'data-mark-scope="outer"',
+      'data-mark-size="small"',
+      'data-background-strength="quiet"',
+      'data-typeface="dm-sans"',
+      'data-neutral="zinc"',
+      'data-header-variant="plain"',
+      'data-header-size="compact"',
+      'data-app-shell-outer="compact"',
     ]);
     const exportedHtml = (await returnedPanel.locator(".gen-export [data-slot='code-block'] code").innerText()).trim();
     assert.deepEqual(attributeSet(exportedHtml), expectedAttributes);

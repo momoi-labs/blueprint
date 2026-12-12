@@ -818,6 +818,18 @@ select.select option:disabled { color: var(--color-disabled); }
 .switch input:checked { background: var(--color-primary); }
 .switch input:checked::after { translate: 14px 0; background: var(--color-primary-foreground); }
 .switch input:disabled { opacity: .5; cursor: not-allowed; }
+@media (forced-colors: active) {
+  :is(.switch input, button[data-slot="switch"][data-state]) {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .switch input::after { top: 1px; inset-inline-start: 1px; background: CanvasText; }
+  span[data-slot="switch-thumb"] { margin-inline-start: 1px; background: CanvasText; }
+  .switch input:checked, button[data-slot="switch"][data-state="checked"] { background: CanvasText; }
+  .switch input:checked::after,
+  button[data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { background: Canvas; }
+  :is(.switch input, button[data-slot="switch"]):focus-visible { outline-color: CanvasText; }
+}
 
 /* range */
 .range { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: var(--radius-full); background: var(--color-secondary); }
@@ -935,7 +947,16 @@ table.table {
 .table > tbody > .table-detail > td { padding: var(--spacing-lg); height: auto; white-space: normal; }
 .table tbody tr:nth-last-child(1 of :not([hidden])) td { border-bottom: 0; }
 .table tbody tr:hover { background: var(--color-accent-surface); }
-.table tbody tr[aria-selected="true"] { background: var(--color-selected); }
+.table tbody tr[aria-selected="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+.table tbody tr[aria-selected="true"] .muted { color: inherit; }
+.table tbody tr[aria-selected="true"] > :first-child { position: relative; }
+.table tbody tr[aria-selected="true"] > :first-child::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: 3px solid var(--color-accent);
+}
 .table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table .col-tight { width: 1%; white-space: nowrap; }
 .th-sort { display: inline-flex; align-items: center; gap: var(--spacing-xs); cursor: pointer; background: none; border: 0; font: inherit; color: inherit; padding: 0; }
@@ -971,7 +992,7 @@ table.table {
    scrollbar for. */
 .tabs button[aria-selected="true"]::after {
   content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 2px;
-  background: var(--color-primary);
+  background: var(--color-link);
   border-radius: var(--radius-full);
 }
 /* With anchor positioning the strip draws one underline that follows the
@@ -989,10 +1010,13 @@ table.table {
     position-anchor: --tabs-selected;
     left: anchor(left); right: anchor(right); bottom: anchor(bottom);
     height: 2px;
-    background: var(--color-primary);
+    background: var(--color-link);
     border-radius: var(--radius-full);
     pointer-events: none;
   }
+}
+@media (forced-colors: active) {
+  .tabs button[aria-selected="true"]::after, .tabs::after { border-bottom: 2px solid CanvasText; }
 }
 
 /* ===========================================================================
@@ -4091,6 +4115,10 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   background-color: var(--color-accent-surface);
   --canvas-fill: var(--color-accent-surface);
 }
+[data-paper-tone="accent"][data-neutral="zinc"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) {
+  --color-border-strong: var(--color-subtle-foreground);
+  --color-corner-mark: var(--color-border-strong);
+}
 [data-paper-tone="accent"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"]) {
   --color-background: var(--color-accent-surface);
   --color-card: var(--color-accent-surface);
@@ -5049,8 +5077,6 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 .field-control > :is(.input, .select)[data-control-size="xl"] { height: auto; padding-inline-start: 0; font-size: inherit; }
 
 /* Bright fills use the accent ink for thin selection marks. */
-:is([data-accent="tangerine"], [data-accent="gold"], [data-accent="lime"]) .tabs button[aria-selected="true"]::after,
-:is([data-accent="tangerine"], [data-accent="gold"], [data-accent="lime"]) .tabs::after,
 :is([data-accent="tangerine"], [data-accent="gold"], [data-accent="lime"]) .progress > span,
 :is([data-accent="tangerine"], [data-accent="gold"], [data-accent="lime"]) .bars i.on,
 :is([data-accent="tangerine"], [data-accent="gold"], [data-accent="lime"]) .check input[type="radio"]:checked { background: var(--color-link); }

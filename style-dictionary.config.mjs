@@ -213,6 +213,7 @@ StyleDictionary.registerFormat({
       block(':root', [['color-scheme', 'light dark'], ...rendered]),
       block('[data-theme="light"]', [['color-scheme', 'light']]),
       block('[data-theme="dark"]', [['color-scheme', 'dark']]),
+      block(':where([data-theme])', rendered.filter(([name, value]) => name.endsWith('-base') && value.startsWith('light-dark('))),
       ...[...restated].filter(([, entries]) => entries.length).map(([selector, entries]) => block(selector, entries)),
       ...[...accents].map(([selector, entries]) => block(selector, entries)),
       ...[...tinted].map(([selector, entries]) => '@supports (color: oklch(from red l c h)) {\n' + block(selector, entries).split('\n').map((l) => '  ' + l).join('\n') + '\n}')

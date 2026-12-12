@@ -202,9 +202,10 @@ dark because `dark.500` misses the 3:1 non-text and large-text gates on
 The accent is a second axis over the same custom properties, orthogonal to the
 theme. Fifteen accents ship: `violet` (the default), `terracotta`, `teal`,
 `cobalt`, `nocturne`, `tangerine`, `red`, `gold`, `lime`, `plum`, `stone`,
-`steel`, `snes`, `pine`, and `blueprint`. Violet, terracotta, teal, cobalt, plum and pine are hue turns: each is a primitive ramp (`color.violet.*`, `color.terracotta.*`,
-and so on) with the same lightness per step, so every role keeps the contrast
-it was gated at.
+`steel`, `snes`, `pine`, and `blueprint`. Each accent sets its own ink, button
+fills, hover colors and selection tint. In dark mode, teal and plum use
+dark labels on bright fills. Terracotta and cobalt keep pale labels on
+deep fills.
 `color.accent.*` is the *active* ramp: an alias layer that points at violet by
 default.
 
@@ -343,12 +344,10 @@ and checks:
 - `border-strong` and `corner-mark` at **3:1** or better against those
   surfaces, per WCAG 1.4.11 for non-text boundaries;
 - `focus` at **3:1** or better against `background` for visible focus rings;
-- each foreground-on-fill pair — `primary-foreground` on `primary`,
+- `primary-foreground` on `primary` and `primary-hover`,
   `danger-foreground` on `danger`, `secondary-foreground` on `secondary`,
   `selected-foreground` on `selected`, `card-foreground` on `card`, and
-  `popover-foreground` on `popover` — at **4.5:1** or better. This pair is what
-  a system without `*-foreground` slots gets wrong, so it is gated rather than
-  asserted.
+  `popover-foreground` on `popover`, all at **4.5:1** or better.
 - the solid chrome ink for every accent: `accent-50` and `accent-200` on
   `accent-900` and `accent-950` at **4.5:1**, `accent-300` on those fills at
   **3:1**, and `accent-50` on `accent-700` at **4.5:1**.

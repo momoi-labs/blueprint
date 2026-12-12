@@ -25,7 +25,7 @@ mod tests {
     fn accent_overrides_only_its_roles() {
         assert_eq!(GOLD_DARK.background, DARK.background);
         assert_eq!(GOLD_DARK.primary, [0xf2, 0xc4, 0x38]);
-        assert_eq!(GOLD_DARK.selected, [0x38, 0x2e, 0x17]);
+        assert_eq!(GOLD_DARK.selected, [0x47, 0x31, 0x00]);
         assert_ne!(GOLD_DARK.primary, DARK.primary);
     }
 

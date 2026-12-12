@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CodeBlock, Dialog, DialogBody, DialogClose,
   DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, FormField, PageHeader,
-  PageHeaderDescription, PageHeaderTitle, RadioGroup, RadioGroupItem, Textarea, useToast,
+  PageHeaderTitle, RadioGroup, RadioGroupItem, Switch, Textarea, useToast,
 } from "@momoi-labs/kiso-react";
 import { CodeXml, FileJson, Monitor, RotateCcw, Smartphone, SquareTerminal, TriangleAlert, Upload } from "lucide-react";
 import type { DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
+import { PresetComparison, PresetPicker, presetName, suggestedPreset, usePresetPreview } from "./appearance";
 import { LookSettings, ProjectModeBar, type LookTab } from "./look-settings";
 import type { AppearanceSettings } from "./appearance-settings";
 import { projectShareText, readShare } from "./appearance-share";
@@ -28,7 +29,20 @@ function formatProjectJson(config: ProjectConfig, demos: DemoOptions) {
   return JSON.stringify(JSON.parse(projectShareText(config, demos)), null, 2);
 }
 
-export function ThemeGenerator({ settings, onChange, onPreset, onReset, demos, onShare, projectConfig, onImport, onClearProject }: {
+function presetSummary(look: AppearanceSettings) {
+  const paper = look.neutral === "snes" ? "SNES" : look.neutral;
+  const pattern = look.backgroundStyle === "momoi-repeat" ? "Momoi repeat" : look.backgroundStyle;
+  const corners = look.cornerStyle === "asym" ? "asymmetric" : look.cornerStyle;
+  const frame = look.outerBorderStyle !== "inherit" && look.outerBorderStyle !== "none"
+    ? `${look.outerBorderStyle} frame`
+    : look.outerCornerStyle === "pixel" ? "pixel frame" : `${look.panelFill} panels`;
+  return `${look.accent} on ${paper} · ${pattern} · ${corners} corners · ${frame}`;
+}
+
+type Comparison = { A: string; B: string; side: "A" | "B"; hidden: boolean; base: AppearanceSettings };
+
+export function ThemeGenerator({ compareWith, settings, onChange, onPreset, onReset, demos, onShare, projectConfig, onImport, onClearProject }: {
+  compareWith?: string;
   settings: AppearanceSettings;
   onChange: (patch: Partial<AppearanceSettings>) => void;
   onPreset: (defined: Partial<AppearanceSettings>) => void;
@@ -43,25 +57,83 @@ export function ThemeGenerator({ settings, onChange, onPreset, onReset, demos, o
   const [page, setPage] = useState("dashboard");
   const [device, setDevice] = useState<Device>("desktop");
 
+  const start = (name: string): Comparison => ({ A: "current", B: name, side: "B", hidden: false, base: settings });
+  const [pair, setPair] = useState(() => compareWith ? start(compareWith) : null);
+  const comparison = pair?.base === settings ? pair : null;
+  const comparing = !!comparison;
+  const active = comparison?.[comparison.side];
+  const { look, apply } = usePresetPreview({ settings, onChange, onPreset: projectConfig ? onPreset : undefined }, active);
+  const frame = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  function stop() {
+    setPair(null);
+    toggle.current?.focus();
+  }
+  function changeTab(next: LookTab) {
+    setPair(null);
+    setTab(next);
+  }
+  const syncFrame = () => {
+    frame.current?.querySelector("iframe")?.contentWindow?.kisoAppearance?.apply(look);
+  };
+  useLayoutEffect(syncFrame, [look, device]);
+  useLayoutEffect(() => {
+    if (comparing) toggle.current?.scrollIntoView({ block: "nearest" });
+  }, [comparing]);
+
+  const compare = {
+    toggle: <label className="gen-compare-toggle t-label">
+      <Switch ref={toggle} checked={comparing} onCheckedChange={checked => setPair(checked ? start(suggestedPreset(settings)) : null)} />
+      Compare
+    </label>,
+    controls: comparison && <div className="gen-compare">
+      {!comparison.hidden && <>
+        {(["A", "B"] as const).map(side => <div className="gen-compare-choice" key={side}>
+          <label className="t-label" htmlFor={`preset-${side}`}>Preset {side}</label>
+          <PresetPicker id={`preset-${side}`} current="Current look" value={comparison[side]}
+            onChange={value => setPair({ ...comparison, [side]: value, side })} />
+        </div>)}
+        <p role="status" className="t-label">
+          <strong>{comparison.side} · {active === "current" ? presetName(settings) : active}</strong><br />
+          {presetSummary(look)}
+        </p>
+      </>}
+      <RadioGroup label="Preview" variant="segmented" value={comparison.side}
+        onValueChange={side => setPair({ ...comparison, side: side === "A" ? "A" : "B" })}>
+        <RadioGroupItem value="A" label="A" />
+        <RadioGroupItem value="B" label="B" />
+      </RadioGroup>
+      <div className="gen-compare-actions">
+        <Button size="sm" onClick={() => setPair({ ...comparison, hidden: !comparison.hidden })}>
+          {comparison.hidden ? "Show details" : "Hide details"}
+        </Button>
+        <Button size="sm" variant="primary" disabled={active === "current"} onClick={() => { apply(); stop(); }}>Apply {comparison.side}</Button>
+      </div>
+    </div>,
+  };
+
   return <>
     <div className="catalog-heading">
       <PageHeader actions={<>
         <Button size="sm" onClick={onReset}><RotateCcw className="icon" aria-hidden="true" />Reset</Button>
         <AppearanceShare settings={settings} demos={demos} onApply={onShare} />
         <ImportDialog settings={settings} onImport={onImport} />
-        <Button variant="primary" size="sm" disabled={tab === "code"} onClick={() => setTab("code")}><CodeXml className="icon" aria-hidden="true" />Export</Button>
+        <Button variant="primary" size="sm" disabled={tab === "code"} onClick={() => changeTab("code")}><CodeXml className="icon" aria-hidden="true" />Export</Button>
       </>}>
         <PageHeaderTitle tabIndex={-1}>Theme generator</PageHeaderTitle>
-        <PageHeaderDescription>Build a look, see it on real pages and export it for your project.</PageHeaderDescription>
       </PageHeader>
     </div>
-    <div className="gen-workspace">
+    <div className="gen-workspace" onKeyDown={event => {
+      if (comparison && event.key === "Escape" && !event.defaultPrevented) stop();
+    }}>
     <Card className="gen-rail">
       {projectConfig && <ProjectModeBar config={projectConfig} onClear={onClearProject} />}
-      <LookSettings settings={settings} onChange={onChange} onPreset={projectConfig ? onPreset : undefined}
-        tab={tab} onTabChange={setTab} idPrefix="gen" variant="rail"
-        phoneHint="Switch the preview to Phone to see the result."
-        code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={device} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
+      <PresetComparison.Provider value={compare}>
+        <LookSettings settings={settings} onChange={onChange} onPreset={projectConfig ? onPreset : undefined}
+          tab={tab} onTabChange={changeTab} idPrefix="gen" variant="rail"
+          phoneHint="Switch the preview to Phone to see the result."
+          code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={device} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
+      </PresetComparison.Provider>
     </Card>
     <Card className="gen-preview" role="region" aria-label="Live preview">
       <div className="gen-preview-head">
@@ -74,8 +146,8 @@ export function ThemeGenerator({ settings, onChange, onPreset, onReset, demos, o
           <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />
         </RadioGroup>
       </div>
-      <div className="gen-frame">
-        <ThemePreview page={page} device={device} accent={settings.accent} theme={settings.theme} onPage={setPage} />
+      <div className="gen-frame" ref={frame} onLoadCapture={syncFrame}>
+        <ThemePreview page={page} device={device} accent={look.accent} theme={look.theme} onPage={setPage} />
       </div>
     </Card>
     </div>

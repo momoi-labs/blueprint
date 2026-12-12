@@ -93,7 +93,7 @@ function App() {
   demosRef.current = demos;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const skipPersistRef = useRef(false);
+  const skipPersistRef = useRef(!projectConfig);
   const setDemosSync = useCallback((next: DemoOptions) => {
     demosRef.current = next;
     setDemos(next);
@@ -131,20 +131,24 @@ function App() {
   const onThemeChange = useCallback((theme: string) => update({ theme }), [update]);
   const onAccentChange = useCallback((accent: AppearanceSettings["accent"]) => update({ accent }), [update]);
   const example = <LayoutExamples route={route} accent={settings.accent} theme={settings.theme} onThemeChange={onThemeChange} />;
-  const intro = <Intro />;
+  const [compareWith, setCompareWith] = useState<string>();
+  const intro = <Intro settings={settings} onChange={update} onPreset={projectConfig ? applyPreset : undefined} onCompare={setCompareWith} />;
   const tui = useTuiGallery(route === "tui" || route.startsWith("tui/"));
   const terminal = <TuiGallery route={route} data={tui} accent={settings.accent} theme={settings.theme} />;
   const terminalPages = tui && tui !== "failed" ? tui.pages.map((page) => ({ id: page.id, label: page.name })) : [];
 
   useEffect(() => {
-    const navigate = () => setRoute(window.location.hash.slice(1) || "intro");
+    const navigate = () => {
+      const next = window.location.hash.slice(1) || "intro";
+      if (next !== "theme") setCompareWith(undefined);
+      setRoute(next);
+    };
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
 
   useLayoutEffect(() => {
     if (skipPersistRef.current) {
-      skipPersistRef.current = false;
       window.kisoAppearance.apply(settings);
       return;
     }
@@ -231,7 +235,7 @@ function App() {
         terminalPages={terminalPages}
         intro={intro}
         accents={<Accents />}
-        generator={<ThemeGenerator settings={settings} onChange={update} onPreset={applyPreset} onReset={reset} demos={demos} onShare={applyShare}
+        generator={<ThemeGenerator compareWith={compareWith} settings={settings} onChange={update} onPreset={applyPreset} onReset={reset} demos={demos} onShare={applyShare}
           projectConfig={projectConfig} onImport={importProject} onClearProject={clearProject} />}
         settingsEnabled
       />}

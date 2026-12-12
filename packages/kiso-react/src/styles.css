@@ -99,12 +99,14 @@
 }
 .accent-pill:hover { background: var(--color-accent-surface); color: var(--color-foreground); }
 .accent-pill[aria-pressed="true"] {
-  border-color: var(--color-primary);
+  border-color: var(--color-link);
   background: var(--color-accent-surface);
   color: var(--color-foreground);
   font-weight: var(--type-weight-medium);
 }
-.accent-pill[aria-pressed="true"]:has(> :is([data-accent="gold"], [data-accent="lime"])) { border-color: var(--color-link); }
+@media (forced-colors: active), (prefers-contrast: more) {
+  .accent-pill[aria-pressed="true"] { text-decoration: underline; text-underline-offset: var(--spacing-2xs); }
+}
 .accent-dot { width: var(--spacing-md); height: var(--spacing-md); border-radius: var(--radius-full); background: var(--color-primary); }
 
 .accent-preview {

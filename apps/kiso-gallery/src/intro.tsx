@@ -3,7 +3,9 @@ import { FoundationLab } from "./foundation-lab";
 import { HeroPanels } from "./hero-panels";
 import { ShellAssembly } from "./shell-assembly";
 import "./landing.css";
-import { Button } from "@momoi-labs/kiso-react";
+import { Button, Link } from "@momoi-labs/kiso-react";
+import { useState } from "react";
+import { PresetPicker, suggestedPreset, usePresetPreview, type PresetActions } from "./appearance";
 
 // lucide-react 1.x has no brand icons, so the GitHub mark is inline.
 function GitHubMark() {
@@ -15,59 +17,73 @@ function BrazilFlag() {
   return <svg viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="2" fill="#009c3b" /><path d="M10 2 18 7 10 12 2 7z" fill="#ffdf00" /><circle cx="10" cy="7" r="3" fill="#002776" /></svg>;
 }
 
-export function Intro() {
+export function Intro({ settings, onChange, onPreset, onCompare }: PresetActions & { onCompare: (name: string) => void }) {
+  const [choice, setChoice] = useState(() => suggestedPreset(settings));
+  const [previewBase, setPreviewBase] = useState<typeof settings>();
+  const { apply, applied } = usePresetPreview({ settings, onChange, onPreset }, choice, previewBase === settings);
+  const preview = !applied && previewBase === settings;
+  function choose(name: string) {
+    setChoice(name);
+    setPreviewBase(settings);
+  }
   return (
     <div className="intro-page studio-landing">
       <section className="studio-hero studio-wrap" aria-labelledby="intro-title">
         <div className="studio-copy">
-          <p className="t-caps">Momoi Labs · design system</p>
-          <div className="intro-wordmark">
-            <span className="intro-kanji" lang="ja">基礎</span>
-            <span className="intro-romaji">kiso</span>
-          </div>
           <h1 id="intro-title" className="t-display" tabIndex={-1}>
             Small pieces.<br /><em>Solid foundation.</em>
           </h1>
-          <p className="muted intro-description">
-            Components, tokens and layouts. Build an interface that is yours.
-          </p>
           <div className="intro-actions">
             <Button variant="primary" asChild>
-              <a href="#components">
-                Browse components <span aria-hidden="true">→</span>
-              </a>
+              <a href="#components">Browse components</a>
             </Button>
             <Button asChild>
               <a href="#example">Explore layouts</a>
             </Button>
+          </div>
+          <div className="intro-description intro-presets" role="group" aria-labelledby="intro-presets-title">
+            <div className="intro-preset-heading t-label">
+              <label id="intro-presets-title" htmlFor="intro-preset">Preset</label>
+              <Link href="#theme" onClick={event => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey) onCompare(applied ? suggestedPreset(settings) : choice);
+              }}>Compare &amp; customize</Link>
+            </div>
+            <div className="intro-preset-actions" aria-live="polite">
+              <PresetPicker id="intro-preset" value={choice} onChange={choose} />
+              <Button size="sm" disabled={applied} onClick={() => setPreviewBase(preview ? undefined : settings)}>{preview ? "Undo" : "Preview"}</Button>
+              <Button size="sm" disabled={applied} onClick={() => {
+                apply();
+                document.getElementById("intro-preset")?.focus();
+              }}>{applied ? "Applied" : "Apply"}</Button>
+            </div>
           </div>
         </div>
         <HeroPanels />
       </section>
       <section className="intro-contrast studio-demo" aria-labelledby="intro-contrast-title">
         <div className="studio-wrap studio-section">
-          <div className="studio-showcase-heading"><p className="t-caps">One system, from token to screen</p><h2 id="intro-contrast-title">Small pieces. Complete interfaces.</h2></div>
+          <div className="studio-showcase-heading"><h2 id="intro-contrast-title">Inside Kiso</h2></div>
           <div className="studio-showcase-grid">
             <section aria-labelledby="studio-foundations-title">
               <FoundationLab />
-              <p className="t-caps">01 / Foundations</p><h3 id="studio-foundations-title">A common visual language</h3><p className="muted">Color, type and spacing that stay consistent.</p>
+              <h3 id="studio-foundations-title">Foundations</h3><p className="muted">Color, type and spacing that stay consistent.</p>
               <Button asChild variant="ghost" size="sm"><a href="#theme">Explore appearance <span aria-hidden="true">→</span></a></Button>
             </section>
             <section aria-labelledby="studio-components-title">
               <ComponentOrbit />
-              <p className="t-caps">02 / Components</p><h3 id="studio-components-title">Details you can inspect</h3><p className="muted">Real controls. Connected behavior.</p>
+              <h3 id="studio-components-title">Components</h3><p className="muted">Real controls. Connected behavior.</p>
               <Button asChild variant="ghost" size="sm"><a href="#components/form-field">Explore components <span aria-hidden="true">→</span></a></Button>
             </section>
             <section aria-labelledby="studio-layouts-title">
               <ShellAssembly />
-              <p className="t-caps">03 / Layouts</p><h3 id="studio-layouts-title">See the pieces together</h3><p className="muted">Complete screens from the same components.</p>
+              <h3 id="studio-layouts-title">Layouts</h3><p className="muted">Complete screens from the same components.</p>
               <Button asChild variant="ghost" size="sm"><a href="#example/crud">Explore layouts <span aria-hidden="true">→</span></a></Button>
             </section>
           </div>
         </div>
       </section>
 
-      <section className="intro-cta studio-cta" data-accent="violet" aria-labelledby="intro-cta-title"><div className="studio-wrap studio-section"><h2 id="intro-cta-title">Make it yours.</h2><div className="studio-actions"><Button asChild variant="ghost"><a href="https://github.com/momoi-labs/blueprint" target="_blank" rel="noreferrer"><GitHubMark />GitHub</a></Button></div></div></section>
+      <section className="intro-cta studio-cta" aria-labelledby="intro-cta-title"><div className="studio-wrap studio-section"><h2 id="intro-cta-title">Make it yours.</h2><div className="studio-actions"><Button asChild variant="ghost"><a href="https://github.com/momoi-labs/blueprint" target="_blank" rel="noreferrer"><GitHubMark />GitHub</a></Button></div></div></section>
       <footer className="studio-wrap studio-footer"><span>© {new Date().getFullYear()} Momoi Labs</span><span className="studio-made-in">Made in Brazil <BrazilFlag /></span></footer>
     </div>
   );
