@@ -1,0 +1,12 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products / Shuriken, four point                                           Shop open   ◎
+
+ SHOP
+                      Shuriken, four point                                                                     Edit product
+  ▦ Overview
+▌ ▣ Products       •   Overview    Stock       Orders
+ INSIGHTS
+                        Date                 Reason                                               Change              In stock
+  ∿ Charts              Sep 26               Order #4826                                              -2                   182
+  ▤ Reports             Sep 19               Stock count                                              -1                   184
+                        Sep 02               Delivery from the supplier                              +60                   185

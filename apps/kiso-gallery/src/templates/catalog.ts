@@ -10,6 +10,9 @@ import shopData from "./shop-data.tsx?raw";
 import shopMark from "./shop-mark.tsx?raw";
 import storefront from "./storefront.tsx?raw";
 import screensRs from "../../../../crates/tui-kiso/examples/screens.rs?raw";
+import terminalDashboards from "../../../../crates/tui-kiso/examples/store/scene/dashboards.rs?raw";
+import terminalProducts from "../../../../crates/tui-kiso/examples/store/scene/products.rs?raw";
+import terminalReports from "../../../../crates/tui-kiso/examples/store/scene/reports.rs?raw";
 
 export const docsUrl = "https://github.com/momoi-labs/blueprint/blob/main/kiso/docs/";
 
@@ -84,7 +87,19 @@ function terminal(id: string) {
 
 export type SourceFile = { name: string; path: string; language: "tsx" | "rust" | "css"; code: string };
 const react = (name: string, code: string, dir = "apps/kiso-gallery/src/templates/"): SourceFile => ({ name, path: dir + name, language: "tsx", code });
-const rust = (id: string): SourceFile => ({ name: "screens.rs", path: "crates/tui-kiso/examples/screens.rs", language: "rust", code: terminal(id) });
+const storePages: Record<string, readonly [string, string]> = {
+  dashboard: ["dashboards.rs", terminalDashboards],
+  charts: ["dashboards.rs", terminalDashboards],
+  crud: ["products.rs", terminalProducts],
+  reports: ["reports.rs", terminalReports],
+  report: ["reports.rs", terminalReports],
+};
+function rust(id: string): SourceFile {
+  const screen = storePages[id];
+  if (!screen) return { name: "screens.rs", path: "crates/tui-kiso/examples/screens.rs", language: "rust", code: terminal(id) };
+  const [name, code] = screen;
+  return { name, path: `crates/tui-kiso/examples/store/scene/${name}`, language: "rust", code };
+}
 
 const app = [react("shop.tsx", shop), react("shop-data.tsx", shopData), react("shop-mark.tsx", shopMark)];
 

@@ -3,6 +3,7 @@ import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Monitor, Smartphone, SquareArrowOutUpRight, SquareTerminal, X } from "lucide-react";
 import { TuiScreen, useTuiGallery, type TuiData } from "./tui-gallery";
+import { TuiStorePreview } from "./tui-store-preview";
 import screensUrl from "./generated/tui-screens.json?url";
 import { docsUrl, templates, type SourceFile, type Template } from "./templates/catalog";
 import { loginResults } from "./templates/login";
@@ -58,7 +59,7 @@ function PageSelect({ page }: { page: string }) {
 }
 
 function AppExample({ route }: { route: string }) {
-  const { theme, setTheme } = useContext(DeviceContext);
+  const { theme, setTheme, device } = useContext(DeviceContext);
   const path = route.split("/").slice(1).join("/");
   const at = readShopPath(path);
   const navigate = (next: string) => {
@@ -66,14 +67,15 @@ function AppExample({ route }: { route: string }) {
     else window.location.hash = `example/${next}`;
   };
   const tab = at.screen === "detail" && at.tab !== "overview" ? at.tab : undefined;
-  const tui = at.page === "login" ? { page: "login", state: at.result === "success" ? "default" : at.result }
-    : at.page === "crud" ? { page: "crud", state: at.screen === "detail" ? "detail" : at.screen === "list" || at.screen === "empty" ? "list" : "create" }
-    : at.page === "report" ? { page: "report", state: at.report.id }
-    : { page: at.page, state: "default" };
+  const loginState = at.page === "login" ? at.result === "success" ? "default" : at.result : undefined;
+  const terminal = at.page === "login" ? undefined
+    : at.page === "crud" ? `crud-${at.screen}${tab ? `-${tab}` : ""}`
+    : at.page === "report" ? `report-${at.report.id}` : `${at.page}-default`;
+  const title = shopPages.find(([value]) => value === at.page)![1];
   const id = useId();
   return (
-    <section data-page-width="full" aria-label={shopPages.find(([value]) => value === at.page)![1]}>
-      <div className="layout-preview-caption">
+    <section data-page-width="full" aria-label={title}>
+      <div className="layout-preview-caption layout-app-caption">
         <div className="row-wrap layout-scene-controls">
           <PageSelect page={at.page} />
           {at.page === "login" && <>
@@ -92,21 +94,21 @@ function AppExample({ route }: { route: string }) {
                 {consoleScreens.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
               </SelectContent>
             </Select>
-            <RadioGroup label="Layout" variant="segmented" className="layout-scene" value={at.layout}
+            {device !== "tui" && <RadioGroup label="Layout" variant="segmented" className="layout-scene" value={at.layout}
               onValueChange={value => navigate(crudPath(at.screen, value, tab))}>
               {consoleLayouts.map(value => <RadioGroupItem key={value} value={value} label={value[0].toUpperCase() + value.slice(1)} />)}
-            </RadioGroup>
+            </RadioGroup>}
+          </>}
+          {(at.page === "crud" || terminal && device === "tui") &&
             <RadioGroup label="Theme" variant="segmented" className="layout-scene" value={theme} onValueChange={setTheme}>
               {themes.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
-            </RadioGroup>
-          </>}
+            </RadioGroup>}
         </div>
-        <div className="row-wrap layout-scene-controls">
-          <DeviceSwitch tui={tui !== undefined} />
-          <OpenAlone route={route} />
+        <div className="layout-scene-controls layout-app-devices">
+          <DeviceSwitch tui />
         </div>
       </div>
-      <LayoutPreview route={route} tui={tui}>
+      <LayoutPreview route={route} loginState={loginState} terminal={terminal} title={title}>
         <ShopApp path={path} onNavigate={navigate} theme={theme} onThemeChange={setTheme} />
       </LayoutPreview>
     </section>
@@ -160,7 +162,7 @@ const phoneSize = [390, 844] as const;
 /* Draws its child at its own size, then scales it down to fit the stage,
    so a whole screen shows without scrolling. Without a size, the child's
    own size is measured, as for a terminal screen. */
-function Scaled({ size, fill = false, className, children }: { size?: readonly [number, number]; fill?: boolean | "both"; className?: string; children: ReactNode }) {
+function Scaled({ size, fill = false, fitWidth = false, className, children }: { size?: readonly [number, number]; fill?: boolean | "both"; fitWidth?: boolean; className?: string; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<{ scale: number; width: number; height: number; drawWidth: number; drawHeight: number } | null>(null);
@@ -176,8 +178,9 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
       if (!base || !low || width <= 0 || height <= 0) return;
       const grow = size && fill === "both" ? Math.max(1, base / width, low / height) : 0;
       const w = grow ? Math.floor(width * grow) : size && fill ? Math.max(base, Math.floor(low * width / height)) : base;
-      const h = grow ? Math.floor(height * grow) : low;
-      const scale = Math.min(1, width / w, height / h);
+      const naturalHeight = grow ? Math.floor(height * grow) : low;
+      const scale = Math.min(1, width / w, fitWidth ? 1 : height / naturalHeight);
+      const h = fitWidth ? Math.round(height / scale) : naturalHeight;
       setFit({ scale, width: Math.floor(w * scale), height: Math.floor(h * scale), drawWidth: w, drawHeight: h });
     };
     measure();
@@ -185,7 +188,7 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
     observer.observe(room);
     observer.observe(screen);
     return () => observer.disconnect();
-  }, [size, fill]);
+  }, [size, fill, fitWidth]);
   return <div ref={stage} className={`layout-stage ${className ?? ""}`}>
     <div className="layout-scaled" style={fit ? { width: fit.width, height: fit.height } : undefined}>
       <div ref={inner} className="layout-scaled-screen"
@@ -196,7 +199,10 @@ function Scaled({ size, fill = false, className, children }: { size?: readonly [
   </div>;
 }
 
-function ExampleFrame({ route, title, onNavigate }: { route: string; title: string; onNavigate?: (route: string) => void }) {
+function ExampleFrame({ route, title, onNavigate, comparison }: { route: string; title: string; onNavigate?: (route: string) => void; comparison?: "light" | "dark" }) {
+  const src = (next: string) => comparison
+    ? `${window.location.pathname}?phone-frame&terminal-comparison=${comparison}#${next}`
+    : frameUrl(next);
   const frame = useRef<HTMLIFrameElement>(null);
   const [first] = useState(route);
   const shown = useRef(route);
@@ -205,33 +211,39 @@ function ExampleFrame({ route, title, onNavigate }: { route: string; title: stri
     shown.current = route;
     try {
       const inner = frame.current?.contentWindow;
-      if (inner && inner.location.hash !== `#${route}`) inner.location.replace(frameUrl(route));
+      if (inner && inner.location.hash !== `#${route}`) inner.location.replace(src(route));
     } catch {
       return;
     }
-  }, [route]);
+  }, [route, comparison]);
   const watch = () => {
     const inner = frame.current?.contentWindow;
     if (!inner || !onNavigate) return;
     inner.addEventListener("hashchange", () => onNavigate(inner.location.hash.slice(1)));
   };
-  return <iframe ref={frame} title={title} src={frameUrl(first)} onLoad={watch} />;
+  return <iframe ref={frame} title={title} src={src(first)} onLoad={watch} />;
 }
 
-function LayoutPreview({ route, tui, children }: { route: string; tui?: { page: string; state: string }; children: ReactNode }) {
+function LayoutPreview({ route, loginState, terminal, title, children }: { route: string; loginState?: string; terminal?: string; title?: string; children: ReactNode }) {
   const view = useContext(DeviceContext);
   if (phoneFrame) return <div className="layout-preview">{children}</div>;
-  const terminal = view.device === "tui" && tui
-    ? <TuiScreen data={view.tui} page={tui.page} state={tui.state} accent={view.accent} theme={view.theme} />
+  if (view.device === "tui" && terminal && title) {
+    return <TuiStorePreview id={terminal} title={title} theme={view.theme} frame={(mode, size) =>
+      <Scaled className="layout-terminal-react" size={size} fitWidth>
+        <ExampleFrame key={mode} route={route} comparison={mode} title={`React comparison of ${title}`} />
+      </Scaled>} />;
+  }
+  const login = view.device === "tui" && loginState
+    ? <TuiScreen data={view.tui} page="login" state={loginState} accent={view.accent} theme={view.theme} />
     : null;
   if (standalone) {
     // Alone in a tab the page is the window.
     if (view.device === "phone") return <div className="layout-preview"><PhoneFrame route={route} /></div>;
-    if (terminal) return <Card className="tui-frame layout-tui"><div className="tui-stage hatch">{terminal}</div></Card>;
+    if (login) return <Card className="tui-frame layout-tui"><div className="tui-stage hatch">{login}</div></Card>;
     return <div className="layout-preview">{children}</div>;
   }
   // In the gallery's dialog the whole screen scales down to the room left.
-  if (terminal) return <Scaled className="hatch">{terminal}</Scaled>;
+  if (login) return <Scaled className="hatch">{login}</Scaled>;
   const phone = view.device === "phone";
   return <Scaled size={phone ? phoneSize : desktopSize} fill={!phone} className={phone ? "hatch layout-stage-phone" : undefined}>
     <ExampleFrame route={route} title={`Example at ${phone ? "phone" : "desktop"} size`} />
@@ -268,10 +280,12 @@ function PhoneFrame({ route }: { route: string }) {
   </Card>;
 }
 
-export function LayoutExamples({ route, accent, theme, onThemeChange }: { route: string; accent: string; theme: string; onThemeChange: (theme: string) => void }) {
+export function LayoutExamples({ route: requestedRoute, accent, theme, onThemeChange }: { route: string; accent: string; theme: string; onThemeChange: (theme: string) => void }) {
+  const route = requestedRoute.replace(/^example\/products(?=\/|$)/, "example/crud");
   const [device, setDevice] = useState<Device>(() => {
     try {
       const saved = localStorage.getItem("kiso-gallery-layout-device");
+      if (saved === "pixels") return "tui";
       return devices.includes(saved as Device) ? (saved as Device) : "desktop";
     } catch {
       return "desktop";
@@ -279,9 +293,14 @@ export function LayoutExamples({ route, accent, theme, onThemeChange }: { route:
   });
   const [, requested] = route.split("/");
   const open = templates.find(template => template.id === requested);
-  // The terminal screens, written by the tui-kiso `screens` example, load
-  // the first time the terminal is chosen.
-  const tui = useTuiGallery(!phoneFrame && device === "tui" && (standalone || open !== undefined), screensUrl);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("kiso-gallery-layout-device") === "pixels") {
+        localStorage.setItem("kiso-gallery-layout-device", "tui");
+      }
+    } catch { return; }
+  }, []);
+  const tui = useTuiGallery(!phoneFrame && device === "tui" && requested === "login", screensUrl);
   if (phoneFrame) return <DeviceContext.Provider value={{ device: "desktop", choose: () => {}, tui: null, accent, theme, setTheme: onThemeChange }}>
     <LayoutExample route={route} />
   </DeviceContext.Provider>;
@@ -335,7 +354,7 @@ function TemplateList() {
         <div className="layout-row-info">
           <div className="layout-row-title">
             <h2 className="t-h2" id="layout-app">{shopName}</h2>
-            <span className="muted t-label">{appTemplates.length} pages · Desktop, phone and TUI</span>
+            <span className="muted t-label">{appTemplates.length} pages · Desktop, phone and terminal</span>
           </div>
           <p className="muted">
             One application on ConsoleShell: the back office of a small shop that sells tools for ninjas.
@@ -419,7 +438,10 @@ function TemplateDialog({ template, route }: { template: Template; route: string
       <DialogContent className="layout-dialog">
         <DialogHeader className="layout-dialog-head">
           <div className="layout-dialog-heading">
-            <DialogTitle>{app ? shopName : template.label}</DialogTitle>
+            <div className="row-wrap layout-dialog-title">
+              <DialogTitle>{app ? shopName : template.label}</DialogTitle>
+              {app && tab === "preview" && <OpenAlone route={route} />}
+            </div>
             <DialogDescription>{app ? `${template.label}. ${template.description}` : template.description}</DialogDescription>
           </div>
           <DialogClose asChild>

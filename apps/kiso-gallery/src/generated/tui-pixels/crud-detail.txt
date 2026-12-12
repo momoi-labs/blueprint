@@ -1,0 +1,16 @@
+ 煙  Tabi & Smoke
+    Ninja supply, …   ≡  Back office / Products / Shuriken, four point                                           Shop open   ◎
+
+ SHOP
+                      Shuriken, four point                                                                     Edit product
+  ▦ Overview
+▌ ▣ Products       •   Overview    Stock       Orders
+ INSIGHTS
+                      Status            In stock
+  ∿ Charts            SKU               SHU-0406
+  ▤ Reports           Category          Throwing
+                      Price             $24.00
+                      In stock          182 units
+                      Reorder at        60 units
+                      Sold this month   96 units
+                      Catalog note      Pack of 6. Balanced by hand and tested on the shed door.

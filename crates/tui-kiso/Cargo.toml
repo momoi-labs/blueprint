@@ -14,19 +14,31 @@ readme = "README.md"
 include = ["src/**", "README.md"]
 
 [features]
-default = ["crossterm"]
+default = ["crossterm", "graphics"]
 # Key handling for forms, filters, the search and the theme picker.
 crossterm = ["ratatui/crossterm"]
+graphics = ["crossterm", "dep:base64", "dep:flate2", "dep:rustix", "dep:resvg", "dep:rustybuzz", "dep:signal-hook", "dep:termina"]
 
 [dependencies]
 kiso-core = { path = "../kiso-core", version = "0.1.0" }
 kiso-tokens = { path = "../kiso-tokens", version = "0.9.0" }
-ratatui = { version = "0.30.2", default-features = false }
+ratatui = { version = "0.30.2", default-features = false, features = ["underline-color"] }
 unicode-segmentation = "1"
 unicode-width = "0.2"
+base64 = { version = "0.22", optional = true }
+flate2 = { version = "1", optional = true }
+resvg = { version = "0.47", default-features = false, features = ["text"], optional = true }
+rustybuzz = { version = "0.20", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["event", "stdio", "std"], optional = true }
+signal-hook = { version = "0.3", optional = true }
+termina = { version = "0.3.3", optional = true }
 
 [dev-dependencies]
 ratatui = { version = "0.30.2", features = ["crossterm"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+chrono-tz = "0.10"
 
 # The gallery handles keys, so it needs the crossterm feature.
 [[example]]
