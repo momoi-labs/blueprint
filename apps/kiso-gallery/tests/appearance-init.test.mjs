@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { randomAppearance } from "../src/appearance-settings.ts";
+import { appearanceDefaults, presetDefaults, randomAppearance } from "../src/appearance-settings.ts";
 
 const source = readFileSync(new URL("../public/appearance-init.js", import.meta.url), "utf8");
 function boot(values = {}, blocked = false, phone = false) {
@@ -48,11 +48,23 @@ test("shadow migration preserves legacy elevation without rerunning Pixel size m
   }
 });
 
+const initialLook = { theme: "system", accent: "violet", neutral: "snes", primary: "accent", typeface: "inter", technicalText: "sans", controlStyle: "flat", progressStyle: "continuous", panelLabels: "none", chartPalette: "series", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", shellBottom: "default", shellBottomStyle: "none", shellRight: "default", brandBar: "separate", brandStripe: "accent", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", shadowScope: "all", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", diagramBackgroundStyle: "inherit", diagramBackgroundStrength: "inherit", frameDetail: "medium", paperTone: "theme", chromeTone: "surface", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full" };
+
+test("appearance and preset defaults match the complete 6e814f70 settings", () => {
+  assert.deepEqual(appearanceDefaults, initialLook);
+  assert.deepEqual(presetDefaults, {
+    ...initialLook,
+    neutral: "warm", shadowStyle: "none", cornerStyle: "pixel", cornerMarks: "ticks", cornerSize: "small",
+    visualStyle: "editorial", headerVariant: "default", appShellOuter: "auto", pageWidth: "full", pageAlign: "start",
+    backgroundStyle: "fibers", panelFill: "solid", landingBands: "inside", outerBorderStyle: "inherit",
+    outerCornerStyle: "inherit", outerCornerMarks: "inherit", outerShadowStyle: "inherit",
+  });
+});
+
 test("new visits use the approved SNES settings before React starts", () => {
   const { api, dataset } = boot();
-  const expected = { theme: "system", accent: "violet", neutral: "snes", primary: "accent", typeface: "inter", technicalText: "sans", controlStyle: "flat", progressStyle: "continuous", panelLabels: "none", chartPalette: "series", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", shellBottom: "default", shellBottomStyle: "none", shellRight: "default", brandBar: "separate", brandStripe: "accent", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", shadowScope: "all", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", diagramBackgroundStyle: "inherit", diagramBackgroundStrength: "inherit", frameDetail: "medium", paperTone: "theme", chromeTone: "surface", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full" };
-  assert.deepEqual(JSON.parse(JSON.stringify(api.read())), expected);
-  const { theme, phoneBackgroundStyle, phoneBorderStyle, phoneCornerStyle, phoneCornerMarks, phonePanelFill, phoneShadowStyle, ...attributes } = expected;
+  assert.deepEqual(JSON.parse(JSON.stringify(api.read())), initialLook);
+  const { theme, phoneBackgroundStyle, phoneBorderStyle, phoneCornerStyle, phoneCornerMarks, phonePanelFill, phoneShadowStyle, ...attributes } = initialLook;
   assert.deepEqual(dataset, attributes);
 });
 

@@ -16,7 +16,7 @@ const stepDelay = 1000;
 const markDelay = 420;
 
 function seen() {
-  try { return localStorage.getItem(seenKey) === "done"; } catch { return false; }
+  try { return sessionStorage.getItem(seenKey) === "done" || localStorage.getItem(seenKey) === "done"; } catch { return false; }
 }
 
 // The shell assembles itself once, on the first visit, then the reader owns the switches.
@@ -59,7 +59,7 @@ export function ShellAssembly() {
         setOn(value => value.map((item, at) => at === index ? true : item));
         if (index === pieces.length - 1) {
           setStatus("The complete shell.");
-          try { localStorage.setItem(seenKey, "done"); } catch { /* Private mode keeps the intro per visit. */ }
+          try { sessionStorage.setItem(seenKey, "done"); } catch { return; }
         }
       }, start + markDelay));
     });

@@ -86,7 +86,7 @@ function AccentSample({ accent, theme, onMeasure }: {
 
   return (
     <div ref={sample} className="accent-sample" data-accent={accent} data-theme={theme} data-background-style="momoi-repeat">
-      <p className="t-caps accent-sample-theme">{theme === "light" ? "Light" : "Dark"}</p>
+      <p className="t-label accent-sample-theme">{theme === "light" ? "Light" : "Dark"}</p>
       <Card>
         <CardHeader><CardTitle>Deploy pipeline</CardTitle></CardHeader>
         <CardContent className="stack-sm">
@@ -117,7 +117,7 @@ function AccentSample({ accent, theme, onMeasure }: {
         </CardContent>
       </Card>
       <div className="accent-sample-scale" aria-label={`${accent} scale`} role="img">
-        {steps.map((step) => <span key={step} style={{ background: `var(--color-accent-${step})` }}><span>{step}</span></span>)}
+        {steps.map((step) => <span key={step}><span style={{ background: `var(--color-accent-${step})` }} />{step}</span>)}
       </div>
       <span hidden>{probes.map((role) => <span key={role} data-probe={role} style={{ color: `var(--color-${role})` }} />)}</span>
     </div>
@@ -134,9 +134,10 @@ function AccentSection({ accent }: { accent: Accent }) {
 
   return (
     <section className="accents-section" aria-labelledby={`accents-${accent}`}>
-      <div>
+      <div className="accent-heading">
         <h2 id={`accents-${accent}`} className="t-h3">{name}</h2>
-        <p className="muted">{about[accent]} <code>data-accent="{accent}"</code></p>
+        <code>data-accent="{accent}"</code>
+        <p className="muted">{about[accent]}</p>
       </div>
       <div className="accents-pair">
         {themes.map((theme) => <AccentSample key={theme} accent={accent} theme={theme} onMeasure={measure[theme]} />)}
