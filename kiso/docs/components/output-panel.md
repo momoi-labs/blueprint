@@ -27,9 +27,9 @@ product runs the code and passes the result in. Four exports work together:
 | --- | --- | --- |
 | `title` | none | Heading of the panel. |
 | `meta` | none | Content at the end of the header. |
-| `state` | `"done"` | `idle` shows the empty text, `running` shows a Spinner and dims the body, `done` shows the content. |
+| `state` | `"done"` | `idle` shows the empty text, `running` shows a Spinner and the running label and keeps the last output at full contrast, `done` shows the content. |
 | `tabs` | none | `{ value, label, count?, content }[]`. Without tabs the panel shows `children`. |
-| `value`, `defaultValue`, `onValueChange` | first tab | The selected tab, as on Tabs. |
+| `value`, `defaultValue`, `onValueChange` | first tab | The selected tab, as on Tabs. When the selected tab leaves `tabs`, an uncontrolled panel selects the first tab. |
 | `empty` | `labels.empty` | Content for the `idle` state. |
 | `labels` | English | `running` and `empty`. |
 
@@ -74,7 +74,8 @@ A column aligns to the end when `align` is `"end"`, when its type is numeric
 
 The grid scrolls inside its own region on both axes, with a sticky header, so
 a wide result never widens the page; at 390px the panel fits the viewport and
-the grid scrolls sideways. Cells do not wrap and use tabular numerals. Below
+the grid scrolls sideways. Cells keep their spaces and line breaks, do not wrap
+and use tabular numerals. Below
 640px a message and an error field stack their label over the value.
 
 ## States
@@ -82,13 +83,18 @@ the grid scrolls sideways. Cells do not wrap and use tabular numerals. Below
 | State | Behavior |
 | --- | --- |
 | Idle | The body shows the empty text in `--color-muted-foreground`. |
-| Running | A small Spinner and the running label; the body keeps the last result at reduced opacity and the panel sets `aria-busy`. |
+| Running | A small decorative Spinner and the running label in a `role="status"` region; the body keeps the last result at full contrast and sets `aria-busy`. |
 | Done | The selected tab shows its content. |
 | Error | Put an ErrorDetail in the messages tab, or in place of the grid. |
 
 ## Accessibility
 
 - The tabs follow [Tabs](tabs.md): arrow keys move between triggers.
+- Every tab panel stays mounted, so filters and open rows survive a tab
+  switch. An inactive panel is `display: none`, out of the tab order and
+  the accessibility tree.
+- The status region stays mounted outside the busy body, so the running
+  label is announced.
 - The grid's scroll region is focusable and named, so a keyboard can scroll a
   wide result.
 - Column headers are `th scope="col"`.
@@ -115,8 +121,8 @@ result as a table.
 
 The frame uses `--color-card`, `--color-card-foreground`, `--color-border` and
 `--radius-surface`. Counts use `--color-secondary` and
-`--color-secondary-foreground`. ErrorDetail uses `--color-danger`,
-`--color-danger-border` and `--color-danger-surface`. The grid uses
+`--color-secondary-foreground`. ErrorDetail uses `--color-danger` text and a
+`--color-danger-border` frame on `--color-card`. The grid uses
 `--color-surface` for the header, `--color-border` between rows,
 `--color-muted-foreground` for types and NULL and `--color-focus` for its
 focus ring. Code text uses `--type-role-code-font-family` and

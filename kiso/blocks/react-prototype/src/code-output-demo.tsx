@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge, Button, CodeEditor, ErrorDetail, FormField, OutputMessages, OutputPanel, ResultGrid, TestRunner,
   type OutputPanelState, type TestResult } from "@momoi-labs/kiso-react";
 import { sql } from "./code-highlight";
@@ -23,12 +23,22 @@ export function OutputPanelDemo() {
   const [tab, setTab] = useState("messages");
   const [active, setActive] = useState<number | undefined>(3);
   const [errorLine, setErrorLine] = useState<number | undefined>(4);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const jump = (line: number | undefined) => {
+    setErrorLine(line);
+    setActive(undefined);
+    const editor = input.current;
+    if (!editor || line === undefined) return;
+    const start = code.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+    editor.focus();
+    editor.setSelectionRange(start, start);
+  };
   const error = <ErrorDetail code="42P01" message={'relation "aluno" does not exist'} line={4}
     hint={'Did you mean "alunos"?'} context="SQL statement" detail="The query names a table that was not created."
-    onJump={line => { setErrorLine(line); setActive(undefined); }} />;
+    onJump={jump} />;
   return <div className="stack">
     <FormField label="Query">
-      <CodeEditor value={code} onChange={event => setCode(event.target.value)} highlight={sql} rows={6}
+      <CodeEditor ref={input} value={code} onChange={event => setCode(event.target.value)} highlight={sql} rows={6}
         errorLine={errorLine} activeLine={active} />
     </FormField>
     <div className="row" style={{ flexWrap: "wrap" }}>
@@ -50,6 +60,7 @@ export function OutputPanelDemo() {
         </div> },
         { value: "result", label: "Result", count: rows.length, content:
           <ResultGrid columns={columns} rows={rows} durationLabel="4 ms" label="Query result" /> },
+        { value: "tests", label: "Tests", count: results.length, content: <TestRunner tests={results} planCount={5} /> },
         { value: "info", label: "Info", content: <OutputMessages messages={[
           { kind: "info", text: "server_version 17.2" }]} /> },
       ]} />
@@ -71,6 +82,7 @@ const results: TestResult[] = [
 export function TestRunnerDemo() {
   const [aborted, setAborted] = useState(false);
   const [jumped, setJumped] = useState<string>();
+  const [run, setRun] = useState(results);
   return <div className="stack">
     <div className="row" style={{ flexWrap: "wrap" }}>
       <Button size="sm" variant="ghost" aria-pressed={aborted} onClick={() => setAborted(value => !value)}>
@@ -82,7 +94,9 @@ export function TestRunnerDemo() {
       ? <TestRunner tests={results.slice(0, 2)} planCount={5} durationLabel="9 ms" onRerun={() => setAborted(false)}
           error={{ code: "XX000", message: "Looks like you planned 5 tests but ran 2",
             detail: "relation \"notas\" does not exist", line: 21, onJump: line => setJumped(`line ${line}`) }} />
-      : <TestRunner tests={results} planCount={5} durationLabel="13 ms" onRerun={() => setJumped(undefined)}
-          onRerunFailed={() => setJumped(undefined)} onJump={test => setJumped(test.location)} />}
+      : <TestRunner tests={run} planCount={run === results ? 5 : undefined} durationLabel="13 ms"
+          onRerun={() => { setJumped(undefined); setRun(results); }}
+          onRerunFailed={() => { setJumped(undefined); setRun(results.filter(test => test.status === "fail")); }}
+          onJump={test => setJumped(test.location)} />}
   </div>;
 }

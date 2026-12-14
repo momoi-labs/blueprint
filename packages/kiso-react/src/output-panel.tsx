@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { clsx as cn } from "clsx";
 import { Badge } from "./badge.js";
 import { Button } from "./button.js";
@@ -38,22 +38,27 @@ export type OutputPanelProps = Omit<ComponentProps<"section">, "title"> & {
 export function OutputPanel({ className, title, meta, state = "done", tabs, value, defaultValue, onValueChange,
   empty, labels, children, ...props }: OutputPanelProps) {
   const text = { ...outputPanelLabels, ...labels };
-  const status = state === "running"
-    ? <div className="output-panel-status"><Spinner size="sm" label={text.running} /><span>{text.running}</span></div>
-    : null;
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? (tabs?.some(tab => tab.value === inner) ? inner : tabs?.[0]?.value);
+  const select = (next: string) => {
+    if (value === undefined) setInner(next);
+    onValueChange?.(next);
+  };
+  const busy = state === "running" || undefined;
+  const status = <div className="output-panel-status" role="status">
+    {state === "running" && <><Spinner size="sm" /><span>{text.running}</span></>}
+  </div>;
   const blank = state === "idle"
     ? <div className="output-panel-empty">{empty ?? text.empty}</div>
     : null;
   return (
-    <section data-slot="output-panel" data-state={state} aria-busy={state === "running" || undefined}
-      className={cn("output-panel", className)} {...props}>
+    <section data-slot="output-panel" data-state={state} className={cn("output-panel", className)} {...props}>
       {(title != null || meta != null) && <header className="output-panel-header">
         {title != null && <h3 className="output-panel-title">{title}</h3>}
         {meta != null && <div className="output-panel-meta">{meta}</div>}
       </header>}
       {tabs?.length
-        ? <Tabs className="output-panel-tabs" value={value} defaultValue={defaultValue ?? tabs[0]?.value}
-            onValueChange={onValueChange}>
+        ? <Tabs className="output-panel-tabs" value={current} onValueChange={select}>
             <TabsList>
               {tabs.map(tab => <TabsTrigger key={tab.value} value={tab.value}>
                 {tab.label}
@@ -61,11 +66,12 @@ export function OutputPanel({ className, title, meta, state = "done", tabs, valu
               </TabsTrigger>)}
             </TabsList>
             {status}
-            {tabs.map(tab => <TabsContent key={tab.value} value={tab.value} className="output-panel-body">
+            {tabs.map(tab => <TabsContent key={tab.value} value={tab.value} forceMount aria-busy={busy}
+              className="output-panel-body">
               {blank ?? tab.content}
             </TabsContent>)}
           </Tabs>
-        : <>{status}<div className="output-panel-body">{blank ?? children}</div></>}
+        : <>{status}<div className="output-panel-body" aria-busy={busy}>{blank ?? children}</div></>}
     </section>
   );
 }

@@ -38,13 +38,19 @@ tests; the product runs them and passes the results in.
 `labels` keys: `summary(passed, total)`, `failed(n)`, `skipped(n)`, `aborted`,
 `filter`, `all`, `passed`, `failing`, `group`, `allGroups`, `rerun`,
 `rerunFailed`, `have`, `want`, `jump(test)`, `empty`, `noMatch`,
-`status.pass`, `status.fail`, `status.skip` and `duration(ms)`. A product in
-Portuguese passes, for example, `{ summary: (p, t) => \`${p}/${t} passaram\` }`.
+`status.pass`, `status.fail`, `status.skip` and `duration(ms)`. Every key is
+optional, including each `status` key. A product in Portuguese passes, for
+example, `{ summary: (p, t) => \`${p}/${t} passaram\`, status: { fail: "Falhou" } }`.
+
+`have` and `want` show `true`, `false` and `null` as text. Leave a side
+`undefined` to omit it.
 
 ## Layout
 
 The summary and the filters wrap. A row is a grid of chevron, status icon,
-index, name, group and time; the name wraps instead of widening the page.
+index, name, group and time, each in its own column, so a test without an
+index keeps its name in place. The name and the group wrap instead of
+widening the page, in rows and in the group filter.
 Below 640px the group and time move under the name and the detail drops its
 indent, so the list fits a 390px viewport without horizontal scroll.
 
@@ -63,8 +69,12 @@ indent, so the list fits a 390px viewport without horizontal scroll.
 
 - Filters are buttons with `aria-pressed`, in groups named by `labels.filter`
   and `labels.group`.
-- A failing row with details is a button with `aria-expanded` and
-  `aria-controls`.
+- A failing row with details is a button with `aria-expanded`. While open,
+  `aria-controls` names its detail panel.
+- When a new run drops the selected group, the group filter returns to all
+  groups.
+- On a coarse pointer, filters and row buttons are at least
+  `--size-touch-min` tall.
 - Each status icon has `role="img"` and a text name, so status is not color
   alone. The bar is `role="img"` with the summary as its name.
 - The have and want rows have text labels and differ in more than color.
@@ -90,8 +100,8 @@ Status uses `--color-success`, `--color-danger` and
 `--color-muted-foreground`. The bar uses `--color-status-success`,
 `--color-status-danger`, `--color-border-strong` and `--color-muted`. Pressed
 filters use `--color-selected` and `--color-selected-foreground`; hover uses
-`--color-accent-surface`; focus uses `--color-focus`. The diff uses
-`--color-danger-surface` for have and `--color-success-surface` for want.
+`--color-accent-surface`; focus uses `--color-focus`. The diff marks
+have with a `--color-danger` edge and want with a `--color-success` edge.
 The diagnostic uses `--color-surface` and the code type role. Borders use
 `--color-border`.
 
