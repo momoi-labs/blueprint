@@ -38,8 +38,10 @@ export type OutputPanelProps = Omit<ComponentProps<"section">, "title"> & {
 export function OutputPanel({ className, title, meta, state = "done", tabs, value, defaultValue, onValueChange,
   empty, labels, children, ...props }: OutputPanelProps) {
   const text = { ...outputPanelLabels, ...labels };
-  const [inner, setInner] = useState(defaultValue);
-  const current = value ?? (tabs?.some(tab => tab.value === inner) ? inner : tabs?.[0]?.value);
+  const [inner, setInner] = useState(() => defaultValue ?? tabs?.[0]?.value);
+  const known = tabs?.some(tab => tab.value === inner) ?? false;
+  if (value === undefined && tabs?.length && !known) setInner(tabs[0].value);
+  const current = value ?? (known ? inner : tabs?.[0]?.value);
   const select = (next: string) => {
     if (value === undefined) setInner(next);
     onValueChange?.(next);

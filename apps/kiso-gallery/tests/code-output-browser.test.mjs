@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before } from "node:test";
 import { test } from "./shard.mjs";
 import { fileURLToPath } from "node:url";
-import { preview } from "vite";
+import { createServer, preview } from "vite";
 
 const engines = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const engine = process.env.BROWSER || "chromium";
@@ -63,7 +63,42 @@ test("TestRunner falls back to all groups when a rerun drops the chosen group", 
     assert.equal(await runner.locator(".test-runner-row").count(), 2);
     assert.equal(await runner.locator('.test-runner-row[data-status="fail"]').count(), 2);
     assert.equal(await runner.locator('[aria-label="Group"] button', { hasText: "All groups" }).getAttribute("aria-pressed"), "true");
+    await runner.getByRole("button", { name: "Rerun", exact: true }).click();
+    assert.equal(await runner.locator('[aria-label="Group"] button', { hasText: "All groups" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await runner.locator('[aria-label="Group"] button', { hasText: "Exercise 1" }).getAttribute("aria-pressed"), "false");
+    assert.equal(await runner.locator(".test-runner-row").count(), 5);
   } finally { await page.close(); }
+});
+
+test("OutputPanel without defaultValue keeps its tab when tabs reorder, drop and come back", async () => {
+  const server = await createServer({ root: fileURLToPath(new URL("./fixtures/", import.meta.url)), configFile: false,
+    logLevel: "error", server: { host: "127.0.0.1", port: 0 } });
+  await server.listen();
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(5000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/output-panel-tabs.html`);
+    const selected = () => page.locator('[role="tab"][aria-selected="true"]').textContent();
+    const set = name => page.locator(`[data-set="${name}"]`).click();
+    assert.equal(await selected(), "A");
+    await set("reorder");
+    assert.equal(await selected(), "A");
+    await set("all");
+    await page.getByRole("tab", { name: "B" }).click();
+    assert.equal(await selected(), "B");
+    await set("dropB");
+    assert.equal(await selected(), "A");
+    await set("all");
+    assert.equal(await selected(), "A");
+    await set("none");
+    assert.equal(await page.locator('[role="tab"]').count(), 0);
+    await set("reorder");
+    assert.equal(await selected(), "A");
+    assert.equal(await page.locator('[role="tabpanel"][data-state="active"]').textContent(), "A body");
+  } finally {
+    await page.close();
+    await server.close();
+  }
 });
 
 test("OutputPanel keeps a tab's state across tab switches and preserves cell whitespace", async () => {

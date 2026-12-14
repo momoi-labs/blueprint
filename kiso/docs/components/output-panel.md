@@ -29,7 +29,7 @@ product runs the code and passes the result in. Four exports work together:
 | `meta` | none | Content at the end of the header. |
 | `state` | `"done"` | `idle` shows the empty text, `running` shows a Spinner and the running label and keeps the last output at full contrast, `done` shows the content. |
 | `tabs` | none | `{ value, label, count?, content }[]`. Without tabs the panel shows `children`. |
-| `value`, `defaultValue`, `onValueChange` | first tab | The selected tab, as on Tabs. When the selected tab leaves `tabs`, an uncontrolled panel selects the first tab. |
+| `value`, `defaultValue`, `onValueChange` | first tab | The selected tab, as on Tabs. An uncontrolled panel keeps its tab while it stays in `tabs`, even after a reorder. When the tab leaves, the panel selects the first tab and keeps it if the old tab comes back. |
 | `empty` | `labels.empty` | Content for the `idle` state. |
 | `labels` | English | `running` and `empty`. |
 

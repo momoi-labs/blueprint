@@ -102,6 +102,7 @@ export function TestRunner({ className, tests, planCount, durationLabel, error, 
   const skipped = tests.filter(test => test.status === "skip").length;
   const total = Math.max(planCount ?? tests.length, tests.length);
   const groups = Array.from(new Set(tests.flatMap(test => test.group ? [test.group] : [])));
+  if (group !== undefined && !groups.includes(group)) setGroup(undefined);
   const activeGroup = group !== undefined && groups.includes(group) ? group : undefined;
   const shown = tests.filter(test => (filter === "all" || (filter === "passed" ? test.status === "pass" : test.status === "fail"))
     && (activeGroup === undefined || test.group === activeGroup));
@@ -186,8 +187,8 @@ export function TestRunner({ className, tests, planCount, durationLabel, error, 
             {more && open && <div className="test-runner-detail" id={panel}>
               {test.detail != null && <pre className="test-runner-diagnostic">{test.detail}</pre>}
               {diff && <dl className="test-runner-diff">
-                <div data-side="have"><dt>{text.have}</dt><dd>{shownValue(test.have)}</dd></div>
-                <div data-side="want"><dt>{text.want}</dt><dd>{shownValue(test.want)}</dd></div>
+                {test.have !== undefined && <div data-side="have"><dt>{text.have}</dt><dd>{shownValue(test.have)}</dd></div>}
+                {test.want !== undefined && <div data-side="want"><dt>{text.want}</dt><dd>{shownValue(test.want)}</dd></div>}
               </dl>}
               {(test.location != null || test.line != null) && <div className="test-runner-source">
                 {test.location != null && <span className="test-runner-location">{test.location}</span>}

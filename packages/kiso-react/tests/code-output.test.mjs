@@ -126,8 +126,14 @@ test('TestRunner shows false, true and null diff values and leaves undefined out
     { id: 'u', name: 'none', status: 'fail' }] }));
   assert.ok(html.includes('<dt>have</dt><dd>false</dd>'));
   assert.ok(html.includes('<dt>want</dt><dd>true</dd>'));
-  assert.ok(html.includes('<dt>have</dt><dd>null</dd><'));
+  assert.ok(html.includes('<dt>have</dt><dd>null</dd></div></dl>'));
   assert.equal(html.match(/test-runner-diff/g).length, 2);
+  const lone = render(h(TestRunner, { defaultExpanded: ['f', 'w'], tests: [
+    { id: 'f', name: 'false only', status: 'fail', have: false },
+    { id: 'w', name: 'null want', status: 'fail', want: null }] }));
+  const [falseOnly, nullWant] = [...lone.matchAll(/<dl class="test-runner-diff">.*?<\/dl>/g)].map(match => match[0]);
+  assert.equal(falseOnly, '<dl class="test-runner-diff"><div data-side="have"><dt>have</dt><dd>false</dd></div></dl>');
+  assert.equal(nullWant, '<dl class="test-runner-diff"><div data-side="want"><dt>want</dt><dd>null</dd></div></dl>');
   assert.equal(html.match(/<button[^>]*test-runner-head/g).length, 2);
 });
 
