@@ -70,7 +70,7 @@ test("TestRunner falls back to all groups when a rerun drops the chosen group", 
   } finally { await page.close(); }
 });
 
-test("OutputPanel without defaultValue keeps its tab when tabs reorder, drop and come back", async () => {
+test("OutputPanel without defaultValue keeps its tab when tabs reorder, drop and come back, and resets after all tabs clear", async () => {
   const server = await createServer({ root: fileURLToPath(new URL("./fixtures/", import.meta.url)), configFile: false,
     logLevel: "error", server: { host: "127.0.0.1", port: 0 } });
   await server.listen();
@@ -93,6 +93,14 @@ test("OutputPanel without defaultValue keeps its tab when tabs reorder, drop and
     await set("none");
     assert.equal(await page.locator('[role="tab"]').count(), 0);
     await set("reorder");
+    assert.equal(await selected(), "C");
+    assert.equal(await page.locator('[role="tabpanel"][data-state="active"]').textContent(), "C body");
+    await set("all");
+    await page.getByRole("tab", { name: "B" }).click();
+    assert.equal(await selected(), "B");
+    await set("none");
+    assert.equal(await page.locator('[role="tab"]').count(), 0);
+    await set("all");
     assert.equal(await selected(), "A");
     assert.equal(await page.locator('[role="tabpanel"][data-state="active"]').textContent(), "A body");
   } finally {
