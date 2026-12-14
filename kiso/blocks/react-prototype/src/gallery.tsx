@@ -7,6 +7,7 @@ import { ToastDemo } from "./toast-demo";
 import { CodeBlockDemo } from "./code-block-demo";
 import { tsx } from "./code-highlight";
 import { CodeEditorDemo } from "./code-editor-demo";
+import { OutputPanelDemo, TestRunnerDemo } from "./code-output-demo";
 import { DemoSettings, DemoSettingsContext, useDemoOptions } from "./demo-settings";
 import { animateGalleryPanels } from "./gallery-motion";
 import { useNarrow } from "./use-narrow";
@@ -267,6 +268,8 @@ const catalog = [
   ["status-badge", "StatusBadge", "Data", "A status in one of three tones, pulsing while work goes."],
   ["code-block", "CodeBlock", "Data", "Read-only code with copy, diff markers and folding."],
   ["log-view", "LogView", "Data", "Streamed output that follows the tail."],
+  ["output-panel", "OutputPanel", "Data", "Messages, an error and a result grid from a run of code."],
+  ["test-runner", "TestRunner", "Data", "Unit-test results with filters and the have and want of a failure."],
   ["step-list", "StepList", "Data", "A run's steps with a state, a timing and an output."],
   ["step-bar", "StepBar", "Data", "The same run as one segment per step."],
   ["card", "Card", "Structure", "Header, body and footer with corner marks."],
@@ -391,6 +394,8 @@ const catalogSize: Partial<Record<CatalogId, "wide" | "full">> = {
   chart: "wide",
   "chart-legend": "wide",
   "log-view": "wide",
+  "output-panel": "wide",
+  "test-runner": "wide",
   "step-list": "wide",
   "step-bar": "wide",
   lifecycle: "wide",
@@ -437,6 +442,8 @@ const snippets: Record<string, string> = {
   "radio-group": '<RadioGroup label="Format" value={format} onValueChange={setFormat} variant="tiles">\n  <RadioGroupItem value="compact" label="Compact" />\n  <RadioGroupItem value="full" label="Full" />\n</RadioGroup>',
   "password-input": '<FormField label="Password">\n  <PasswordInput name="password" />\n</FormField>',
   "code-block": '<CodeBlock terminal title="Deploy from CI" copy="command" highlight={bash}\n  code={command} />\n\n<CodeBlock diff title="Changes" highlight={yaml} code={changes} />',
+  "output-panel": '<CodeEditor value={code} onChange={(event) => setCode(event.target.value)} errorLine={4} activeLine={3} />\n<OutputPanel title="Output" meta={<Badge variant="success">live</Badge>} tabs={[\n  { value: "messages", label: "Messages", content: <><OutputMessages messages={messages} /><ErrorDetail code="42P01" message={message} line={4} onJump={setErrorLine} /></> },\n  { value: "result", label: "Result", content: <ResultGrid columns={columns} rows={rows} durationLabel="4 ms" /> },\n]} />',
+  "test-runner": '<TestRunner tests={results} planCount={5} durationLabel="13 ms"\n  onRerun={run} onRerunFailed={runFailed} onJump={(test) => setErrorLine(test.line)}\n  labels={{ summary: (passed, total) => `${passed}/${total} passaram` }} />',
   "code-editor": '<FormField label="Startup script">\n  <CodeEditor value={script} onChange={(event) => setScript(event.target.value)}\n    highlight={(code) => ({ __html: Prism.highlight(code, Prism.languages.bash, "bash") })} />\n</FormField>',
   "file-dropzone": '<FileDropzone label="Choose a file" accept=".txt" onFilesSelected={setFiles} />',
 
@@ -1410,6 +1417,8 @@ const Demo = memo(function Demo({
     case "presenter-view": return <PresenterViewDemo />;
     case "code-editor":
       return <CodeEditorDemo />;
+    case "output-panel": return <OutputPanelDemo />;
+    case "test-runner": return <TestRunnerDemo />;
     case "chip-input":
       return <ChipInputDemo />;
     case "filter-input":

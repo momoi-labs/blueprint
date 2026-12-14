@@ -31,6 +31,8 @@ wiring.
 | --- | --- | --- |
 | `highlight` | none | Paints the value. Return React nodes, or HTML as `{ __html }`. Return nothing to leave the text plain. |
 | `lineNumbers` | `true` | Shows the gutter. |
+| `errorLine` | none | One-based line that failed, such as the line of a SQL error. Its number turns `--color-danger` and its row gets a `--color-danger-surface` band with a `--color-danger` edge. |
+| `activeLine` | none | One-based line in focus, such as the statement that runs or the line a test points to. Its number turns `--color-foreground` and its row gets a `--color-muted` band. |
 | `rows` | `5` | Visible lines. The textarea sets the height; a long value scrolls. |
 | `className` | none | Goes on the frame. Other props go on the textarea. |
 
@@ -65,6 +67,8 @@ vertically, and the frame follows it.
 | Read-only | The value is highlighted and selectable but cannot change. |
 | Disabled | The frame uses the disabled surface. The highlight is dropped and the text and numbers use `--color-disabled`. |
 | Invalid | FormField's error sets `aria-invalid` and colors the frame. |
+| Error line | `errorLine` marks one number and one row. A line outside the value draws nothing. When it equals `activeLine`, only the error shows. |
+| Active line | `activeLine` marks one number and one row. |
 | Forced colors | The highlight is hidden and the textarea shows its own text in system colors. |
 
 ## Appearance
@@ -80,6 +84,8 @@ gutter keeps one `--color-border` divider.
   description and invalid state.
 - Line numbers and the highlight are `aria-hidden`; assistive technology reads
   the value once.
+- The line marks are `aria-hidden` too. Name the failing line in text next to
+  the editor, as [ErrorDetail](output-panel.md#errordetail) does.
 - Tab moves focus out of the editor, as in any textarea. The editor does not
   trap Tab for indentation.
 - Highlight colors must keep 4.5:1 contrast against `--color-card` in both

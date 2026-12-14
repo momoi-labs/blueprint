@@ -88,3 +88,5 @@ export * from "./window-frame.js";
 export * from "./perspective-stack.js";
 export * from "./slide.js";
 export * from "./presenter-view.js";
+export * from "./output-panel.js";
+export * from "./test-runner.js";

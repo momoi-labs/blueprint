@@ -31,3 +31,7 @@ export const yaml = highlighter(
 export const rust = highlighter(
   /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|\b(fn|let|mut|const|impl|struct|enum|type|match|if|else|for|in|return|pub|use|self|Self|Some|None)\b|\b(true|false|\d[\d_.]*)\b|\b([A-Z]\w*)(?=::|\s*[({<])/g,
   ["code-comment", "code-string", "code-keyword", "code-constant", "code-name"]);
+
+export const sql = highlighter(
+  /(--.*$)|('(?:[^']|'')*')|\b(select|from|where|insert|into|values|create|table|update|set|delete|and|or|not|null|as|order|by|group|limit|join|on|begin|rollback|plan|is|ok|results_eq|has_table)\b|(\b\d+(?:\.\d+)?\b)/gim,
+  ["code-comment", "code-string", "code-keyword", "code-constant"]);
