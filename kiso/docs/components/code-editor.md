@@ -31,8 +31,8 @@ wiring.
 | --- | --- | --- |
 | `highlight` | none | Paints the value. Return React nodes, or HTML as `{ __html }`. Return nothing to leave the text plain. |
 | `lineNumbers` | `true` | Shows the gutter. |
-| `errorLine` | none | One-based line that failed, such as the line of a SQL error. Its number turns `--color-danger` and its row gets a `--color-danger-surface` band with a `--color-danger` edge. |
-| `activeLine` | none | One-based line in focus, such as the statement that runs or the line a test points to. Its number turns `--color-foreground` and its row gets a `--color-muted` band. |
+| `errorLine` | none | One-based line that failed, such as the line of a SQL error. Its number turns `--color-danger` and its row gets an 8% `--color-danger` tint with a `--color-danger` edge, light enough to keep `--syntax-comment` text above 4.5:1 in every preset. |
+| `activeLine` | none | One-based line in focus, such as the statement that runs or the line a test points to. Its number turns `--color-foreground` and its row gets a 5% `--color-foreground` tint. |
 | `rows` | `5` | Visible lines. The textarea sets the height; a long value scrolls. |
 | `className` | none | Goes on the frame. Other props go on the textarea. |
 

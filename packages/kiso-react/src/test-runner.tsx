@@ -81,10 +81,13 @@ export type TestRunnerProps = Omit<ComponentProps<"div">, "children" | "onError"
   defaultFilter?: TestRunnerFilter;
   onFilterChange?: (filter: TestRunnerFilter) => void;
   defaultExpanded?: string[];
-  labels?: Partial<TestRunnerLabels>;
+  labels?: Omit<Partial<TestRunnerLabels>, "status"> & { status?: Partial<Record<TestStatus, string>> };
 };
 
 const icons = { pass: Check, fail: X, skip: Minus };
+
+const shownValue = (value: TestResult["have"]) => value === null ? "null"
+  : typeof value === "boolean" ? String(value) : value;
 
 export function TestRunner({ className, tests, planCount, durationLabel, error, onRerun, onRerunFailed, onJump,
   filter: controlled, defaultFilter = "all", onFilterChange, defaultExpanded = [], labels, ...props }: TestRunnerProps) {
@@ -99,8 +102,9 @@ export function TestRunner({ className, tests, planCount, durationLabel, error, 
   const skipped = tests.filter(test => test.status === "skip").length;
   const total = Math.max(planCount ?? tests.length, tests.length);
   const groups = Array.from(new Set(tests.flatMap(test => test.group ? [test.group] : [])));
+  const activeGroup = group !== undefined && groups.includes(group) ? group : undefined;
   const shown = tests.filter(test => (filter === "all" || (filter === "passed" ? test.status === "pass" : test.status === "fail"))
-    && (group === undefined || test.group === group));
+    && (activeGroup === undefined || test.group === activeGroup));
   const choose = (next: TestRunnerFilter) => {
     if (controlled === undefined) setInner(next);
     onFilterChange?.(next);
@@ -144,22 +148,23 @@ export function TestRunner({ className, tests, planCount, durationLabel, error, 
           </button>)}
         </div>
         {groups.length > 0 && <div className="test-runner-filter" role="group" aria-label={text.group}>
-          <button type="button" aria-pressed={group === undefined} onClick={() => setGroup(undefined)}>
+          <button type="button" aria-pressed={activeGroup === undefined} onClick={() => setGroup(undefined)}>
             {text.allGroups}
           </button>
-          {groups.map(name => <button key={name} type="button" aria-pressed={group === name}
+          {groups.map(name => <button key={name} type="button" aria-pressed={activeGroup === name}
             onClick={() => setGroup(name)}>{name}</button>)}
         </div>}
       </div>}
       {tests.length === 0 && !error && <p className="test-runner-empty">{text.empty}</p>}
       {tests.length > 0 && shown.length === 0 && <p className="test-runner-empty">{text.noMatch}</p>}
       {shown.length > 0 && <ol className="test-runner-list">
-        {shown.map(test => {
+        {shown.map((test, row) => {
           const Icon = icons[test.status];
           const open = expanded.has(test.id);
-          const more = test.status === "fail" && (test.detail != null || test.have != null || test.want != null
+          const diff = test.have !== undefined || test.want !== undefined;
+          const more = test.status === "fail" && (test.detail != null || diff
             || test.location != null || test.line != null);
-          const panel = `${id}-${test.id}`;
+          const panel = `${id}-row-${row}`;
           const head = <>
             {more
               ? <ChevronRight className="icon test-runner-chevron" aria-hidden="true" />
@@ -175,14 +180,14 @@ export function TestRunner({ className, tests, planCount, durationLabel, error, 
           </>;
           return <li key={test.id} className="test-runner-row" data-status={test.status} data-open={open || undefined}>
             {more
-              ? <button type="button" className="test-runner-head" aria-expanded={open} aria-controls={panel}
+              ? <button type="button" className="test-runner-head" aria-expanded={open} aria-controls={open ? panel : undefined}
                   onClick={() => toggle(test.id)}>{head}</button>
               : <div className="test-runner-head">{head}</div>}
             {more && open && <div className="test-runner-detail" id={panel}>
               {test.detail != null && <pre className="test-runner-diagnostic">{test.detail}</pre>}
-              {(test.have != null || test.want != null) && <dl className="test-runner-diff">
-                <div data-side="have"><dt>{text.have}</dt><dd>{test.have}</dd></div>
-                <div data-side="want"><dt>{text.want}</dt><dd>{test.want}</dd></div>
+              {diff && <dl className="test-runner-diff">
+                <div data-side="have"><dt>{text.have}</dt><dd>{shownValue(test.have)}</dd></div>
+                <div data-side="want"><dt>{text.want}</dt><dd>{shownValue(test.want)}</dd></div>
               </dl>}
               {(test.location != null || test.line != null) && <div className="test-runner-source">
                 {test.location != null && <span className="test-runner-location">{test.location}</span>}

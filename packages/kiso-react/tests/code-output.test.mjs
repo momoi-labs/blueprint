@@ -99,3 +99,46 @@ test('TestRunner shows an aborted run, empty runs and localized labels', () => {
   for (const part of ['1/3 passaram', '1 falhou', '>Todos<', 'aria-label="Falhou"', 'aria-label="Passed"'])
     assert.ok(pt.includes(part), part);
 });
+
+test('OutputPanel keeps every tab mounted and falls back to the first tab when its value is gone', () => {
+  const tabs = [{ value: 'a', label: 'A', content: 'first body' }, { value: 'b', label: 'B', content: 'second body' }];
+  const html = render(h(OutputPanel, { tabs, defaultValue: 'gone' }));
+  assert.match(html, /aria-selected="true"[^>]*>A</);
+  assert.match(html, /data-state="active"[^>]*>first body</);
+  assert.match(html, /data-state="inactive"[^>]*>second body</);
+});
+
+test('OutputPanel announces a run from a live region outside the busy body', () => {
+  const running = render(h(OutputPanel, { state: 'running', tabs: [{ value: 'a', label: 'A', content: 'old' }] }));
+  assert.match(running, /<div class="output-panel-status" role="status"><span data-slot="spinner"[^>]*aria-hidden="true"[^>]*><\/span><span>Running…<\/span><\/div>/);
+  assert.doesNotMatch(running, /aria-busy="true"[^>]*>[^]*role="status"/);
+  assert.match(running, /aria-busy="true"[^>]*class="output-panel-body"|class="output-panel-body"[^>]*aria-busy="true"/);
+  assert.doesNotMatch(running, /data-slot="spinner"[^>]*role="status"/);
+  const done = render(h(OutputPanel, {}, 'x'));
+  assert.match(done, /<div class="output-panel-status" role="status"><\/div>/);
+  assert.doesNotMatch(done, /aria-busy/);
+});
+
+test('TestRunner shows false, true and null diff values and leaves undefined out', () => {
+  const html = render(h(TestRunner, { defaultExpanded: ['b', 'n'], tests: [
+    { id: 'b', name: 'bool', status: 'fail', have: false, want: true },
+    { id: 'n', name: 'null', status: 'fail', have: null },
+    { id: 'u', name: 'none', status: 'fail' }] }));
+  assert.ok(html.includes('<dt>have</dt><dd>false</dd>'));
+  assert.ok(html.includes('<dt>want</dt><dd>true</dd>'));
+  assert.ok(html.includes('<dt>have</dt><dd>null</dd><'));
+  assert.equal(html.match(/test-runner-diff/g).length, 2);
+  assert.equal(html.match(/<button[^>]*test-runner-head/g).length, 2);
+});
+
+test('TestRunner points aria-controls at a valid id only while the panel is open', () => {
+  const html = render(h(TestRunner, { defaultExpanded: ['has space'], tests: [
+    { id: 'has space', name: 'open', status: 'fail', detail: 'd' },
+    { id: 'closed one', name: 'closed', status: 'fail', detail: 'e' }] }));
+  const controls = [...html.matchAll(/aria-controls="([^"]*)"/g)].map(match => match[1]);
+  assert.equal(controls.length, 1);
+  assert.doesNotMatch(controls[0], /\s/);
+  assert.match(controls[0], /-row-0$/);
+  assert.ok(html.includes(`id="${controls[0]}"`));
+  assert.match(html, /aria-expanded="false"(?![^>]*aria-controls)/);
+});
