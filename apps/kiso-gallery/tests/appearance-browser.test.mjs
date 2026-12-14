@@ -796,7 +796,7 @@ for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 
         return { id: section.dataset.paneId, width: box.width, height: box.height, overflow: Math.max(0, paintRight - box.right) };
       }));
       const initial = await inspect();
-      assert.equal(initial.length, 87, 'The sweep covers every current catalog sample');
+      assert.equal(initial.length, 89, 'The sweep covers every current catalog sample');
       const baseline = Object.fromEntries(initial.map(item => [item.id, item.overflow]));
       for (const preset of presetBatch) {
         const panel = await openLookPanel(page);
