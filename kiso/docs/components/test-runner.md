@@ -72,7 +72,7 @@ indent, so the list fits a 390px viewport without horizontal scroll.
 - A failing row with details is a button with `aria-expanded`. While open,
   `aria-controls` names its detail panel.
 - When a new run drops the selected group, the group filter returns to all
-  groups.
+  groups and stays there when a later run brings the group back.
 - On a coarse pointer, filters and row buttons are at least
   `--size-touch-min` tall.
 - Each status icon has `role="img"` and a text name, so status is not color
