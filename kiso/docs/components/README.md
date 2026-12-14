@@ -16,7 +16,7 @@ behavioral reference where one exists.
 - [Checkbox](checkbox.md): Toggles an option in a list or selects multiple values.
 - [ChipInput](chip-input.md): Collects several structured values in one field, each with its own options.
 - [CodeBlock](code-block.md): Shows read-only code with a title, copy, line numbers, diff markers and a highlight the product provides.
-- [CodeEditor](code-editor.md): Edits code in a native textarea, with line numbers and a highlight the product provides.
+- [CodeEditor](code-editor.md): Edits code in a native textarea, with line numbers and a highlight the product provides, plus error and active line marks.
 - [Form](form.md): Composes fields and explicit submission actions in a native form.
 - [FormActions](form-actions.md): Groups form actions and optional feedback, with inline or sticky placement.
 - [FormField](form-field.md): Composes Label, a form control, HelperText, and ValidationMessage with consistent ID and ARIA wiring.
@@ -71,6 +71,8 @@ behavioral reference where one exists.
 - [FilterInput](filter-input.md): Turns typed conditions into editable field/operator/value chips, with IN lists and nested AND/OR groups.
 - [KV](kv.md): Describes one object through named facts.
 - [LogView](log-view.md): Displays scrollable log output with follow-tail behavior.
+- [OutputPanel](output-panel.md): Shows the output of a run: messages, a structured error and a typed result grid, in tabs.
+- [TestRunner](test-runner.md): Lists unit-test results with a summary, filters and the have and want of each failure.
 - [Search](search.md): Filters visible content such as a list or table.
 - [Sparkline](sparkline.md): Draws the shape of one metric series at cell size.
 - [Stat](stat.md): Presents a named metric with optional change and context.
