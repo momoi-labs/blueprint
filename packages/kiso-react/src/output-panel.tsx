@@ -40,8 +40,9 @@ export function OutputPanel({ className, title, meta, state = "done", tabs, valu
   const text = { ...outputPanelLabels, ...labels };
   const [inner, setInner] = useState(() => defaultValue ?? tabs?.[0]?.value);
   const known = tabs?.some(tab => tab.value === inner) ?? false;
-  if (value === undefined && tabs?.length && !known) setInner(tabs[0].value);
-  const current = value ?? (known ? inner : tabs?.[0]?.value);
+  const fallback = known ? inner : tabs?.[0]?.value;
+  if (value === undefined && inner !== fallback) setInner(fallback);
+  const current = value ?? fallback;
   const select = (next: string) => {
     if (value === undefined) setInner(next);
     onValueChange?.(next);
