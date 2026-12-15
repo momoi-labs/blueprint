@@ -6286,14 +6286,14 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   .slide[data-step-current="12"] .steps-list > li:has(+ [data-step]:not([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"], [data-step="6"], [data-step="7"], [data-step="8"], [data-step="9"], [data-step="10"], [data-step="11"], [data-step="12"]))::before { visibility: hidden; }
 }
 
-.code-block :is(.keyword, .storage) { color: var(--code-active-keyword, var(--syntax-keyword)); }
-.code-block .keyword.operator { color: var(--code-active-operator, var(--syntax-operator)); }
-.code-block .punctuation:not(.string, .comment) { color: var(--code-active-punctuation, var(--syntax-punctuation)); }
-.code-block .string { color: var(--code-active-string, var(--syntax-string)); }
-.code-block .comment { color: var(--code-active-comment, var(--syntax-comment)); }
-.code-block .constant { color: var(--code-active-number, var(--syntax-number)); }
-.code-block :is(.entity.name.function, .support.function, .variable.function:not(.parameter), .support.macro) { color: var(--code-active-function, var(--syntax-function)); }
-.code-block :is(.entity.name.type, .entity.name.class, .support.type, .support.class) { color: var(--code-active-type, var(--syntax-type)); }
+:is(.code-block, .code-editor-highlight) :is(.keyword, .storage) { color: var(--code-active-keyword, var(--syntax-keyword)); }
+:is(.code-block, .code-editor-highlight) .keyword.operator { color: var(--code-active-operator, var(--syntax-operator)); }
+:is(.code-block, .code-editor-highlight) .punctuation:not(.string, .comment) { color: var(--code-active-punctuation, var(--syntax-punctuation)); }
+:is(.code-block, .code-editor-highlight) .string { color: var(--code-active-string, var(--syntax-string)); }
+:is(.code-block, .code-editor-highlight) .comment { color: var(--code-active-comment, var(--syntax-comment)); }
+:is(.code-block, .code-editor-highlight) .constant { color: var(--code-active-number, var(--syntax-number)); }
+:is(.code-block, .code-editor-highlight) :is(.entity.name.function, .support.function, .variable.function:not(.parameter), .support.macro) { color: var(--code-active-function, var(--syntax-function)); }
+:is(.code-block, .code-editor-highlight) :is(.entity.name.type, .entity.name.class, .support.type, .support.class) { color: var(--code-active-type, var(--syntax-type)); }
 
 .presenter-view {
   container: presenter-view / inline-size; display: grid; gap: var(--spacing-lg); align-items: start;
