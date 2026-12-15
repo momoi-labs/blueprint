@@ -1,5 +1,11 @@
 # @momoi-labs/kiso
 
+## 1.20.0
+
+### Minor Changes
+
+- 5e6716c: Add `OutputPanel`, `OutputMessages`, `ErrorDetail`, `ResultGrid` and `TestRunner` for code-execution output and unit-test results, and add `errorLine` and `activeLine` marks to `CodeEditor`.
+
 ## 1.19.0
 
 ### Minor Changes
