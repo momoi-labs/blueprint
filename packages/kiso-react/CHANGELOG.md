@@ -1,5 +1,16 @@
 # @momoi-labs/kiso-react
 
+## 0.41.0
+
+### Minor Changes
+
+- 5e6716c: Add `OutputPanel`, `OutputMessages`, `ErrorDetail`, `ResultGrid` and `TestRunner` for code-execution output and unit-test results, and add `errorLine` and `activeLine` marks to `CodeEditor`.
+
+### Patch Changes
+
+- Updated dependencies [5e6716c]
+  - @momoi-labs/kiso@1.20.0
+
 ## 0.40.2
 
 ### Patch Changes
