@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { Children, Fragment, useId, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { clsx as cn } from "clsx";
 import { ChevronRight } from "lucide-react";
 import { Navigation, NavigationItem, NavigationLink, NavigationList } from "./navigation.js";
@@ -68,6 +68,16 @@ export function SettingsSplit(props: SettingsSplitProps) {
   return <SettingsLayout {...props} variant="split" />;
 }
 
+function hasNode(node: ReactNode) {
+  return Children.toArray(node).some(child => child !== "");
+}
+
+function navigateTo(target: string) {
+  if (typeof window === "undefined") return;
+  if (target.startsWith("#")) window.location.hash = target;
+  else window.location.assign(target);
+}
+
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
@@ -95,7 +105,7 @@ function SettingsSidebarLayout({
                     className="settings-sidebar-link" onClick={event => selectOnPlainClick(event, onSectionChange && (() => onSectionChange(section.id)))}>
                     {section.icon && <span className="settings-sidebar-icon" aria-hidden="true">{section.icon}</span>}
                     <span className="settings-sidebar-title">{section.title}</span>
-                    {section.badge !== undefined && <span className="settings-sidebar-badge">{section.badge}</span>}
+                    {hasNode(section.badge) && <span className="settings-sidebar-badge">{section.badge}</span>}
                   </NavigationLink>
                   {active && section.items && section.items.length > 0 && (
                     <NavigationList className="settings-sidebar-subnav">
@@ -115,7 +125,11 @@ function SettingsSidebarLayout({
           </NavigationList>
         </Navigation>
         <div className="settings-sidebar-select">
-          <Select value={activeSection} onValueChange={value => onSectionChange?.(value)}>
+          <Select value={activeSection} onValueChange={value => {
+            if (onSectionChange) return onSectionChange(value);
+            const section = sections.find(candidate => candidate.id === value);
+            if (section) navigateTo(section.href ?? `#${section.id}`);
+          }}>
             <SelectTrigger aria-label={selectLabel}><SelectValue /></SelectTrigger>
             <SelectContent>
               {sections.map(section => <SelectItem key={section.id} value={section.id}>{section.title}</SelectItem>)}
@@ -135,7 +149,7 @@ function SettingsTableLayout({
   return (
     <div data-slot="settings-layout" data-variant="table" className={cn("settings-layout", className)} {...rest}>
       {filter}
-      {aside === undefined ? (
+      {!hasNode(aside) ? (
         <div className="settings-table-main">{children}</div>
       ) : (
         <Split className="settings-table-split" data-aside-open={asideOpen ? "true" : "false"}>
@@ -185,7 +199,7 @@ export function SettingsGroup({ className, children, ...props }: SettingsGroupPr
   );
 }
 
-export type SettingsRowIds = { titleId: string; descriptionId: string };
+export type SettingsRowIds = { titleId: string; descriptionId?: string };
 
 export type SettingsRowProps = Omit<ComponentProps<"div">, "title"> & {
   title: ReactNode;
@@ -205,10 +219,12 @@ export function SettingsRow({
   whenInactive = "disable", footer, className, children, ...props
 }: SettingsRowProps) {
   const baseId = useId();
-  const ids = { titleId: `${baseId}-title`, descriptionId: `${baseId}-description` };
+  const ids: SettingsRowIds = { titleId: `${baseId}-title`, descriptionId: description ? `${baseId}-description` : undefined };
   const isHidden = !active && whenInactive === "hide";
   const isDisabled = !active && whenInactive === "disable";
-  const hasBody = children !== undefined || footer !== undefined;
+  const hasChildren = hasNode(children);
+  const hasFooter = hasNode(footer);
+  const hasBody = hasChildren || hasFooter;
   const renderedControl = typeof control === "function" ? control(ids) : control;
   return (
     <div data-slot="settings-row" data-control-layout={controlLayout} data-has-actions={actions ? "true" : undefined}
@@ -231,12 +247,12 @@ export function SettingsRow({
       </div>
       {hasBody && (
         <div className="settings-row-body" hidden={isHidden} data-inactive={isDisabled ? "disabled" : undefined}>
-          {children !== undefined && (
+          {hasChildren && (
             <fieldset className="settings-row-fieldset" disabled={isDisabled} inert={isDisabled || undefined} aria-labelledby={ids.titleId}>
               {children}
             </fieldset>
           )}
-          {footer !== undefined && <div className="settings-row-footer">{footer}</div>}
+          {hasFooter && <div className="settings-row-footer">{footer}</div>}
         </div>
       )}
     </div>

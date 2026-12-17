@@ -104,6 +104,56 @@ test('SettingsLayout sidebar links call back on a plain click and leave modified
   assert.equal(click(links[0]), false);
 });
 
+test('SettingsLayout sidebar Select calls back when it can and otherwise follows the section link', () => {
+  const sections = [{ id: 'gen', title: 'General' }, { id: 'alerts', title: 'Alerts' }, { id: 'docs', title: 'Docs', href: '/settings/docs' }];
+  const selectOf = props => {
+    const layout = SettingsLayout({ variant: 'sidebar', activeSection: 'gen', sections, ...props });
+    let found;
+    const walk = node => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== 'object' || !node.props) return;
+      if (typeof node.props.onValueChange === 'function') found = node;
+      walk(node.props.children);
+    };
+    walk(layout.type(layout.props));
+    return found;
+  };
+  const calls = [];
+  const assigned = [];
+  const previous = globalThis.window;
+  globalThis.window = { location: { hash: '', assign: target => assigned.push(target) } };
+  try {
+    selectOf({ onSectionChange: id => calls.push(id) }).props.onValueChange('alerts');
+    assert.deepEqual(calls, ['alerts']);
+    assert.equal(globalThis.window.location.hash, '');
+    const linkOnly = selectOf({});
+    linkOnly.props.onValueChange('alerts');
+    assert.equal(globalThis.window.location.hash, '#alerts');
+    linkOnly.props.onValueChange('docs');
+    assert.deepEqual(assigned, ['/settings/docs']);
+  } finally {
+    if (previous === undefined) delete globalThis.window; else globalThis.window = previous;
+  }
+});
+
+test('Settings slots skip empty nodes and rows without a description expose no description id', () => {
+  const empty = renderToStaticMarkup(h(SettingsRow, { title: 'A', footer: false }, false, null));
+  assert.doesNotMatch(empty, /settings-row-body|settings-row-footer|fieldset/);
+  const footerOnly = renderToStaticMarkup(h(SettingsRow, { title: 'A', footer: 'Saved' }, null));
+  assert.match(footerOnly, /<div class="settings-row-body"><div class="settings-row-footer">Saved<\/div><\/div>/);
+  assert.doesNotMatch(renderToStaticMarkup(h(SettingsLayout, { variant: 'table', aside: false }, 'rows')), /split/);
+  const sidebar = renderToStaticMarkup(h(SettingsLayout, { variant: 'sidebar', activeSection: 'a', sections: [
+    { id: 'a', title: 'A', badge: '' }, { id: 'b', title: 'B', badge: false }, { id: 'c', title: 'C', badge: null }, { id: 'd', title: 'D', badge: 0 },
+  ] }));
+  assert.equal([...sidebar.matchAll(/settings-sidebar-badge/g)].length, 1);
+  assert.match(sidebar, /settings-sidebar-badge">0</);
+  let ids;
+  renderToStaticMarkup(h(SettingsRow, { title: 'A', control: value => { ids = value; return null; } }));
+  assert.equal(ids.descriptionId, undefined);
+  renderToStaticMarkup(h(SettingsRow, { title: 'A', description: 'B', control: value => { ids = value; return null; } }));
+  assert.match(ids.descriptionId, /-description$/);
+});
+
 test('SettingsLayout table keeps one Split tree and hides the aside and splitter when closed', () => {
   const html = renderToStaticMarkup(h(SettingsLayout, { variant: 'table', filter: h(SettingsFilterBar, null, 'f'), aside: 'preview', asideOpen: false }, 'rows'));
   assert.match(html, /role="search"/);

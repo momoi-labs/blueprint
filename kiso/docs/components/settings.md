@@ -46,7 +46,9 @@ section shows its `items` as nested links. Below a 720px container width the
 When `onSectionChange` or `onItemSelect(sectionId, itemId)` is set, a plain
 click on a section or sub-item link calls it and prevents the default
 navigation, so a single-page app can route itself. Cmd, Ctrl, Shift, Alt and
-middle clicks still follow `href`.
+middle clicks still follow `href`. The narrow `Select` calls
+`onSectionChange` too. Without it, picking a section navigates to its `href`,
+or to `#id` when the section has no `href`.
 
 ```tsx
 <SettingsLayout variant="sidebar" sections={sections} activeSection={section} onSectionChange={setSection}>
@@ -77,7 +79,7 @@ and `mainMaxSize` (80) are the main pane percentages.
 | `headingLevel` | Section, TableSection | `"h3"` | `"h2"`, `"h3"` or `"h4"` to fit the page outline. |
 | `framed` | Section | `true` | Puts the rows in a `SettingsGroup`. `false` renders them bare. |
 | `meta` | Section | empty | Short count such as `1 changed here`. The slot keeps one line of height when empty. |
-| `control` | Row | none | A node, or a function that receives `{ titleId, descriptionId }` to label the control. |
+| `control` | Row | none | A node, or a function that receives `{ titleId, descriptionId }` to label the control. `descriptionId` is `undefined` when the row has no `description`. |
 | `actions` | Row | none | Small actions after the control, behind a hairline. |
 | `controlLayout` | Row | `"inline"` | `"stack"` puts the control under the text at 460px or less. Rows with `actions` stack there too. |
 | `active` | Row | `true` | Whether the inline body applies. |
@@ -85,6 +87,10 @@ and `mainMaxSize` (80) are the main pane percentages.
 | `footer` | Row | none | Sits after the body and outside `inert`, so status text stays readable by screen readers. |
 | `open`, `defaultOpen`, `onOpenChange` | TableRow | closed | Controlled or uncontrolled detail row. |
 | `colSpan` | TableRow | cells + 1 | Columns the detail spans. |
+
+Empty slots render nothing. `null`, `undefined`, `false` and `""` in
+`children`, `footer`, `aside` or a section `badge` leave out the body, footer,
+preview pane or badge, so `{cond && <Extra />}` never draws an empty box.
 
 ## States
 

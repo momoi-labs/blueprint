@@ -327,7 +327,8 @@ try {
     import { createRoot } from 'react-dom/client';
     import { ApplicationShell, AppShellPanel, AppShellPanelToggle, PageHeader, PageHeaderTitle, Button, FormField, BrandMark, TerminalIcon, Textarea, Table, TableFrame, Alert, Input, Select, SelectTrigger, SelectValue,
       Toasts, useToast, Steps, RadioGroup, RadioGroupItem, FileDropzone, DetailSelect, Sparkline, type ChartStyle,
-      Diagram, DiagramColumn, DiagramNode, DiagramNodeGroup, DiagramEdge, PanelShadow, type DiagramShadowStyle } from '@momoi-labs/kiso-react';
+      Diagram, DiagramColumn, DiagramNode, DiagramNodeGroup, DiagramEdge, PanelShadow, type DiagramShadowStyle,
+      SettingsLayout, SettingsSection, SettingsRow, SettingsFilterBar, SettingsTableSection, SettingsTableRow, type SettingsLayoutProps } from '@momoi-labs/kiso-react';
     import { Zap } from 'lucide-react';
     import '@momoi-labs/kiso-react/styles.css';
     function NoticeButton() {
@@ -362,6 +363,14 @@ try {
       <BrandMark className="custom">S</BrandMark>
       <BrandMark><TerminalIcon /></BrandMark>
       <BrandMark><svg viewBox="0 0 16 16"><path d="M1 1L2 2" /></svg></BrandMark>
+      <SettingsLayout variant="split"><SettingsSection title="PDF" meta=""><SettingsRow title="Watermark" active={false} whenInactive="disable" control={ids => <input aria-labelledby={ids.titleId} aria-describedby={ids.descriptionId} />}><Input /></SettingsRow></SettingsSection></SettingsLayout>
+      <SettingsLayout variant="sidebar" sections={[{ id: 'general', title: 'General', icon: <Zap />, badge: 3, items: [{ id: 'host', title: 'Host' }] }]} activeSection="general" onSectionChange={(id: string) => id}>
+        <SettingsSection title="Host" headingLevel="h2" framed={false} />
+      </SettingsLayout>
+      <SettingsLayout variant="table" asideOpen={false} aside={<pre>conf</pre>} mainDefaultSize={68} filter={<SettingsFilterBar />}>
+        <SettingsTableSection title="Memory" columns={['Parameter', 'Value']}><SettingsTableRow name="work_mem" cells={['64MB']} detail="Per sort" /></SettingsTableSection>
+      </SettingsLayout>
+      <SettingsLayout {...({ variant: 'split' } satisfies SettingsLayoutProps)} />
     </>);
   `);
   await writeFile(path.join(fixture, 'tsconfig.json'), JSON.stringify({

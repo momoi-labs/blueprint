@@ -1,4 +1,4 @@
-import { createElement as h, useState } from 'react';
+import { createElement as h, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bell, Database, Server } from 'lucide-react';
 import {
@@ -50,13 +50,22 @@ function SplitDemo() {
 const sections = [
   { id: 'general', title: 'General', icon: h(Server), items: [{ id: 'host', title: 'Host' }, { id: 'domains', title: 'Domains' }] },
   { id: 'alerts', title: 'Alerts', icon: h(Bell), badge: 3 },
-  { id: 'data', title: 'Databases', icon: h(Database) },
+  { id: 'databases', title: 'Databases', icon: h(Database) },
 ];
 
+const linkOnly = params.get('mode') === 'links';
+const sectionFromHash = () => sections.some(section => `#${section.id}` === location.hash) ? location.hash.slice(1) : 'general';
+
 function SidebarDemo() {
-  const [section, setSection] = useState('general');
+  const [section, setSection] = useState(linkOnly ? sectionFromHash : 'general');
   const [on, setOn] = useState(true);
-  return h(SettingsLayout, { variant: 'sidebar', sections, activeSection: section, onSectionChange: setSection, 'data-testid': 'sidebar' },
+  useEffect(() => {
+    if (!linkOnly) return undefined;
+    const sync = () => setSection(sectionFromHash());
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  return h(SettingsLayout, { variant: 'sidebar', sections, activeSection: section, onSectionChange: linkOnly ? undefined : setSection, 'data-testid': 'sidebar' },
     h(SettingsSection, { id: 'host', title: 'Host', description: 'Where apps run.', headingLevel: 'h2' },
       h(SettingsRow, { title: 'Automatic updates', control: ids => h(Switch, { checked: on, onCheckedChange: setOn, 'aria-labelledby': ids.titleId }) })),
     h(SettingsSection, { id: 'domains', title: 'Domains', headingLevel: 'h2', framed: false },
