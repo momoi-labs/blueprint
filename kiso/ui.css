@@ -6598,7 +6598,6 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .settings-row-fieldset {
   border: 0; margin: 0; padding: 0; min-inline-size: 0; display: grid; gap: var(--spacing-md);
 }
-.settings-row-body[data-inactive="disabled"] { border-style: dashed; }
 .settings-row-body[data-inactive="disabled"] .settings-row-fieldset { color: var(--color-muted-foreground); cursor: not-allowed; }
 .settings-row-footer { min-inline-size: 0; }
 @container kiso-settings (width <= 460px) {
