@@ -183,6 +183,27 @@ test('Numbered list counts the spanned lines, toggles off and replaces bullets',
  } finally { await page.close(); }
 });
 
+test('List features keep a leading empty line and switch only the existing marker', async () => {
+ const page = await open();
+ try {
+  for (const [name, marker] of [['Bullet list', '- '], ['Numbered list', '1. ']]) {
+   let editor = await reset(page, '\nabc');
+   await setCaret(editor, 0);
+   await press(page, name);
+   assert.equal(await editor.inputValue(), `${marker}\nabc`);
+   assert.deepEqual(await caret(editor), [marker.length, marker.length]);
+   editor = await reset(page, '\nabc');
+   await setCaret(editor, 0, 1);
+   await press(page, name);
+   assert.equal(await editor.inputValue(), `${marker}\nabc`);
+  }
+  const editor = await reset(page, '- 1. foo');
+  await setCaret(editor, 8);
+  await press(page, 'Numbered list');
+  assert.equal(await editor.inputValue(), '1. 1. foo');
+ } finally { await page.close(); }
+});
+
 test('Ctrl+Shift+E, 8 and 7 run block features; inline-only editors keep them native', async () => {
  const page = await open();
  try {

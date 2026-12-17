@@ -193,7 +193,7 @@ export function MarkdownEditor({
   }
 
   function prefix(feature: "bulletList" | "orderedList", source: string, start: number, end: number) {
-    const first = source.lastIndexOf("\n", start - 1) + 1;
+    const first = start === 0 ? 0 : source.lastIndexOf("\n", start - 1) + 1;
     const stop = end > start && source[end - 1] === "\n" ? end - 1 : end;
     const found = source.indexOf("\n", stop);
     const last = found < 0 ? source.length : found;
@@ -205,7 +205,7 @@ export function MarkdownEditor({
     const next = lines.map((line) => {
       if (off) return line.replace(own, "$1");
       if (line.trim() === "" && lines.length > 1) return line;
-      const bare = line.replace(bullet, "$1").replace(ordered, "$1");
+      const bare = bullet.test(line) ? line.replace(bullet, "$1") : line.replace(ordered, "$1");
       const indent = /^\s*/.exec(bare)![0];
       count += 1;
       return indent + (feature === "bulletList" ? "- " : `${count}. `) + bare.slice(indent.length);
