@@ -75,7 +75,8 @@ type Suggest = { start: number; query: string; active: number };
 
 export function MarkdownEditor({
   className, value, defaultValue = "", features = allFeatures, variables, renderPreview, previewMeta,
-  maxLines, labels, rows = 3, disabled, readOnly, onChange, onKeyDown, onKeyUp, onClick, onBlur, ref,
+  maxLines, labels, rows = 3, disabled, readOnly, onChange, onKeyDown, onKeyUp, onClick, onBlur, onSelect,
+  onCompositionStart, onCompositionEnd, ref,
   "aria-describedby": describedBy, ...props
 }: MarkdownEditorProps) {
   const text = { ...defaultLabels, ...labels };
@@ -86,15 +87,19 @@ export function MarkdownEditor({
   const saved = useRef<{ start: number; end: number } | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const guarded = useRef<Event | null>(null);
+  const programmatic = useRef(false);
+  const composingNow = useRef(false);
+  const [composing, setComposing] = useState(false);
   const [suggest, setSuggest] = useState<Suggest | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const id = useId();
   const listId = `${id}-variables`;
   const counterId = `${id}-lines`;
   const editable = !disabled && !readOnly;
+  const ready = editable && !composing;
   const hasVariables = (variables?.length ?? 0) > 0;
   const query = suggest?.query.toLowerCase() ?? "";
-  const matches = suggest && editable && variables
+  const matches = suggest && ready && variables
     ? variables.filter((item) => item.token.toLowerCase().includes(query) || item.label?.toLowerCase().includes(query))
     : [];
   const open = matches.length > 0;
@@ -118,7 +123,7 @@ export function MarkdownEditor({
   useEffect(() => {
     if (!open) return;
     const guard = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || event.target !== input.current) return;
+      if (event.key !== "Escape" || event.isComposing || composingNow.current || event.target !== input.current) return;
       guarded.current = event;
       event.preventDefault();
     };
@@ -126,18 +131,27 @@ export function MarkdownEditor({
     return () => window.removeEventListener("keydown", guard, true);
   }, [open]);
 
+  useEffect(() => {
+    if (!editable) setMenuOpen(false);
+  }, [editable]);
+
   function edit(next: string, start: number, end: number) {
     const node = input.current;
     if (!node) return;
     pending.current = { start, end };
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(node, next);
-    node.dispatchEvent(new Event("input", { bubbles: true }));
+    programmatic.current = true;
+    try {
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    } finally {
+      programmatic.current = false;
+    }
     if (value === undefined) node.setSelectionRange(start, end);
   }
 
   function format(feature: MarkdownEditorFeature) {
     const node = input.current;
-    if (!node || !editable) return;
+    if (!node || !editable || composingNow.current) return;
     const { selectionStart: start, selectionEnd: end, value: source } = node;
     const [before, close] = marks[feature];
     const selected = source.slice(start, end) || text[feature];
@@ -154,7 +168,7 @@ export function MarkdownEditor({
 
   function insert(token: string, start: number, end: number, closing = false) {
     const node = input.current;
-    if (!node || !editable) return;
+    if (!node || !editable || composingNow.current) return;
     const source = node.value;
     const tail = closing && source[end] === "}" ? end + 1 : end;
     const caret = start + token.length;
@@ -163,8 +177,14 @@ export function MarkdownEditor({
     return caret;
   }
 
+  function live(node: HTMLTextAreaElement) {
+    if (!suggest || node.selectionStart !== node.selectionEnd) return false;
+    const match = trigger.exec(node.value.slice(0, node.selectionStart));
+    return !!match && match[1] === suggest.query && node.selectionStart - match[0].length === suggest.start;
+  }
+
   function detect(node: HTMLTextAreaElement, keep: boolean) {
-    if (!editable || !hasVariables || node.selectionStart !== node.selectionEnd) return setSuggest(null);
+    if (!editable || composingNow.current || !hasVariables || node.selectionStart !== node.selectionEnd) return setSuggest(null);
     const match = trigger.exec(node.value.slice(0, node.selectionStart));
     if (!match) return setSuggest(null);
     const start = node.selectionStart - match[0].length;
@@ -176,7 +196,7 @@ export function MarkdownEditor({
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event);
     const optedOut = event.defaultPrevented && event.nativeEvent !== guarded.current;
-    if (optedOut || event.nativeEvent.isComposing || !editable) return;
+    if (optedOut || event.nativeEvent.isComposing || composingNow.current || !editable) return;
     if (open) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -184,7 +204,8 @@ export function MarkdownEditor({
         setSuggest({ ...suggest!, active: (active + step + matches.length) % matches.length });
         return;
       }
-      if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey)) {
+      if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (!live(event.currentTarget)) return setSuggest(null);
         event.preventDefault();
         insert(matches[active].token, suggest!.start, event.currentTarget.selectionStart, true);
         return;
@@ -206,7 +227,7 @@ export function MarkdownEditor({
 
   const buttons = features.map((feature) => (
     <button key={feature} type="button" className="btn btn-ghost btn-xs markdown-editor-action" data-feature={feature}
-      aria-label={text[feature]} title={text[feature]} disabled={!editable}
+      aria-label={text[feature]} title={text[feature]} disabled={!ready}
       onMouseDown={(event) => event.preventDefault()} onClick={() => format(feature)}>
       {feature === "bold" ? <b aria-hidden="true">B</b>
         : feature === "italic" ? <i aria-hidden="true">I</i>
@@ -228,7 +249,7 @@ export function MarkdownEditor({
             setMenuOpen(next);
           }}>
             <PopoverTrigger asChild>
-              <button type="button" className="btn btn-ghost btn-xs markdown-editor-variable" disabled={!editable}
+              <button type="button" className="btn btn-ghost btn-xs markdown-editor-variable" disabled={!ready}
                 onMouseDown={(event) => event.preventDefault()}>
                 <span aria-hidden="true" className="markdown-editor-mono">{"{ }"}</span> {text.insertVariable}
               </button>
@@ -276,6 +297,7 @@ export function MarkdownEditor({
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open ? optionId(active) : undefined}
           onChange={(event) => {
+            if (!programmatic.current) pending.current = null;
             if (value === undefined) setUncontrolled(event.target.value);
             if (!event.nativeEvent || !(event.nativeEvent as InputEvent).isComposing) detect(event.target, true);
             onChange?.(event);
@@ -286,6 +308,19 @@ export function MarkdownEditor({
             if (suggest && /^(ArrowLeft|ArrowRight|Home|End)$/.test(event.key)) detect(event.currentTarget, false);
           }}
           onClick={(event) => { onClick?.(event); if (suggest) detect(event.currentTarget, false); }}
+          onSelect={(event) => { onSelect?.(event); if (suggest) detect(event.currentTarget, false); }}
+          onCompositionStart={(event) => {
+            onCompositionStart?.(event);
+            composingNow.current = true;
+            setComposing(true);
+            setSuggest(null);
+          }}
+          onCompositionEnd={(event) => {
+            onCompositionEnd?.(event);
+            composingNow.current = false;
+            setComposing(false);
+            detect(event.currentTarget, true);
+          }}
           onBlur={(event) => { onBlur?.(event); setSuggest(null); }} />
         {open && (
           <ul id={listId} ref={list} role="listbox" aria-label={text.variablesListLabel} tabIndex={0}
@@ -294,7 +329,11 @@ export function MarkdownEditor({
               <li key={item.token} id={optionId(index)} role="option" aria-selected={index === active}
                 className="menu-item markdown-editor-option"
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => insert(item.token, suggest!.start, input.current?.selectionStart ?? suggest!.start, true)}>
+                onClick={() => {
+                  const node = input.current;
+                  if (!node || !live(node)) return setSuggest(null);
+                  insert(item.token, suggest!.start, node.selectionStart, true);
+                }}>
                 <code>{item.token}</code>
                 {(item.label ?? item.description) && <span className="muted">{item.label ?? item.description}</span>}
               </li>
