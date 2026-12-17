@@ -7,6 +7,7 @@ import { ToastDemo } from "./toast-demo";
 import { CodeBlockDemo } from "./code-block-demo";
 import { tsx } from "./code-highlight";
 import { CodeEditorDemo } from "./code-editor-demo";
+import { MarkdownEditorDemo } from "./markdown-editor-demo";
 import { OutputPanelDemo, TestRunnerDemo } from "./code-output-demo";
 import { DemoSettings, DemoSettingsContext, useDemoOptions } from "./demo-settings";
 import { animateGalleryPanels } from "./gallery-motion";
@@ -204,6 +205,7 @@ const catalog = [
   ["password-input", "PasswordInput", "Controls", "A masked secret with a Show/Hide action."],
   ["textarea", "Textarea", "Controls", "Multi-line text and configuration."],
   ["code-editor", "CodeEditor", "Controls", "Code with line numbers and a highlight you provide."],
+  ["markdown-editor", "MarkdownEditor", "Controls", "Inline Markdown with a toolbar, variables and a live preview you render."],
   [
     "select",
     "Select",
@@ -444,6 +446,7 @@ const snippets: Record<string, string> = {
   "code-block": '<CodeBlock terminal title="Deploy from CI" copy="command" highlight={bash}\n  code={command} />\n\n<CodeBlock diff title="Changes" highlight={yaml} code={changes} />',
   "output-panel": '<CodeEditor value={code} onChange={(event) => setCode(event.target.value)} errorLine={4} activeLine={3} />\n<OutputPanel title="Output" meta={<Badge variant="success">live</Badge>} tabs={[\n  { value: "messages", label: "Messages", content: <><OutputMessages messages={messages} /><ErrorDetail code="42P01" message={message} line={4} onJump={setErrorLine} /></> },\n  { value: "result", label: "Result", content: <ResultGrid columns={columns} rows={rows} durationLabel="4 ms" /> },\n]} />',
   "test-runner": '<TestRunner tests={results} planCount={5} durationLabel="13 ms"\n  onRerun={run} onRerunFailed={runFailed} onJump={(test) => setErrorLine(test.line)}\n  labels={{ summary: (passed, total) => `${passed}/${total} passaram` }} />',
+  "markdown-editor": '<FormField label="PDF footer strip" error={errors.strip}>\n  <MarkdownEditor value={strip} onChange={(event) => setStrip(event.target.value)}\n    variables={[{ token: "{nome}", label: "Student name" }]} maxLines={3}\n    renderPreview={(value) => <InlineMarkdown source={value} />} />\n</FormField>',
   "code-editor": '<FormField label="Startup script">\n  <CodeEditor value={script} onChange={(event) => setScript(event.target.value)}\n    highlight={(code) => ({ __html: Prism.highlight(code, Prism.languages.bash, "bash") })} />\n</FormField>',
   "file-dropzone": '<FileDropzone label="Choose a file" accept=".txt" onFilesSelected={setFiles} />',
 
@@ -1417,6 +1420,8 @@ const Demo = memo(function Demo({
     case "presenter-view": return <PresenterViewDemo />;
     case "code-editor":
       return <CodeEditorDemo />;
+    case "markdown-editor":
+      return <MarkdownEditorDemo />;
     case "output-panel": return <OutputPanelDemo />;
     case "test-runner": return <TestRunnerDemo />;
     case "chip-input":

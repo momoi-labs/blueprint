@@ -17,6 +17,7 @@ behavioral reference where one exists.
 - [ChipInput](chip-input.md): Collects several structured values in one field, each with its own options.
 - [CodeBlock](code-block.md): Shows read-only code with a title, copy, line numbers, diff markers and a highlight the product provides.
 - [CodeEditor](code-editor.md): Edits code in a native textarea, with line numbers and a highlight the product provides, plus error and active line marks.
+- [MarkdownEditor](markdown-editor.md): Edits short inline Markdown in a native textarea, with a format toolbar, variable completion and a preview the product renders.
 - [Form](form.md): Composes fields and explicit submission actions in a native form.
 - [FormActions](form-actions.md): Groups form actions and optional feedback, with inline or sticky placement.
 - [FormField](form-field.md): Composes Label, a form control, HelperText, and ValidationMessage with consistent ID and ARIA wiring.
