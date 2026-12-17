@@ -1,7 +1,8 @@
 # MarkdownEditor
 
-Edits a short piece of inline Markdown, such as a PDF footer strip or a lesson
-notice, in a native textarea. It adds a format toolbar, completes variables
+Edits a short piece of Markdown, such as a PDF footer strip or a lesson
+notice, in a native textarea. It adds a format toolbar with inline marks, code
+blocks and lists, completes variables
 such as `{nome}` and shows a live preview that the product renders. Kiso ships
 no Markdown parser.
 
@@ -33,12 +34,12 @@ wiring.
 
 | Prop | Default | Behavior |
 | --- | --- | --- |
-| `features` | all four | Which format actions show and answer their shortcut: `"bold"`, `"italic"`, `"code"`, `"link"`. |
+| `features` | all seven | Which format actions show, in this order, and answer their shortcut: `"bold"`, `"italic"`, `"code"`, `"codeBlock"`, `"bulletList"`, `"orderedList"`, `"link"`. Pass `["bold", "italic", "code", "link"]` for inline-only text such as a 3-line footer strip. |
 | `variables` | none | Variables to insert. `token` is the full text with braces, such as `"{nome}"`. The Variable menu and the `{` list show `label`, or `description` when `label` is omitted. With one or more variables, the Variable menu and `{` completion turn on. |
 | `renderPreview` | none | Renders the value under the textarea on every change. Kiso does not parse or sanitize the value; the product does. |
 | `previewMeta` | none | Short context at the end of the preview header, such as the record the preview uses. |
 | `maxLines` | none | Shows `lines/maxLines` in the toolbar. Lines count after `\r\n` and `\r` become `\n`; an empty value has 0 lines. Over the limit, the frame and the counter get `data-over-limit="true"`. The value is never cut. |
-| `labels` | English | All copy: `toolbarLabel`, `bold`, `italic`, `code`, `link`, `insertVariable`, `variablesListLabel`, `previewLabel`, `linesCount(count, max)` and `suggestionsAnnouncement(count, active)`. |
+| `labels` | English | All copy: `toolbarLabel`, `bold`, `italic`, `code`, `codeBlock` ("Code block"), `bulletList` ("Bullet list"), `orderedList` ("Numbered list"), `link`, `insertVariable`, `variablesListLabel`, `previewLabel`, `linesCount(count, max)` and `suggestionsAnnouncement(count, active)`. |
 | `rows` | `3` | Visible lines. The textarea resizes vertically. |
 | `className` | none | Goes on the frame. Other props go on the textarea. |
 
@@ -58,11 +59,26 @@ caret or selection lands where the edit put it.
 | Italic, `Ctrl/Cmd+I` | Wraps the selection in `*`. |
 | Code, `Ctrl/Cmd+E` | Wraps the selection in backticks. |
 | Link, `Ctrl/Cmd+K` | Writes `[selection](url)` and selects `url`. |
+| Code block, `Ctrl/Cmd+Shift+E` | Fences the selection in a ```` ``` ```` block on its own lines and selects the code. |
+| Bullet list, `Ctrl/Cmd+Shift+8` | Starts each selected line with `- `. |
+| Numbered list, `Ctrl/Cmd+Shift+7` | Starts each selected line with `1. `, `2. `, `3. ` and so on. |
 | Variable menu | Opens a menu of the variables. A pick inserts the token where the caret was when the menu opened. |
 
-With no selection, an action inserts its label, such as `**Bold**`, and
-selects the label. A shortcut only takes over the key when its feature is on and the field is
-editable. Toolbar buttons keep the textarea selection when clicked.
+With no selection, an inline action or a code block inserts its label, such
+as `**Bold**`, and selects the label. A code block that starts or ends mid-line
+adds a line break first, so the fences always stand on their own lines.
+
+The list actions work on every line that the selection touches. A selection
+that ends at the start of a line leaves that line out. Blank lines in a
+multi-line selection stay blank. When every non-blank line already has the
+list's marker, the action removes the marker. Otherwise it adds the marker and
+replaces the other list's marker, so a bullet list turns into a numbered list
+in one step. Indentation stays. A collapsed caret moves with its text; a
+selection covers the changed lines.
+
+A shortcut only takes over the key when its feature is on and the field is
+editable. `Ctrl/Cmd+E` without Shift stays inline code. Toolbar buttons keep
+the textarea selection when clicked.
 
 ## Variable completion
 
@@ -111,7 +127,8 @@ edge.
 - A visually hidden polite live region announces the match count and the
   active option.
 - The toolbar has `role="toolbar"` and the `toolbarLabel` name. Each format
-  button has a text name.
+  button has a text name. The code block and list buttons show Lucide icons
+  (`SquareCode`, `List`, `ListOrdered`) with `aria-hidden="true"`.
 - The line counter is part of the textarea description, as text such as
   "2 of 3 lines".
 - The preview is plain content. It is not a live region, so a screen reader
@@ -126,15 +143,16 @@ See [terminal interfaces](../terminal-interfaces.md).
 
 ## When to use
 
-- Short inline Markdown with variables that a product renders later, such as
-  footer strips, notices and message templates.
+- Short Markdown with variables that a product renders later, such as footer
+  strips, notices and message templates, with inline marks, code blocks or
+  simple lists.
 
 ## When NOT to use
 
 - Plain text with no formatting; use [Textarea](textarea.md).
 - Code or configuration; use [CodeEditor](code-editor.md).
-- Long documents, block Markdown or work that needs headings, lists, tables
-  or images; that needs a full editor.
+- Long documents or work that needs headings, nested lists, tables or images;
+  that needs a full editor.
 
 ## Tokens
 

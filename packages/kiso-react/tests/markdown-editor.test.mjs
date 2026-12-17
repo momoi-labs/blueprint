@@ -45,7 +45,30 @@ test('MarkdownEditor disables every toolbar control when disabled or read-only',
   for (const state of [{ disabled: true }, { readOnly: true }]) {
     const html = render({ defaultValue: 'x', variables: [{ token: '{nome}' }], ...state });
     const buttons = html.match(/<button [^>]*>/g);
-    assert.equal(buttons.length, 5);
+    assert.equal(buttons.length, 8);
     for (const button of buttons) assert.match(button, /disabled=""/);
   }
+});
+
+test('MarkdownEditor shows all seven features by default with Lucide icons for blocks and lists', () => {
+  const html = render({ defaultValue: '' });
+  assert.deepEqual([...html.matchAll(/data-feature="(\w+)"/g)].map(m => m[1]),
+    ['bold', 'italic', 'code', 'codeBlock', 'bulletList', 'orderedList', 'link']);
+  for (const [feature, label, icon] of [['codeBlock', 'Code block', 'square-code'], ['bulletList', 'Bullet list', 'list'],
+    ['orderedList', 'Numbered list', 'list-ordered']]) {
+    const button = html.match(new RegExp(`<button [^>]*data-feature="${feature}"[^>]*>(.*?)</button>`));
+    assert.match(button[0], new RegExp(`aria-label="${label}" title="${label}"`));
+    assert.match(button[1], new RegExp(`<svg [^>]*class="lucide lucide-${icon}[ a-z-]* icon icon-sm" aria-hidden="true"`));
+  }
+});
+
+test('MarkdownEditor keeps an inline-only subset and merges partial block labels', () => {
+  const inline = render({ defaultValue: '', features: ['bold', 'italic', 'code', 'link'] });
+  assert.deepEqual([...inline.matchAll(/data-feature="(\w+)"/g)].map(m => m[1]), ['bold', 'italic', 'code', 'link']);
+  assert.doesNotMatch(inline, /<svg/);
+  const localized = render({ defaultValue: '', labels: { codeBlock: 'Bloco de código', orderedList: 'Lista numerada' } });
+  assert.match(localized, /aria-label="Bloco de código"/);
+  assert.match(localized, /aria-label="Lista numerada"/);
+  assert.match(localized, /aria-label="Bullet list"/);
+  assert.match(localized, /aria-label="Bold"/);
 });
