@@ -6537,7 +6537,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   background: var(--color-muted); color: var(--color-foreground); font-size: var(--type-size-metadata);
   font-variant-numeric: tabular-nums; text-align: center;
 }
-.settings-sidebar-subnav { padding-inline-start: calc(var(--size-icon-md) + var(--spacing-sm)) !important; }
+.settings-sidebar-nav .settings-sidebar-subnav { padding-inline-start: calc(var(--size-icon-md) + var(--spacing-sm)); }
 .settings-sidebar-sublink { font-size: var(--type-size-label); }
 .settings-sidebar-select { display: none; }
 .settings-sidebar-content {
@@ -6598,7 +6598,8 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .settings-row-fieldset {
   border: 0; margin: 0; padding: 0; min-inline-size: 0; display: grid; gap: var(--spacing-md);
 }
-.settings-row-body[data-inactive="disabled"] .settings-row-fieldset { color: var(--color-muted-foreground); cursor: not-allowed; }
+.settings-row-body[data-inactive="disabled"] { cursor: not-allowed; }
+.settings-row-body[data-inactive="disabled"] .settings-row-fieldset { color: var(--color-muted-foreground); }
 .settings-row-footer { min-inline-size: 0; }
 @container kiso-settings (width <= 460px) {
   .settings-row-main { padding: var(--spacing-sm); }
@@ -6621,7 +6622,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .settings-actions-buttons { display: flex; align-items: center; gap: var(--spacing-xs); }
 @container kiso-settings (width <= 460px) {
   .settings-actions-status { flex-basis: 100%; }
-  .settings-actions-buttons { display: grid; grid-template-columns: 1fr 1fr; inline-size: 100%; }
+  .settings-actions-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); inline-size: 100%; }
 }
 
 .settings-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); min-inline-size: 0; }
