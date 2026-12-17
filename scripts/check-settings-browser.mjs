@@ -244,7 +244,8 @@ test('Sidebar Select follows section links when no onSectionChange is given', as
     for (const [name, hash] of [['Alerts', '#alerts'], ['Databases', '#databases']]) {
       await select.click();
       await phone.getByRole('option', { name }).click();
-      await phone.waitForFunction(expected => location.hash === expected, hash);
+      await phone.waitForFunction(([expectedHash, expectedName]) => location.hash === expectedHash
+        && document.querySelector('.settings-sidebar-select [role="combobox"]')?.textContent === expectedName, [hash, name]);
       assert.equal(await select.textContent(), name);
     }
     await shot(phone, 'option-f-390-light-links-after-select');
