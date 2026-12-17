@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useId, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { clsx as cn } from "clsx";
 import { ChevronRight } from "lucide-react";
 import { Navigation, NavigationItem, NavigationLink, NavigationList } from "./navigation.js";
@@ -32,6 +32,7 @@ export type SettingsSidebarLayoutProps = SettingsLayoutBase & {
   sections: readonly SettingsNavSection[];
   activeSection: string;
   onSectionChange?: (id: string) => void;
+  onItemSelect?: (sectionId: string, itemId: string) => void;
   navLabel?: string;
   selectLabel?: string;
 };
@@ -67,8 +68,18 @@ export function SettingsSplit(props: SettingsSplitProps) {
   return <SettingsLayout {...props} variant="split" />;
 }
 
+function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function selectOnPlainClick(event: MouseEvent<HTMLAnchorElement>, select: (() => void) | undefined) {
+  if (!select || !isPlainClick(event)) return;
+  event.preventDefault();
+  select();
+}
+
 function SettingsSidebarLayout({
-  variant: _variant, className, children, sections, activeSection, onSectionChange,
+  variant: _variant, className, children, sections, activeSection, onSectionChange, onItemSelect,
   navLabel = "Settings", selectLabel = "Settings section", ...rest
 }: SettingsSidebarLayoutProps) {
   return (
@@ -81,7 +92,7 @@ function SettingsSidebarLayout({
               return (
                 <NavigationItem key={section.id}>
                   <NavigationLink href={section.href ?? `#${section.id}`} active={active}
-                    className="settings-sidebar-link" onClick={() => onSectionChange?.(section.id)}>
+                    className="settings-sidebar-link" onClick={event => selectOnPlainClick(event, onSectionChange && (() => onSectionChange(section.id)))}>
                     {section.icon && <span className="settings-sidebar-icon" aria-hidden="true">{section.icon}</span>}
                     <span className="settings-sidebar-title">{section.title}</span>
                     {section.badge !== undefined && <span className="settings-sidebar-badge">{section.badge}</span>}
@@ -90,7 +101,10 @@ function SettingsSidebarLayout({
                     <NavigationList className="settings-sidebar-subnav">
                       {section.items.map(item => (
                         <NavigationItem key={item.id}>
-                          <NavigationLink href={item.href ?? `#${item.id}`} className="settings-sidebar-sublink">{item.title}</NavigationLink>
+                          <NavigationLink href={item.href ?? `#${item.id}`} className="settings-sidebar-sublink"
+                            onClick={event => selectOnPlainClick(event, onItemSelect && (() => onItemSelect(section.id, item.id)))}>
+                            {item.title}
+                          </NavigationLink>
                         </NavigationItem>
                       ))}
                     </NavigationList>
