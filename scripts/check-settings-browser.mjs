@@ -102,25 +102,41 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+async function assertNoShift(page, label) {
+  const on = await geometry(page);
+  await page.getByTestId('switch-wm').click();
+  await settle(page);
+  assert.equal(await page.locator('[data-testid="row-wm"] .settings-row-fieldset').getAttribute('inert'), '');
+  assert.deepEqual(await geometry(page), on, `active to inactive at ${label}`);
+  await page.getByTestId('switch-wm').click();
+  await settle(page);
+  assert.deepEqual(await geometry(page), on, `inactive to active at ${label}`);
+  await page.evaluate(() => window.settings.setMeta('1 alterado aqui'));
+  await settle(page);
+  assert.equal(await page.locator('[data-testid="section"] .settings-section-meta').textContent(), '1 alterado aqui');
+  assert.deepEqual(await geometry(page), on, `meta empty to filled at ${label}`);
+  await page.evaluate(() => window.settings.setMeta(''));
+  await settle(page);
+  assert.deepEqual(await geometry(page), on, `meta filled to empty at ${label}`);
+}
+
 test('Toggling active and meta causes 0.0px shift at every Option D width', async () => {
   for (const width of shiftWidths) {
     const page = await open('', width);
     try {
-      const on = await geometry(page);
-      await page.getByTestId('switch-wm').click();
-      await settle(page);
-      assert.equal(await page.locator('[data-testid="row-wm"] .settings-row-fieldset').getAttribute('inert'), '');
-      assert.deepEqual(await geometry(page), on, `active to inactive at ${width}`);
-      await page.getByTestId('switch-wm').click();
-      await settle(page);
-      assert.deepEqual(await geometry(page), on, `inactive to active at ${width}`);
-      await page.evaluate(() => window.settings.setMeta('1 alterado aqui'));
-      await settle(page);
-      assert.equal(await page.locator('[data-testid="section"] .settings-section-meta').textContent(), '1 alterado aqui');
-      assert.deepEqual(await geometry(page), on, `meta empty to filled at ${width}`);
-      await page.evaluate(() => window.settings.setMeta(''));
-      await settle(page);
-      assert.deepEqual(await geometry(page), on, `meta filled to empty at ${width}`);
+      await assertNoShift(page, `viewport ${width}`);
+    } finally { await page.close(); }
+  }
+});
+
+test('Exact 759px and 760px containers switch columns at the boundary with 0.0px shift', async () => {
+  for (const [container, expected] of [[759, 1], [760, 2]]) {
+    const page = await open(`container=${container}`, 1280);
+    try {
+      assert.equal(await page.getByTestId('split').evaluate(el => el.getBoundingClientRect().width), container, `container width ${container}`);
+      assert.equal(await columns(page, '[data-testid="section"]'), expected, `section columns in a ${container}px container`);
+      await assertNoShift(page, `container ${container}`);
+      assert.equal(await overflow(page), 0);
     } finally { await page.close(); }
   }
 });
@@ -141,7 +157,10 @@ test('Tab from the Switch skips the whole inactive body, and hide removes it', a
     }
     assert.deepEqual(seen.map(s => s.inBody), [false, false, false]);
     assert.deepEqual(seen.map(s => s.text), ['Lock', 'switch', 'switch'], 'Lock, the next row switch, then the hide row switch');
-    await page.getByTestId('preview-wm').click({ force: true, timeout: 1000 }).catch(() => {});
+    const preview = page.getByTestId('preview-wm');
+    assert.equal(await preview.count(), 1, 'the inert body keeps its preview link');
+    assert.equal(await preview.isVisible(), true);
+    await preview.click({ force: true });
     assert.notEqual(await page.evaluate(() => location.hash), '#preview', 'inert link ignores clicks');
     const hidden = page.locator('[data-testid="row-hide"] .settings-row-body');
     assert.equal(await hidden.isHidden(), true);
@@ -212,9 +231,35 @@ test('Sidebar variant shows Navigation on wide containers and a Select on narrow
     await phone.getByRole('combobox', { name: 'Settings section' }).click();
     await phone.getByRole('option', { name: 'Databases' }).click();
     assert.equal(await phone.getByRole('combobox', { name: 'Settings section' }).textContent(), 'Databases');
+    assert.equal(await phone.evaluate(() => location.hash), '', 'callback mode leaves the URL alone');
     await shot(phone, 'option-f-390-light-after-select');
   } finally { await phone.close(); }
 });
+
+test('Sidebar Select follows section links when no onSectionChange is given', async () => {
+  const phone = await open('view=sidebar&mode=links', 390);
+  try {
+    assert.equal(await phone.locator('.settings-sidebar-select').isVisible(), true);
+    const select = phone.getByRole('combobox', { name: 'Settings section' });
+    for (const [name, hash] of [['Alerts', '#alerts'], ['Databases', '#databases']]) {
+      await select.click();
+      await phone.getByRole('option', { name }).click();
+      await phone.waitForFunction(expected => location.hash === expected, hash);
+      assert.equal(await select.textContent(), name);
+    }
+    await shot(phone, 'option-f-390-light-links-after-select');
+  } finally { await phone.close(); }
+});
+
+for (const [query, width] of [['view=sidebar', 1280], ['view=sidebar', 390], ['view=table&aside=open', 1280], ['view=table&aside=open', 390]]) {
+  test(`${query} at ${width} has no axe violations in dark theme`, async () => {
+    const page = await open(`${query}&theme=dark`, width);
+    try {
+      await axe(page, `${query} ${width} dark`);
+      assert.equal(await overflow(page), 0);
+    } finally { await page.close(); }
+  });
+}
 
 test('Table variant toggles the aside without remounting and collapses below 860px', async () => {
   const page = await open('view=table', 1280);
@@ -228,8 +273,9 @@ test('Table variant toggles the aside without remounting and collapses below 860
     assert.equal(await page.locator('.settings-table-split > .splitter').isVisible(), false);
     await shot(page, 'option-h-1280-light-aside-closed');
     await toggle.focus();
-    await page.evaluate(() => window.scrollTo(0, 40));
+    await page.evaluate(() => { document.body.style.minBlockSize = '3000px'; window.scrollTo(0, 40); });
     const scroll = await page.evaluate(() => window.scrollY);
+    assert(scroll > 0, `the page scrolled before toggling (${scroll})`);
     await page.evaluate(() => window.settings.setAsideOpen(true));
     await settle(page);
     assert.equal(await page.evaluate(() => window.mounts), 1, 'children kept their state');
