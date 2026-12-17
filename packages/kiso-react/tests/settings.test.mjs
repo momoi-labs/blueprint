@@ -67,6 +67,43 @@ test('SettingsLayout sidebar renders navigation, sub-items for the active sectio
   assert.match(html, /class="settings-sidebar-content">body</);
 });
 
+test('SettingsLayout sidebar links call back on a plain click and leave modified clicks to the browser', () => {
+  const sectionCalls = [];
+  const itemCalls = [];
+  const layout = SettingsLayout({ variant: 'sidebar', activeSection: 'net', sections: [
+    { id: 'gen', title: 'General' },
+    { id: 'net', title: 'Network', items: [{ id: 'dns', title: 'DNS' }] },
+  ], onSectionChange: id => sectionCalls.push(id), onItemSelect: (section, item) => itemCalls.push([section, item]) });
+  const links = [];
+  const walk = node => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object' || !node.props) return;
+    if (/settings-sidebar-(sub)?link/.test(node.props.className ?? '')) links.push(node);
+    walk(node.props.children);
+  };
+  walk(layout.type(layout.props));
+  const link = className => links.find(node => node.props.className === className);
+  const click = (node, init = {}) => {
+    let prevented = false;
+    node.props.onClick({ button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  const section = links.find(node => node.props.href === '#gen');
+  assert.equal(click(section), true);
+  assert.equal(click(section, { metaKey: true }), false);
+  assert.equal(click(section, { ctrlKey: true }), false);
+  assert.equal(click(section, { button: 1 }), false);
+  assert.deepEqual(sectionCalls, ['gen']);
+  assert.equal(click(link('settings-sidebar-sublink')), true);
+  assert.equal(click(link('settings-sidebar-sublink'), { shiftKey: true }), false);
+  assert.deepEqual(itemCalls, [['net', 'dns']]);
+
+  const plain = SettingsLayout({ variant: 'sidebar', activeSection: 'gen', sections: [{ id: 'gen', title: 'General' }] });
+  links.length = 0;
+  walk(plain.type(plain.props));
+  assert.equal(click(links[0]), false);
+});
+
 test('SettingsLayout table keeps one Split tree and hides the aside and splitter when closed', () => {
   const html = renderToStaticMarkup(h(SettingsLayout, { variant: 'table', filter: h(SettingsFilterBar, null, 'f'), aside: 'preview', asideOpen: false }, 'rows'));
   assert.match(html, /role="search"/);

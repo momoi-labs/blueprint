@@ -43,6 +43,11 @@ from `lucide-react`.
 section shows its `items` as nested links. Below a 720px container width the
 `Navigation` gives way to a `Select` labelled by `selectLabel`.
 
+When `onSectionChange` or `onItemSelect(sectionId, itemId)` is set, a plain
+click on a section or sub-item link calls it and prevents the default
+navigation, so a single-page app can route itself. Cmd, Ctrl, Shift, Alt and
+middle clicks still follow `href`.
+
 ```tsx
 <SettingsLayout variant="sidebar" sections={sections} activeSection={section} onSectionChange={setSection}>
   <SettingsSection id="host" title="Host">...</SettingsSection>
