@@ -269,7 +269,11 @@ test('Table variant toggles the aside without remounting and collapses below 860
     assert.equal(await overflow(phone), 0);
     await axe(phone, 'table phone');
     await shot(phone, 'option-h-390-light-stacked');
-    await phone.getByRole('button', { name: 'shared_buffers' }).click();
+    const expand = phone.getByRole('button', { name: 'shared_buffers' });
+    await expand.click();
+    const chevron = expand.locator('.settings-table-chevron');
+    await chevron.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    assert(await chevron.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).b > 0.99), 'chevron is rotated 90deg');
     await shot(phone, 'option-h-390-light-expanded');
   } finally { await phone.close(); }
 });
