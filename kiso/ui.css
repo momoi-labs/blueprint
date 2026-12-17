@@ -645,6 +645,62 @@ select.select option:disabled { color: var(--color-disabled); }
   .code-editor-marks span[data-kind="error"] { background: Highlight; border-inline-start: 2px solid Mark; box-shadow: none; }
   .code-editor-gutter span[data-error] { background: Mark; color: MarkText; }
 }
+.field-control.markdown-editor, .field[data-control-size] > .field-control.markdown-editor {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0;
+}
+.markdown-editor-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm); border-block-end: 1px solid var(--color-border);
+}
+.markdown-editor-toolbar .btn { --btn-height: var(--size-control-xs); }
+.markdown-editor-action { min-inline-size: var(--size-control-xs); }
+.markdown-editor-variable { margin-inline-start: auto; }
+.markdown-editor-mono, .markdown-editor-option code, .markdown-editor-count {
+  font-family: var(--type-role-code-font-family); font-variant-ligatures: none; font-variant-numeric: tabular-nums;
+}
+.markdown-editor-count { font-size: var(--type-size-label); color: var(--color-muted-foreground); padding-inline: var(--spacing-xs); }
+.markdown-editor-toolbar:not(:has(.markdown-editor-variable)) .markdown-editor-count { margin-inline-start: auto; }
+.markdown-editor-count[data-over-limit] { color: var(--color-danger); font-weight: var(--type-weight-semibold); }
+.markdown-editor-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.markdown-editor-body { position: relative; min-width: 0; }
+.markdown-editor .markdown-editor-input {
+  display: block; width: 100%; min-height: 0; margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md); border: 0; border-radius: 0; box-shadow: none;
+  background: transparent; color: var(--color-foreground); font: inherit; line-height: var(--type-line-height-normal);
+  resize: vertical;
+}
+.markdown-editor .markdown-editor-input::placeholder { color: var(--field-placeholder, var(--color-muted-foreground)); }
+.markdown-editor .markdown-editor-input:focus-visible { outline: none; }
+.markdown-editor-list {
+  position: absolute; z-index: 40; inset-block-start: calc(100% + 2px); inset-inline-start: var(--spacing-sm);
+  inline-size: min(20rem, calc(100% - 2 * var(--spacing-sm))); min-width: 0; max-block-size: 12rem; overflow-y: auto;
+  margin: 0; list-style: none;
+}
+.markdown-editor-option { height: auto; min-height: var(--size-control-sm); }
+.markdown-editor-option code { flex: none; font-size: var(--type-size-label); }
+.markdown-editor-option .muted { min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted-foreground); }
+.markdown-editor-list .markdown-editor-option[aria-selected="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+.markdown-editor-list .markdown-editor-option[aria-selected="true"] .muted { color: inherit; }
+.markdown-editor-menu { display: grid; gap: 2px; padding: var(--spacing-xs); max-block-size: 16rem; overflow-y: auto; }
+.markdown-editor-preview {
+  display: grid; gap: var(--spacing-xs); padding: var(--spacing-sm) var(--spacing-md);
+  border-block-start: 1px solid var(--color-border); min-width: 0;
+}
+.markdown-editor-preview-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--type-size-label); color: var(--color-muted-foreground);
+}
+.markdown-editor-preview-meta { font-family: var(--type-role-code-font-family); font-variant-numeric: tabular-nums; }
+.markdown-editor-preview-body { min-width: 0; overflow-wrap: anywhere; }
+.markdown-editor.field-control:where(:has(.markdown-editor-input:disabled)) { background: var(--color-disabled-surface); }
+.markdown-editor:has(.markdown-editor-input:disabled) { --pixel-fill: var(--color-disabled-surface); }
+.markdown-editor .markdown-editor-input:disabled { color: var(--color-disabled); cursor: not-allowed; }
+.markdown-editor.field-control:where(:has(.markdown-editor-input[aria-invalid="true"])) { border-color: var(--color-danger); }
+.markdown-editor.field-control:where(:has(.markdown-editor-input[aria-invalid="true"])):focus-within { outline-color: var(--color-danger); }
+@media (forced-colors: active) {
+  .markdown-editor-list .markdown-editor-option[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .markdown-editor-count[data-over-limit] { color: Mark; }
+}
 
 .output-panel {
   display: flex; flex-direction: column; min-width: 0; gap: var(--spacing-sm);
