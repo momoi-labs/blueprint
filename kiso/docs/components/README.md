@@ -27,6 +27,7 @@ behavioral reference where one exists.
 - [PasswordInput](password-input.md): Collects a secret, masked by default, with a Show/Hide action.
 - [Label](label.md): Gives a form control its visible, programmatically associated name.
 - [Link](link.md): Navigates to a URL while preserving native link behavior.
+- [Settings](settings.md): Builds settings pages as split sections, a sidebar with a section menu, or a filterable parameter table, with rows that disable or hide their body.
 - [Select](select.md): Chooses one value from a predefined set of options.
 - [Combobox](combobox.md): Chooses one value from a long list by typing part of its name or description.
 - [DetailSelect](detail-select.md): Chooses one value from illustrated options with rich explanations.

@@ -48,6 +48,7 @@ export * from "./detail-select.js";
 export * from "./media-preview.js";
 export type { ChartFill, ChartLayout, ChartLegendPlacement, ChartLine, ChartStyle, ChartTreatment } from "./chart-style.js";
 export * from "./separator.js";
+export * from "./settings.js";
 export * from "./sidebar.js";
 export * from "./skeleton.js";
 export * from "./sparkline.js";

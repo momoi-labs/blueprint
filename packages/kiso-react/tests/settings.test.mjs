@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  SettingsLayout, SettingsSplit, SettingsSection, SettingsRow, SettingsRowActions, SettingsSwitchLabel,
+  SettingsFilterBar, SettingsTableSection, SettingsTableRow,
+} from '../dist/index.js';
+
+const row = props => renderToStaticMarkup(h(SettingsRow, { title: 'Watermark', ...props }, h('a', { href: '#p' }, 'Preview')));
+
+test('SettingsSplit is the split layout container', () => {
+  const html = renderToStaticMarkup(h(SettingsSplit, null, h(SettingsSection, { title: 'PDF', meta: '1 alterado aqui' }, 'x')));
+  assert.match(html, /data-variant="split" class="settings-layout settings-split"/);
+  assert.match(html, /<section data-slot="settings-section" aria-labelledby="([^"]+)" class="settings-section"><div class="settings-section-aside"><h3 id="\1"/);
+  assert.match(html, /class="settings-section-meta">1 alterado aqui</);
+  assert.match(html, /class="card settings-group"><span class="panel-shadow"/);
+});
+
+test('SettingsSection keeps an empty meta slot, a chosen heading level and an unframed body', () => {
+  const html = renderToStaticMarkup(h(SettingsSection, { title: 'A', headingLevel: 'h2', framed: false }, 'x'));
+  assert.match(html, /<h2 id=/);
+  assert.match(html, /<div class="settings-section-meta"><\/div>/);
+  assert.match(html, /class="settings-section-body">x</);
+  assert.doesNotMatch(html, /settings-group/);
+});
+
+test('SettingsRow disables an inactive body with an inert fieldset labelled by the title', () => {
+  const html = row({ active: false, footer: h(SettingsRowActions, { status: 'Saved' }, h('button', { disabled: true }, 'Reset')) });
+  const title = html.match(/<span id="([^"]+)" class="settings-row-title">/)[1];
+  assert.match(html, /class="settings-row-body" data-inactive="disabled"/);
+  assert.match(html, new RegExp(`<fieldset class="settings-row-fieldset" disabled="" inert="" aria-labelledby="${title}">`));
+  assert.match(html, /<\/fieldset><div class="settings-row-footer"><div data-slot="settings-row-actions" class="settings-actions"><span class="settings-actions-status" role="status">Saved/);
+});
+
+test('SettingsRow hides an inactive body when whenInactive is hide and leaves an active body alone', () => {
+  assert.match(row({ active: false, whenInactive: 'hide' }), /class="settings-row-body" hidden=""><fieldset class="settings-row-fieldset" aria-labelledby/);
+  const active = row({});
+  assert.doesNotMatch(active, /inert|disabled|hidden|data-inactive/);
+});
+
+test('SettingsRow passes title ids to a control render function and marks actions', () => {
+  const html = renderToStaticMarkup(h(SettingsRow, { title: 'A', description: 'B', actions: h('button', null, 'Lock'),
+    control: ids => h('button', { role: 'switch', 'aria-labelledby': ids.titleId, 'aria-describedby': ids.descriptionId }) }));
+  const id = html.match(/<span id="([^"]+)" class="settings-row-title">/)[1];
+  assert.match(html, new RegExp(`aria-labelledby="${id}"`));
+  assert.match(html, /data-has-actions="true"/);
+  assert.match(html, /class="settings-row-actions"><button>Lock/);
+});
+
+test('SettingsSwitchLabel stacks both labels and hides the inactive one', () => {
+  assert.equal(renderToStaticMarkup(h(SettingsSwitchLabel, { checked: true, onLabel: 'Ativado', offLabel: 'Desativado' })),
+    '<span data-slot="settings-switch-label" class="settings-switch-label"><span data-active="true">Ativado</span><span data-active="false" aria-hidden="true">Desativado</span></span>');
+});
+
+test('SettingsLayout sidebar renders navigation, sub-items for the active section and a Select fallback', () => {
+  const html = renderToStaticMarkup(h(SettingsLayout, { variant: 'sidebar', activeSection: 'net', sections: [
+    { id: 'gen', title: 'General' },
+    { id: 'net', title: 'Network', badge: 2, items: [{ id: 'dns', title: 'DNS' }] },
+  ] }, 'body'));
+  assert.match(html, /data-variant="sidebar"/);
+  assert.match(html, /<nav data-slot="navigation" class="settings-sidebar-nav" aria-label="Settings">/);
+  assert.match(html, /aria-current="page"[^>]*href="#net"|href="#net"[^>]*aria-current="page"/);
+  assert.match(html, /settings-sidebar-badge">2</);
+  assert.match(html, /href="#dns"/);
+  assert.match(html, /aria-label="Settings section"/);
+  assert.match(html, /class="settings-sidebar-content">body</);
+});
+
+test('SettingsLayout table keeps one Split tree and hides the aside and splitter when closed', () => {
+  const html = renderToStaticMarkup(h(SettingsLayout, { variant: 'table', filter: h(SettingsFilterBar, null, 'f'), aside: 'preview', asideOpen: false }, 'rows'));
+  assert.match(html, /role="search"/);
+  assert.match(html, /class="split settings-table-split" data-aside-open="false"><div data-slot="pane" class="pane settings-table-main">rows/);
+  assert.match(html, /aria-valuenow="68"[^>]*hidden=""|hidden=""[^>]*aria-valuenow="68"/);
+  assert.match(html, /class="pane settings-table-aside" hidden="">preview/);
+  const noAside = renderToStaticMarkup(h(SettingsLayout, { variant: 'table' }, 'rows'));
+  assert.doesNotMatch(noAside, /split/);
+});
+
+test('SettingsTableRow always renders the detail row it controls', () => {
+  const html = renderToStaticMarkup(h(SettingsTableSection, { title: 'Memory', columns: ['Name', 'Value'] },
+    h(SettingsTableRow, { name: 'shared_buffers', cells: ['4GB'], detail: 'Docs' }),
+    h(SettingsTableRow, { name: 'work_mem', cells: ['64MB'], detail: 'More', defaultOpen: true })));
+  const [closed, open] = [...html.matchAll(/aria-expanded="(\w+)" aria-controls="([^"]+)"/g)];
+  assert.equal(closed[1], 'false');
+  assert.match(html, new RegExp(`<tr data-slot="table-row" class="settings-table-detail" id="${closed[2]}" hidden=""><td data-slot="table-cell" class="" colSpan="2">Docs`));
+  assert.equal(open[1], 'true');
+  assert.match(html, new RegExp(`<tr data-slot="table-row" class="settings-table-detail" id="${open[2]}"><td`));
+  assert.match(html, /<button type="button" class="settings-table-toggle"/);
+});

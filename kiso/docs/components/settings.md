@@ -1,0 +1,122 @@
+# Settings
+
+Builds a settings page from sections and rows. One component family covers
+three layouts: split sections with an aside, a sidebar with a section menu,
+and a filterable table of parameters with an optional preview pane. Icons come
+from `lucide-react`.
+
+## Anatomy and API
+
+| Component | Renders | Use |
+| --- | --- | --- |
+| `SettingsLayout` | the page shell | `variant` picks `"split"` (default), `"sidebar"` or `"table"`. `SettingsLayoutProps` is a union on `variant`. |
+| `SettingsSplit` | `SettingsLayout variant="split"` | Sections with a 220px aside and a card. |
+| `SettingsSection` | `<section aria-labelledby>` | Title, description, a `meta` slot and a framed group of rows. |
+| `SettingsGroup` | a Card surface with `PanelShadow` | Groups rows when `framed={false}` or outside a section. |
+| `SettingsRow` | one setting | Title, badges, description, note, control, actions and an inline body. |
+| `SettingsRowActions` | status text and buttons | Save and Reset for a row body, usually as `footer`. |
+| `SettingsSwitchLabel` | the on and off text of a Switch | Both labels share one grid cell, so the width never changes. |
+| `SettingsFilterBar` | `role="search"` row | Search and filter controls above a table layout. |
+| `SettingsTableSection` | a frameless section with a compact Table | Sections are divided by `Separator`. |
+| `SettingsTableRow` | a row with an expand button and a detail row | Parameter name, value cells and a detail. |
+
+### Split
+
+```tsx
+<SettingsSplit>
+  <SettingsSection title="PDF output" description="How exported guides look." meta={changedCount}>
+    <SettingsRow title="Watermark" active={on} whenInactive="disable"
+      control={(ids) => <>
+        <SettingsSwitchLabel checked={on} onLabel="Enabled" offLabel="Disabled" />
+        <Switch checked={on} onCheckedChange={setOn} aria-labelledby={ids.titleId} />
+      </>}
+      footer={<SettingsRowActions status="Saved"><Button>Reset</Button></SettingsRowActions>}>
+      <FormField label="Watermark text"><Input /></FormField>
+    </SettingsRow>
+  </SettingsSection>
+</SettingsSplit>
+```
+
+### Sidebar
+
+`sections` lists `{ id, title, icon?, badge?, href?, items? }`. The active
+section shows its `items` as nested links. Below a 720px container width the
+`Navigation` gives way to a `Select` labelled by `selectLabel`.
+
+```tsx
+<SettingsLayout variant="sidebar" sections={sections} activeSection={section} onSectionChange={setSection}>
+  <SettingsSection id="host" title="Host">...</SettingsSection>
+</SettingsLayout>
+```
+
+### Table
+
+```tsx
+<SettingsLayout variant="table" filter={<SettingsFilterBar><Search aria-label="Filter" /></SettingsFilterBar>}
+  aside={<ConfigPreview />} asideOpen={preview}>
+  <SettingsTableSection title="Memory" columns={["Parameter", "Value"]}>
+    <SettingsTableRow name="shared_buffers" cells={["4GB"]} detail={<ParameterDocs />} />
+  </SettingsTableSection>
+</SettingsLayout>
+```
+
+With `aside`, the layout renders one `Split` tree: main `Pane`, `Splitter` and
+aside `Pane`. `asideOpen` only hides the splitter and the aside, so the rows
+keep their state, focus and scroll. `mainDefaultSize` (68), `mainMinSize` (40)
+and `mainMaxSize` (80) are the main pane percentages.
+
+## Props
+
+| Prop | Component | Default | Behavior |
+| --- | --- | --- | --- |
+| `headingLevel` | Section, TableSection | `"h3"` | `"h2"`, `"h3"` or `"h4"` to fit the page outline. |
+| `framed` | Section | `true` | Puts the rows in a `SettingsGroup`. `false` renders them bare. |
+| `meta` | Section | empty | Short count such as `1 changed here`. The slot keeps one line of height when empty. |
+| `control` | Row | none | A node, or a function that receives `{ titleId, descriptionId }` to label the control. |
+| `actions` | Row | none | Small actions after the control, behind a hairline. |
+| `controlLayout` | Row | `"inline"` | `"stack"` puts the control under the text at 460px or less. Rows with `actions` stack there too. |
+| `active` | Row | `true` | Whether the inline body applies. |
+| `whenInactive` | Row | `"disable"` | `"disable"` keeps the body in place, disabled and `inert`. `"hide"` removes it with `hidden`. |
+| `footer` | Row | none | Sits after the body and outside `inert`, so status text stays readable by screen readers. |
+| `open`, `defaultOpen`, `onOpenChange` | TableRow | closed | Controlled or uncontrolled detail row. |
+| `colSpan` | TableRow | cells + 1 | Columns the detail spans. |
+
+## States
+
+- **Inactive, disable**: the body is a `<fieldset disabled inert>` labelled
+  by the row title. Tab skips every control and link inside it. The text turns
+  muted but keeps at least 4.5:1 contrast. Nothing moves: Switch, label, row,
+  body, section and page height stay the same to 0.0px.
+- **Inactive, hide**: the body is `hidden`.
+- **Meta change**: the meta slot has a fixed one-line height, so a count that
+  appears or clears does not move the section.
+- **Expanded table row**: the button has `aria-expanded` and `aria-controls`;
+  the chevron turns 90 degrees. The detail row always exists, hidden when
+  closed.
+
+## Responsive behavior
+
+Every breakpoint is a container query, so the layout follows its own width in
+a Dialog, a pane or a page.
+
+| Container | Width | Change |
+| --- | --- | --- |
+| `kiso-settings` | `< 760px` | Section aside stacks above the card. |
+| `kiso-settings` | `<= 460px` | Tighter row padding; rows with actions or `controlLayout="stack"` stack, the control rail spans the width; `SettingsRowActions` buttons share a 2-column grid. |
+| `kiso-settings-layout` | `< 720px` | Sidebar becomes a `Select`. |
+| `kiso-settings-layout` | `< 860px` | Table aside stacks under the rows and the splitter leaves the tab order. |
+
+## Accessibility
+
+- Sections are `<section aria-labelledby>` landmarks named by their heading.
+- The sidebar is a `<nav>` with `aria-current="page"` on the active section.
+- `SettingsSwitchLabel` hides the inactive label with `visibility: hidden` and
+  `aria-hidden`.
+- `SettingsRowActions` status uses `role="status"`.
+
+## Tokens
+
+Settings uses Kiso color, spacing, type and radius tokens only, plus the Card
+surface for groups.
+
+See the [settings pattern](../patterns/settings.md) for page-level guidance.
