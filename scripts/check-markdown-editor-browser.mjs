@@ -240,6 +240,121 @@ test('Disabled and read-only editors keep the toolbar and autocomplete inert', a
  } finally { await page.close(); }
 });
 
+test('A moved caret or a wide selection drops the list so Enter and Tab stay native', async () => {
+ const page = await open();
+ try {
+  const notice = page.getByLabel('Lesson notice');
+  const list = page.getByRole('listbox');
+  await notice.fill('');
+  await page.keyboard.type('Hi {');
+  await list.waitFor();
+  assert.deepEqual(await page.evaluate(() => {
+   const el = document.getElementById('notice');
+   el.setSelectionRange(0, el.value.length);
+   const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+   el.dispatchEvent(event);
+   return [event.defaultPrevented, el.value];
+  }), [false, 'Hi {'], 'a live wide selection is not replaced by a token');
+  await notice.fill('');
+  await page.keyboard.type('Hi {');
+  await list.waitFor();
+  const before = await changes(page, 'uncontrolled');
+  await page.keyboard.press('Control+a');
+  await list.waitFor({ state: 'detached' });
+  await page.keyboard.press('Tab');
+  assert.equal(await notice.inputValue(), 'Hi {');
+  assert.equal(await notice.evaluate(el => document.activeElement === el), false, 'Tab moves focus');
+  assert.equal(await changes(page, 'uncontrolled'), before);
+  await notice.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' {');
+  await list.waitFor();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Enter');
+  assert.equal(await notice.inputValue(), '\n', 'Enter replaces the selection natively');
+  await notice.fill('Olá  resto\nlinha 2');
+  await setCaret(notice, 4);
+  await page.keyboard.type('{');
+  await list.waitFor();
+  await page.keyboard.press('PageDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await notice.inputValue(), 'Olá { resto\nlinha 2\n');
+  assert.equal(await list.count(), 0);
+  await notice.fill('Hi {');
+  await list.waitFor();
+  assert.equal(await prevented(page, 'notice', { key: 'Enter', ctrlKey: true }), false, 'Ctrl+Enter stays with the form');
+  assert.equal(await prevented(page, 'notice', { key: 'Enter', metaKey: true }), false, 'Cmd+Enter stays with the form');
+  assert.equal(await notice.inputValue(), 'Hi {');
+ } finally { await page.close(); }
+});
+
+test('IME composition closes the list and keeps Escape, the toolbar and the menu inert', async () => {
+ const page = await open();
+ try {
+  const editor = page.getByLabel('PDF footer strip');
+  const list = page.getByRole('listbox');
+  const toolbar = frame(page, 'footer').locator('.markdown-editor-toolbar button');
+  await editor.fill('');
+  await page.keyboard.type('Oi {');
+  await list.waitFor();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'n', selectionStart: 1, selectionEnd: 1 });
+  await list.waitFor({ state: 'detached' });
+  for (const button of await toolbar.all()) assert.equal(await button.isDisabled(), true, 'toolbar waits for the IME');
+  assert.equal(await page.evaluate(() => {
+   let seen; const listen = e => { seen = e.defaultPrevented; };
+   window.addEventListener('keydown', listen);
+   document.getElementById('footer').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+   window.removeEventListener('keydown', listen);
+   return seen;
+  }), false, 'Escape goes to the IME');
+  assert.equal(await prevented(page, 'footer', { key: 'b', ctrlKey: true, isComposing: true }), false);
+  await cdp.send('Input.insertText', { text: 'n' });
+  await list.waitFor();
+  assert.equal(await editor.inputValue(), 'Oi {n');
+  for (const button of await toolbar.all()) assert.equal(await button.isDisabled(), false, 'toolbar returns after composition');
+  await page.keyboard.press('Enter');
+  assert.equal(await editor.inputValue(), 'Oi {nome}');
+ } finally { await page.close(); }
+});
+
+test('An option click and the Variable menu each replace with one change event', async () => {
+ const page = await open();
+ try {
+  const editor = page.getByLabel('PDF footer strip');
+  await editor.fill('');
+  await page.keyboard.type('Oi {em');
+  const list = page.getByRole('listbox');
+  await list.waitFor();
+  let before = await changes(page, 'controlled');
+  await list.getByRole('option', { name: /\{email\}/ }).click();
+  assert.equal(await editor.inputValue(), 'Oi {email}');
+  assert.equal(await changes(page, 'controlled') - before, 1);
+  assert.deepEqual(await caret(editor), [10, 10]);
+  await setCaret(editor, 3, 10);
+  before = await changes(page, 'controlled');
+  await frame(page, 'footer').getByRole('button', { name: 'Variable' }).click();
+  const menu = page.getByRole('dialog', { name: 'Variables' });
+  await menu.waitFor();
+  await menu.getByRole('button', { name: /\{turma\}/ }).click();
+  await menu.waitFor({ state: 'detached' });
+  assert.equal(await editor.inputValue(), 'Oi {turma}');
+  assert.equal(await changes(page, 'controlled') - before, 1);
+ } finally { await page.close(); }
+});
+
+test('Dark theme has no axe violations closed or with the list open', async () => {
+ const page = await open('theme=dark');
+ try {
+  await axe(page, 'dark closed');
+  const editor = page.getByLabel('PDF footer strip');
+  await setCaret(editor, (await editor.inputValue()).length);
+  await page.keyboard.type(' {');
+  await page.getByRole('listbox').waitFor();
+  await axe(page, 'dark list open');
+ } finally { await page.close(); }
+});
+
 for (const theme of ['light', 'dark'])
  for (const width of [390, 1000, 1280, 1440])
   test(`Measure at ${width}px ${theme}: no overflow, one frame, list inside the viewport`, async () => {

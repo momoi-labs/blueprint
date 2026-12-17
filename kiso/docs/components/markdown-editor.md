@@ -13,7 +13,7 @@ no Markdown parser.
 2. **Toolbar**: a `role="toolbar"` row with the format buttons, the Variable
    menu and the line counter.
 3. **Native textarea**: the value, caret, selection and editing.
-4. **Variable list (optional)**: a listbox under the caret line while the text
+4. **Variable list (optional)**: a listbox below the textarea while the text
    before the caret is `{` and a filter that matches.
 5. **Preview strip (optional)**: a header and the product's rendering of the
    value, under the textarea, inside the same frame.
@@ -34,7 +34,7 @@ wiring.
 | Prop | Default | Behavior |
 | --- | --- | --- |
 | `features` | all four | Which format actions show and answer their shortcut: `"bold"`, `"italic"`, `"code"`, `"link"`. |
-| `variables` | none | Variables to insert. `token` is the full text with braces, such as `"{nome}"`. `label` and `description` describe it. With one or more variables, the Variable menu and `{` completion turn on. |
+| `variables` | none | Variables to insert. `token` is the full text with braces, such as `"{nome}"`. The Variable menu and the `{` list show `label`, or `description` when `label` is omitted. With one or more variables, the Variable menu and `{` completion turn on. |
 | `renderPreview` | none | Renders the value under the textarea on every change. Kiso does not parse or sanitize the value; the product does. |
 | `previewMeta` | none | Short context at the end of the preview header, such as the record the preview uses. |
 | `maxLines` | none | Shows `lines/maxLines` in the toolbar. Lines count after `\r\n` and `\r` become `\n`; an empty value has 0 lines. Over the limit, the frame and the counter get `data-over-limit="true"`. The value is never cut. |
@@ -90,7 +90,7 @@ When no variable matches, the list closes at once, so `Enter`, `Tab` and
 | Invalid | FormField's error sets `aria-invalid` and colors the frame. |
 | Read-only | The value is selectable. Toolbar, shortcuts, completion and the Variable menu do nothing. |
 | Disabled | The frame uses the disabled surface. The toolbar, shortcuts, completion and the Variable menu do nothing. |
-| Composing | During IME composition, shortcuts and completion wait. |
+| Composing | During IME composition, the list closes, the toolbar and shortcuts wait, and Escape goes to the IME. Completion resumes when composition ends. |
 | Forced colors | The active option uses `Highlight` and `HighlightText`. |
 
 ## Appearance

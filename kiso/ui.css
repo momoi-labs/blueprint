@@ -699,7 +699,6 @@ select.select option:disabled { color: var(--color-disabled); }
 .markdown-editor.field-control:where(:has(.markdown-editor-input[aria-invalid="true"])):focus-within { outline-color: var(--color-danger); }
 @media (forced-colors: active) {
   .markdown-editor-list .markdown-editor-option[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .markdown-editor-count[data-over-limit] { color: Mark; }
 }
 
 .output-panel {
