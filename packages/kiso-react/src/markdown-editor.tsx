@@ -10,10 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import { clsx as cn } from "clsx";
+import { List, ListOrdered, SquareCode } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
-export type MarkdownEditorFeature = "bold" | "italic" | "code" | "link";
+export type MarkdownEditorFeature = "bold" | "italic" | "code" | "codeBlock" | "bulletList" | "orderedList" | "link";
 
 export type MarkdownVariable = { token: string; label?: string; description?: string };
 
@@ -22,6 +23,9 @@ export type MarkdownEditorLabels = {
   bold: string;
   italic: string;
   code: string;
+  codeBlock: string;
+  bulletList: string;
+  orderedList: string;
   link: string;
   insertVariable: string;
   variablesListLabel: string;
@@ -47,6 +51,9 @@ const defaultLabels: MarkdownEditorLabels = {
   bold: "Bold",
   italic: "Italic",
   code: "Code",
+  codeBlock: "Code block",
+  bulletList: "Bullet list",
+  orderedList: "Numbered list",
   link: "Link",
   insertVariable: "Variable",
   variablesListLabel: "Variables",
@@ -56,9 +63,14 @@ const defaultLabels: MarkdownEditorLabels = {
     `${count} ${count === 1 ? "suggestion" : "suggestions"}, ${active} selected`,
 };
 
-const allFeatures: readonly MarkdownEditorFeature[] = ["bold", "italic", "code", "link"];
+const allFeatures: readonly MarkdownEditorFeature[] = ["bold", "italic", "code", "codeBlock", "bulletList", "orderedList", "link"];
 const shortcuts: Record<string, MarkdownEditorFeature> = { b: "bold", i: "italic", e: "code", k: "link" };
-const marks: Record<MarkdownEditorFeature, [string, string]> = {
+const shiftShortcuts: Record<string, MarkdownEditorFeature> = {
+  KeyE: "codeBlock", Digit8: "bulletList", Digit7: "orderedList", e: "codeBlock", "8": "bulletList", "7": "orderedList",
+};
+const bullet = /^(\s*)- /;
+const ordered = /^(\s*)\d+\.\s+/;
+const marks: Record<"bold" | "italic" | "code" | "link", [string, string]> = {
   bold: ["**", "**"],
   italic: ["*", "*"],
   code: ["`", "`"],
@@ -153,6 +165,13 @@ export function MarkdownEditor({
     const node = input.current;
     if (!node || !editable || composingNow.current) return;
     const { selectionStart: start, selectionEnd: end, value: source } = node;
+    if (feature === "codeBlock") fence(source, start, end);
+    else if (feature === "bulletList" || feature === "orderedList") prefix(feature, source, start, end);
+    else wrap(feature, source, start, end);
+    setSuggest(null);
+  }
+
+  function wrap(feature: keyof typeof marks, source: string, start: number, end: number) {
     const [before, close] = marks[feature];
     const selected = source.slice(start, end) || text[feature];
     const next = source.slice(0, start) + before + selected + close + source.slice(end);
@@ -163,7 +182,41 @@ export function MarkdownEditor({
     } else {
       edit(next, from, from + selected.length);
     }
-    setSuggest(null);
+  }
+
+  function fence(source: string, start: number, end: number) {
+    const lead = start > 0 && source[start - 1] !== "\n" ? "\n" : "";
+    const trail = end < source.length && source[end] !== "\n" ? "\n" : "";
+    const inner = source.slice(start, end) || text.codeBlock;
+    const from = start + lead.length + 4;
+    edit(source.slice(0, start) + lead + "```\n" + inner + "\n```" + trail + source.slice(end), from, from + inner.length);
+  }
+
+  function prefix(feature: "bulletList" | "orderedList", source: string, start: number, end: number) {
+    const first = source.lastIndexOf("\n", start - 1) + 1;
+    const stop = end > start && source[end - 1] === "\n" ? end - 1 : end;
+    const found = source.indexOf("\n", stop);
+    const last = found < 0 ? source.length : found;
+    const lines = source.slice(first, last).split("\n");
+    const own = feature === "bulletList" ? bullet : ordered;
+    const filled = lines.filter((line) => line.trim() !== "");
+    const off = filled.length > 0 && filled.every((line) => own.test(line));
+    let count = 0;
+    const next = lines.map((line) => {
+      if (off) return line.replace(own, "$1");
+      if (line.trim() === "" && lines.length > 1) return line;
+      const bare = line.replace(bullet, "$1").replace(ordered, "$1");
+      const indent = /^\s*/.exec(bare)![0];
+      count += 1;
+      return indent + (feature === "bulletList" ? "- " : `${count}. `) + bare.slice(indent.length);
+    }).join("\n");
+    const output = source.slice(0, first) + next + source.slice(last);
+    if (start === end && lines.length === 1) {
+      const caret = Math.max(first, start + next.length - lines[0].length);
+      edit(output, caret, caret);
+    } else {
+      edit(output, first, first + next.length);
+    }
   }
 
   function insert(token: string, start: number, end: number, closing = false) {
@@ -218,8 +271,9 @@ export function MarkdownEditor({
         return;
       }
     }
-    const feature = shortcuts[event.key.toLowerCase()];
-    if (feature && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && features.includes(feature)) {
+    const key = event.key.toLowerCase();
+    const feature = event.shiftKey ? shiftShortcuts[event.code] ?? shiftShortcuts[key] : shortcuts[key];
+    if (feature && (event.ctrlKey || event.metaKey) && !event.altKey && features.includes(feature)) {
       event.preventDefault();
       format(feature);
     }
@@ -232,6 +286,9 @@ export function MarkdownEditor({
       {feature === "bold" ? <b aria-hidden="true">B</b>
         : feature === "italic" ? <i aria-hidden="true">I</i>
         : feature === "code" ? <span aria-hidden="true" className="markdown-editor-mono">{"</>"}</span>
+        : feature === "codeBlock" ? <SquareCode className="icon icon-sm" aria-hidden="true" />
+        : feature === "bulletList" ? <List className="icon icon-sm" aria-hidden="true" />
+        : feature === "orderedList" ? <ListOrdered className="icon icon-sm" aria-hidden="true" />
         : <span aria-hidden="true">{text.link}</span>}
     </button>
   ));

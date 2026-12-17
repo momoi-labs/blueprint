@@ -7,7 +7,7 @@ document.documentElement.dataset.theme = params.get('theme') || 'light';
 for (const key of ['borderStyle', 'cornerStyle', 'frameScope', 'markScope']) {
   if (params.has(key)) document.documentElement.dataset[key] = params.get(key);
 }
-window.changes = { controlled: 0, uncontrolled: 0, dialog: 0 };
+window.changes = { controlled: 0, uncontrolled: 0, dialog: 0, blocks: 0 };
 const variables = [
   { token: '{nome}', label: 'Student name' },
   { token: '{email}', label: 'Student email' },
@@ -48,6 +48,10 @@ function Fixture() {
     h(FormField, { id: 'notice', label: 'Lesson notice' },
       h(MarkdownEditor, { defaultValue: 'Read the *slides*', onChange: () => { window.changes.uncontrolled++; },
         variables, features: ['bold', 'italic'] })),
+    h(FormField, { id: 'blocks', label: 'Lesson body', hint: 'Code blocks and lists.' },
+      h(MarkdownEditor, { defaultValue: '', rows: 6, onChange: () => { window.changes.blocks++; } })),
+    h(FormField, { id: 'inline', label: 'Inline only' },
+      h(MarkdownEditor, { defaultValue: 'a', features: ['bold', 'italic', 'code', 'link'] })),
     h(FormField, { id: 'plain', label: 'Without variables' },
       h(MarkdownEditor, { defaultValue: '', renderPreview: preview })),
     h(FormField, { id: 'disabled', label: 'Disabled', hint: 'Locked at the organization level.' },

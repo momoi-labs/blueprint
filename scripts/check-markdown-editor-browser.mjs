@@ -94,6 +94,150 @@ test('Toolbar buttons and shortcuts wrap the selection with one change event', a
  } finally { await page.close(); }
 });
 
+const selected = locator => locator.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd));
+async function reset(page, value) {
+ const editor = page.getByLabel('Lesson body');
+ await editor.fill(value);
+ await page.evaluate(() => { window.changes.blocks = 0; });
+ return editor;
+}
+const press = (page, name) => frame(page, 'blocks').getByRole('button', { name, exact: true }).click();
+
+test('Code block fences the selection or a placeholder on its own lines', async () => {
+ const page = await open();
+ try {
+  let editor = await reset(page, '');
+  await setCaret(editor, 0);
+  await press(page, 'Code block');
+  assert.equal(await editor.inputValue(), '```\nCode block\n```');
+  assert.equal(await selected(editor), 'Code block');
+  assert.equal(await changes(page, 'blocks'), 1);
+  await page.keyboard.type('npm test');
+  assert.equal(await editor.inputValue(), '```\nnpm test\n```');
+  editor = await reset(page, 'ab');
+  await setCaret(editor, 1);
+  await press(page, 'Code block');
+  assert.equal(await editor.inputValue(), 'a\n```\nCode block\n```\nb');
+  assert.equal(await selected(editor), 'Code block');
+  editor = await reset(page, 'x\none\ntwo\ny');
+  await setCaret(editor, 2, 9);
+  await press(page, 'Code block');
+  assert.equal(await editor.inputValue(), 'x\n```\none\ntwo\n```\ny');
+  assert.equal(await selected(editor), 'one\ntwo');
+  assert.equal(await changes(page, 'blocks'), 1);
+ } finally { await page.close(); }
+});
+
+test('Bullet list prefixes the spanned lines, toggles off and replaces numbers', async () => {
+ const page = await open();
+ try {
+  let editor = await reset(page, 'alpha');
+  await setCaret(editor, 2);
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), '- alpha');
+  assert.deepEqual(await caret(editor), [4, 4]);
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), 'alpha');
+  assert.deepEqual(await caret(editor), [2, 2]);
+  editor = await reset(page, 'x\n');
+  await setCaret(editor, 2);
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), 'x\n- ');
+  assert.deepEqual(await caret(editor), [4, 4]);
+  editor = await reset(page, 'a\nb\n\nc');
+  await setCaret(editor, 0, 6);
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), '- a\n- b\n\n- c');
+  assert.equal(await selected(editor), '- a\n- b\n\n- c');
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), 'a\nb\n\nc');
+  assert.equal(await changes(page, 'blocks'), 2);
+  editor = await reset(page, 'top\n1. a\n2. b');
+  await setCaret(editor, 5, 13);
+  await press(page, 'Bullet list');
+  assert.equal(await editor.inputValue(), 'top\n- a\n- b');
+  assert.equal(await selected(editor), '- a\n- b');
+ } finally { await page.close(); }
+});
+
+test('Numbered list counts the spanned lines, toggles off and replaces bullets', async () => {
+ const page = await open();
+ try {
+  let editor = await reset(page, 'one');
+  await setCaret(editor, 3);
+  await press(page, 'Numbered list');
+  assert.equal(await editor.inputValue(), '1. one');
+  assert.deepEqual(await caret(editor), [6, 6]);
+  editor = await reset(page, 'a\nb\nc');
+  await setCaret(editor, 0, 5);
+  await press(page, 'Numbered list');
+  assert.equal(await editor.inputValue(), '1. a\n2. b\n3. c');
+  assert.equal(await selected(editor), '1. a\n2. b\n3. c');
+  await press(page, 'Numbered list');
+  assert.equal(await editor.inputValue(), 'a\nb\nc');
+  editor = await reset(page, '- a\n- b');
+  await setCaret(editor, 0, 7);
+  await press(page, 'Numbered list');
+  assert.equal(await editor.inputValue(), '1. a\n2. b');
+  assert.equal(await changes(page, 'blocks'), 1);
+ } finally { await page.close(); }
+});
+
+test('Ctrl+Shift+E, 8 and 7 run block features; inline-only editors keep them native', async () => {
+ const page = await open();
+ try {
+  let editor = await reset(page, 'a\nb');
+  await setCaret(editor, 0, 3);
+  await page.keyboard.press('Control+Shift+8');
+  assert.equal(await editor.inputValue(), '- a\n- b');
+  await page.keyboard.press('Control+Shift+7');
+  assert.equal(await editor.inputValue(), '1. a\n2. b');
+  editor = await reset(page, 'run');
+  await setCaret(editor, 0, 3);
+  await page.keyboard.press('Control+Shift+E');
+  assert.equal(await editor.inputValue(), '```\nrun\n```');
+  await setCaret(editor, 4, 7);
+  await page.keyboard.press('Control+e');
+  assert.equal(await editor.inputValue(), '```\n`run`\n```', 'Ctrl+E without Shift stays inline code');
+  assert.equal(await changes(page, 'blocks'), 2);
+  for (const init of [{ key: 'E', code: 'KeyE' }, { key: '*', code: 'Digit8' }, { key: '&', code: 'Digit7' }]) {
+   assert.equal(await prevented(page, 'inline', { ...init, ctrlKey: true, shiftKey: true }), false, `${init.code} stays native without the feature`);
+   assert.equal(await prevented(page, 'blocks', { ...init, ctrlKey: true, shiftKey: true, isComposing: true }), false, 'IME composition is left alone');
+  }
+  assert.equal(await page.getByLabel('Inline only').inputValue(), 'a');
+  assert.equal(await frame(page, 'inline').locator('.markdown-editor-action').count(), 4);
+ } finally { await page.close(); }
+});
+
+for (const theme of ['light', 'dark'])
+ for (const width of [390, 1280])
+  test(`Block toolbar at ${width}px ${theme}: wraps inside the frame with no axe violations`, async () => {
+   const page = await open(`theme=${theme}`, { viewport: { width, height: 900 } });
+   try {
+    const editor = await reset(page, 'Intro\nstep one\nstep two');
+    await setCaret(editor, 6, 23);
+    await press(page, 'Numbered list');
+    await setCaret(editor, 0, 5);
+    await press(page, 'Code block');
+    await setCaret(editor, (await editor.inputValue()).length);
+    await press(page, 'Bullet list');
+    const m = await page.evaluate(() => {
+     const bar = document.querySelector('.markdown-editor:has(#blocks) .markdown-editor-toolbar').getBoundingClientRect();
+     const items = [...document.querySelectorAll('.markdown-editor:has(#blocks) .markdown-editor-toolbar > *')].map(el => el.getBoundingClientRect());
+     return { scroll: document.documentElement.scrollWidth, inner: innerWidth, bar: [bar.left, bar.right],
+      items: items.map(r => [r.left, r.right]), rows: new Set(items.map(r => Math.round(r.top))).size,
+      icons: [...document.querySelectorAll('.markdown-editor:has(#blocks) .markdown-editor-action svg')].map(el => el.getBoundingClientRect().width) };
+    });
+    assert(m.scroll <= m.inner, `page scrolls sideways: ${m.scroll} > ${m.inner}`);
+    for (const [left, right] of m.items) assert(left >= m.bar[0] && right <= m.bar[1], `toolbar item ${left}-${right} leaves ${m.bar}`);
+    assert.equal(m.items.length, 7);
+    assert.equal(m.rows, 1, 'seven actions fit on one row');
+    assert.deepEqual(m.icons.length, 3);
+    for (const size of m.icons) assert(size > 0 && size <= 16, `icon width ${size}`);
+    await axe(page, `blocks ${theme} ${width}`);
+   } finally { await page.close(); }
+  });
+
 test('Typing { filters variables; arrows, Enter and Tab pick one without duplicate braces', async () => {
  const page = await open();
  try {
@@ -228,7 +372,7 @@ test('Disabled and read-only editors keep the toolbar and autocomplete inert', a
  try {
   for (const id of ['disabled', 'readonly']) {
    const buttons = frame(page, id).locator('.markdown-editor-toolbar button');
-   assert.equal(await buttons.count(), 5);
+   assert.equal(await buttons.count(), 8);
    for (const button of await buttons.all()) assert.equal(await button.isDisabled(), true, `${id} button`);
   }
   const readonly = page.getByLabel('Read-only');
