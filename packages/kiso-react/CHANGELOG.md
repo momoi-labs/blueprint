@@ -1,5 +1,20 @@
 # @momoi-labs/kiso-react
 
+## 0.42.0
+
+### Minor Changes
+
+- a8287cb: Add MarkdownEditor: a FormField control for short Markdown with a format toolbar, `{` variable completion, a Variable menu, a line counter and a live preview that the product renders. Kiso ships no Markdown parser.
+  
+  The toolbar has seven features by default: bold, italic, code, code block (`Ctrl/Cmd+Shift+E`), bullet list (`Ctrl/Cmd+Shift+8`), numbered list (`Ctrl/Cmd+Shift+7`) and link. The new `codeBlock`, `bulletList` and `orderedList` labels default to "Code block", "Bullet list" and "Numbered list". Pass `features={["bold", "italic", "code", "link"]}` for inline-only text.
+- fa25663: Add Settings: `SettingsLayout` with split, sidebar and table variants, `SettingsSplit`, `SettingsSection`, `SettingsGroup`, `SettingsRow` with `whenInactive` disable or hide, `SettingsRowActions`, `SettingsSwitchLabel`, `SettingsFilterBar`, `SettingsTableSection` and `SettingsTableRow`. Layouts respond to container width.
+
+### Patch Changes
+
+- Updated dependencies [a8287cb]
+- Updated dependencies [fa25663]
+  - @momoi-labs/kiso@1.21.0
+
 ## 0.41.0
 
 ### Minor Changes
