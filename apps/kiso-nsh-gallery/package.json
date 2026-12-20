@@ -1,0 +1,16 @@
+{
+  "name": "kiso-nsh-gallery",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@momoi-labs/kiso-nsh": "*"
+  },
+  "scripts": {
+    "check": "nsh check --format json",
+    "test": "nsh test",
+    "test:web": "nsh test --target web",
+    "dev:web": "nsh run --target web",
+    "dev:linux": "nsh run --target linux"
+  }
+}

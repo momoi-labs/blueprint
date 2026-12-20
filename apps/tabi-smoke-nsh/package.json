@@ -1,0 +1,16 @@
+{
+  "name": "@momoi-labs/tabi-smoke-nsh",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tabi & Smoke — canonical Kiso back-office reference app built on @momoi-labs/kiso-nsh",
+  "scripts": {
+    "check": "nsh check --format json",
+    "test": "nsh test",
+    "test:web": "nsh test --target web",
+    "test:linux": "nsh test --target linux",
+    "test:macos": "nsh test --target macos",
+    "dev": "nsh run App.tsx --target web",
+    "dev:linux": "nsh run App.tsx --target linux",
+    "dev:macos": "nsh run App.tsx --target macos"
+  }
+}

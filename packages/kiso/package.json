@@ -20,6 +20,8 @@
     "./tokens.json": "./tokens/build/tokens.json",
     "./tokens.scss": "./tokens/build/tokens.scss",
     "./tokens.d.ts": "./tokens/build/tokens.d.ts",
+    "./nsh/theme.json": "./tokens/build/nsh/theme.json",
+    "./nsh/themes.json": "./tokens/build/nsh/themes.json",
     "./contracts/*": "./kiso/*"
   },
   "scripts": {

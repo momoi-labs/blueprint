@@ -4,12 +4,17 @@ import { cssRules } from "./css.mjs";
 import { findElements, lineIndex, parseImports, skipBalanced, stringLiterals, stripScriptComments } from "./source.mjs";
 
 export const KISO_REACT = "@momoi-labs/kiso-react";
+export const KISO_NSH = "@momoi-labs/kiso-nsh";
 const COMPONENTS = ["ConsoleShell", "ListPage", "FormPage", "DetailPage"];
+const NSH_LOCAL_PRIMITIVES = ["ConsoleShell", "ListPage", "FormPage", "DetailPage", "PageHeader", "KisoSwitch", "KisoCodeEditor"];
 const SCREEN_TAGS = ["PageHeader", ...COMPONENTS];
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "coverage", "generated", "__generated__", "__tests__"]);
 const SCRIPT = /\.(tsx|jsx|ts|js)$/;
 const SKIP_FILE = /\.d\.ts$|\.(gen|generated|min|test|spec|stories)\.[^.]+$/;
 const MINIMUM = { "@momoi-labs/kiso": "1.11.0", "@momoi-labs/kiso-react": "0.33.0" };
+const NSH_MINIMUM = { "@momoi-labs/kiso-nsh": "0.1.0" };
+const RAW_COLOR_CLASS = /\b(?:bg|text|border|ring|tint)-(?:\[(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|oklch\([^)]+\))\]|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b)/g;
+const DESKTOP_GUARDED_APIS = new Set(["Window", "Menu", "Tray", "GlobalShortcut", "Application", "currentWindow", "windows", "focusedWindow", "windowState", "titleBar"]);
 
 export function listFiles(dir) {
   const files = [];
@@ -68,13 +73,13 @@ export function readVersions(dir) {
   return result;
 }
 
-function readVersionsAt(dir) {
+function readVersionsAt(dir, targets = MINIMUM) {
   const result = {};
   const lockfile = findUp(dir, "package-lock.json");
   const lock = lockfile ? JSON.parse(readFileSync(lockfile, "utf8")) : null;
   const lockText = lockfile ? readFileSync(lockfile, "utf8") : "";
   const relative = lockfile ? path.relative(path.dirname(lockfile), path.resolve(dir)).split(path.sep) : [];
-  for (const name of Object.keys(MINIMUM)) {
+  for (const name of Object.keys(targets)) {
     let found = null;
     if (lock?.packages) {
       for (let depth = relative.length; depth >= 0 && !found; depth--) {
@@ -235,9 +240,157 @@ function analyzeScript(raw, file) {
   return { uses, renders, shell, screen: renders.length > 0, pageMarks, findings, lineOf };
 }
 
+function checkNshManifest(nshJsonPath) {
+  const findings = [];
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(nshJsonPath, "utf8"));
+  } catch {
+    return findings;
+  }
+  // Library nshm manifests declare `exports` without an app theme.
+  if (manifest.exports && !manifest.theme) return findings;
+  if (manifest.theme && typeof manifest.theme === "object" && manifest.theme.cssVars) {
+    findings.push({
+      id: "N2",
+      file: nshJsonPath,
+      line: 1,
+      message: `inlines theme.cssVars in nsh.json. Reference the generated Kiso theme.json or use applyKisoTheme() from ${KISO_NSH}`,
+    });
+  }
+  return findings;
+}
+
+function analyzeNshScript(raw, file) {
+  const code = stripScriptComments(raw);
+  const lineOf = lineIndex(code);
+  const imports = parseImports(code);
+  const localName = name => {
+    for (const item of imports) for (const spec of item.names) if (spec.imported === name) return { local: spec.local, source: item.source, offset: item.offset };
+    return null;
+  };
+  const uses = {};
+  const findings = [];
+
+  for (const name of NSH_LOCAL_PRIMITIVES) {
+    const imported = localName(name);
+    const tag = imported?.local ?? name;
+    const rendered = findElements(code, tag);
+    const definition = code.match(new RegExp(`(?:function|class)\\s+${name}\\b|(?:const|let|var)\\s+${name}\\s*[=:]`));
+    if (imported || rendered.length) uses[name] = { source: imported?.source ?? (definition ? "local" : null), rendered: rendered.length > 0 };
+    if (definition) {
+      findings.push({ id: "N4", file, line: lineOf(definition.index), message: `defines its own ${name}. Use the one from ${KISO_NSH}` });
+    }
+    if (name === "ConsoleShell" && imported && imported.source !== KISO_NSH && imported.source !== "kiso-nsh") {
+      findings.push({ id: "N4", file, line: lineOf(imported.offset), message: `imports ${name} from ${imported.source}, not ${KISO_NSH}` });
+    }
+  }
+
+  for (const match of code.matchAll(/\bclass(?:Name)?\s*=\s*/g)) {
+    const start = match.index + match[0].length;
+    const first = code[start];
+    let value = "";
+    if (first === "{") value = code.slice(start, skipBalanced(code, start));
+    else if (first === '"' || first === "'") value = code.slice(start, code.indexOf(first, start + 1) + 1);
+    for (const literal of stringLiterals(value)) {
+      RAW_COLOR_CLASS.lastIndex = 0;
+      let hit;
+      while ((hit = RAW_COLOR_CLASS.exec(literal.value))) {
+        findings.push({
+          id: "N3",
+          file,
+          line: lineOf(start + literal.offset + hit.index),
+          message: `raw color class "${hit[0]}". Use Kiso semantic tokens instead`,
+        });
+      }
+    }
+  }
+
+  const desktopImport = imports.find(item => item.source === "nsh/desktop");
+  if (desktopImport) {
+    const usedApis = desktopImport.names.filter(spec => DESKTOP_GUARDED_APIS.has(spec.imported));
+    const hasGuard = desktopImport.names.some(spec => spec.imported === "isAvailable") || /\bdesktopApisAvailable\b/.test(code);
+    if (usedApis.length && !hasGuard) {
+      findings.push({
+        id: "N5",
+        file,
+        line: lineOf(desktopImport.offset),
+        message: `imports desktop-only API (${usedApis.map(s => s.imported).join(", ")}) from "nsh/desktop" without guarding on isAvailable / desktopApisAvailable`,
+      });
+    }
+  }
+
+  const emptyStates = findElements(code, localName("EmptyState")?.local ?? "EmptyState");
+  for (const element of emptyStates) {
+    for (const attr of element.attrs) {
+      if (attr.name === "action" || attr.name === "actions") {
+        findings.push({ id: "S4", file, line: lineOf(attr.start), message: `EmptyState takes an ${attr.name} prop. An empty state has no button` });
+      }
+    }
+    if (element.inner) {
+      for (const button of element.inner.matchAll(/<Button(?=[\s/>])/g)) {
+        findings.push({ id: "S4", file, line: lineOf(element.innerStart + button.index), message: "Button inside an EmptyState. Delete it, the header holds the action" });
+      }
+    }
+  }
+
+  const disabledAt = value => /^\{\s*false\s*\}$/.test(value ?? "") ? null : true;
+  for (const header of findElements(code, localName("PageHeader")?.local ?? "PageHeader")) {
+    const actions = header.attrs.find(attr => attr.name === "actions");
+    if (!actions?.value) continue;
+    for (const button of findElements(actions.value, "Button")) {
+      const disabled = button.attrs.find(attr => attr.name === "disabled");
+      if (disabled && disabledAt(disabled.value)) {
+        findings.push({ id: "S5", file, line: lineOf(actions.valueStart + disabled.start), message: "the PageHeader action is disabled. Hide it until the user can use it" });
+      }
+    }
+  }
+
+  const renders = SCREEN_TAGS.filter(name => findElements(code, localName(name)?.local ?? name).length);
+  const shell = renders.includes("ConsoleShell") || findElements(code, localName("AppShell")?.local ?? "AppShell").length > 0;
+  return { uses, renders, shell, screen: renders.length > 0, pageMarks: [], findings, lineOf };
+}
+
 export function checkStatic(dir) {
   const root = path.resolve(dir);
   if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${dir} is not a folder`);
+  const nshManifest = existsSync(path.join(root, "nsh.json")) ? path.join(root, "nsh.json") : null;
+  if (nshManifest) {
+    const versions = readVersionsAt(root, NSH_MINIMUM);
+    const findings = [...checkNshManifest(nshManifest)];
+    const pkg = versions[KISO_NSH];
+    if (!pkg) {
+      findings.push({ id: "N1", file: root, line: 0, message: `${KISO_NSH} not found in package-lock.json or node_modules above this folder` });
+    } else if (!pkg.link && pkg.version && compare(pkg.version, NSH_MINIMUM[KISO_NSH]) < 0) {
+      findings.push({ id: "N1", file: pkg.source, line: pkg.line, message: `${KISO_NSH} ${pkg.version} is older than ${NSH_MINIMUM[KISO_NSH]}` });
+    }
+    const files = [];
+    const shellFiles = [];
+    const all = listFiles(root);
+    for (const file of all) {
+      if (file.endsWith(".css")) continue;
+      const result = analyzeNshScript(readFileSync(file, "utf8"), file);
+      if (result.shell) shellFiles.push(file);
+      result.findings.sort((a, b) => a.line - b.line || a.id.localeCompare(b.id));
+      findings.push(...result.findings);
+      if (result.screen || result.findings.length || result.shell) {
+        files.push({ file, screen: result.screen, shell: result.shell, uses: result.uses, renders: result.renders, findings: result.findings });
+      }
+    }
+    files.sort((a, b) => a.file.localeCompare(b.file));
+    const byId = {};
+    for (const finding of findings) byId[finding.id] = (byId[finding.id] ?? 0) + 1;
+    return {
+      mode: "static",
+      target: "nsh",
+      dir: root,
+      versions: { kisoNsh: pkg && { version: pkg.version, link: pkg.link, source: pkg.source } },
+      shellFiles,
+      files,
+      findings,
+      summary: { scanned: all.length, screens: files.filter(item => item.screen).length, findings: findings.length, byId },
+    };
+  }
   const versions = readVersions(root);
   const findings = versionFindings(versions, root);
   const files = [];
@@ -286,9 +439,13 @@ export function formatStatic(report) {
   const out = [];
   const rel = file => path.relative(report.dir, file) || ".";
   const version = item => item ? (item.link ? "workspace link" : item.version ?? "unknown") : "not found";
-  out.push(`kiso ${version(report.versions.kiso)}, kiso-react ${version(report.versions.kisoReact)}`);
+  out.push(
+    report.target === "nsh"
+      ? `kiso-nsh ${version(report.versions.kisoNsh)}`
+      : `kiso ${version(report.versions.kiso)}, kiso-react ${version(report.versions.kisoReact)}`,
+  );
   out.push(`shell: ${report.shellFiles.length ? report.shellFiles.map(rel).join(", ") : "none found"}`);
-  const project = report.findings.filter(finding => finding.id === "P1");
+  const project = report.findings.filter(finding => finding.id === "P1" || finding.id === "N1" || finding.id === "N2");
   for (const finding of project) out.push(`  ${finding.id}  ${finding.line ? `${finding.file}:${finding.line}` : finding.file}  ${finding.message}`);
   for (const item of report.files) {
     out.push("");

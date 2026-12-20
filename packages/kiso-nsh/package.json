@@ -1,0 +1,56 @@
+{
+  "name": "@momoi-labs/kiso-nsh",
+  "version": "0.1.0",
+  "description": "Kiso design-system components, themes, fonts, and icons for Native Shell (nsh)",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/momoi-labs/blueprint.git",
+    "directory": "packages/kiso-nsh"
+  },
+  "files": [
+    "src/",
+    "assets/",
+    "tokens/",
+    "nsh.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.tsx",
+      "default": "./src/index.tsx"
+    },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "default": "./src/theme.ts"
+    },
+    "./fonts": {
+      "types": "./src/fonts.ts",
+      "default": "./src/fonts.ts"
+    },
+    "./fonts/bundled": {
+      "types": "./src/bundled-fonts.ts",
+      "default": "./src/bundled-fonts.ts"
+    },
+    "./icons": {
+      "types": "./src/icons.tsx",
+      "default": "./src/icons.tsx"
+    },
+    "./theme.json": "./tokens/theme.json",
+    "./themes.json": "./tokens/themes.json"
+  },
+  "types": "./src/index.tsx",
+  "scripts": {
+    "build": "node ../../scripts/build-kiso-nsh.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@momoi-labs/kiso": "^1.21.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

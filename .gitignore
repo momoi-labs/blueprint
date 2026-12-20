@@ -10,6 +10,9 @@ packages/kiso/tokens/
 packages/kiso/LICENSE
 packages/kiso/README.md
 packages/kiso-react/dist/
+packages/kiso-nsh/tokens/
+packages/kiso-nsh/LICENSE
+.nsh/
 scripts/fixtures/dist/
 *.tgz
 
