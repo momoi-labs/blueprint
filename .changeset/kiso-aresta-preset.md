@@ -2,6 +2,7 @@
 "@momoi-labs/kiso": minor
 "@momoi-labs/kiso-react": minor
 "@momoi-labs/kiso-nsh": minor
+"kiso-tokens": minor
 ---
 
 Add the Aresta preset, inspired by the Aresta Omarchy themes and macOS System Settings:
