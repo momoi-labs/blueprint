@@ -23,6 +23,7 @@ import {
   ConsoleShell,
   createDock,
   createOmarchyThemeOverrides,
+  isPhoneViewport,
   createThemeController,
   createToastController,
   DashboardGrid,
@@ -259,7 +260,7 @@ export function App() {
         <Card>
           <CardHeader>
             <CardTitle>Theme & Accent Selectors</CardTitle>
-            <CardDescription>Compact and cards ThemeSelector, 15 accents with live miniature UI preview, and Look drawer.</CardDescription>
+            <CardDescription>Compact and cards ThemeSelector, 16 accents with live miniature UI preview, and Look drawer.</CardDescription>
           </CardHeader>
           <CardContent>
             <View class="gap-4">
@@ -599,7 +600,7 @@ export function App() {
             title="Palette"
             description="Apply an Omarchy palette through createOmarchyThemeOverrides."
             control={
-              <View class="flex-row flex-wrap gap-2">
+              <View class={`flex-row flex-wrap justify-end gap-2 ${isPhoneViewport() ? "max-w-[180px]" : ""}`.trim()}>
                 {OMARCHY_PALETTES.map((palette) => (
                   <Button
                     label={palette.name}

@@ -573,6 +573,11 @@ separated by space instead of rules. The top bar drops its divider. Put
 a nav icon in `.aresta-icon-badge` for the colored square. Settings sections
 show their title above a 12px rounded card with inset row dividers.
 
+In `kiso-nsh`, `AppShell` takes `sidebarHeader` for a slot above the nav, such
+as a search field, and each `NavItem` takes `iconElement` for a custom icon
+such as the colored square. Without `brand` or `sidebarHeader`, the Aresta
+sidebar skips its empty header bar.
+
 ## Header variants
 
 `headerVariant="plain"` forwards to Header in sidebar and topbar layouts.

@@ -17,6 +17,7 @@ export interface NavItem {
   id: string;
   label: string;
   icon?: KisoIconName;
+  iconElement?: JSX.Element;
   badge?: string;
   /** Optional section heading rendered above the first item of a group in the sidebar. */
   group?: string;
@@ -142,6 +143,7 @@ export interface AppShellProps {
   onSelectNav?: (id: string) => void;
   headerStart?: JSX.Element;
   headerEnd?: JSX.Element;
+  sidebarHeader?: JSX.Element;
   sidebarFooter?: JSX.Element;
   banner?: JSX.Element;
   children?: JSX.Element;
@@ -203,9 +205,11 @@ export function AppShell(props: AppShellProps) {
                     <View class="absolute -left-2 top-1 bottom-1 w-0.5 rounded-full bg-link" />
                   ) : null
                 }
-                {item.icon ? (
-                  <View class="relative w-4 h-4 shrink-0 items-center justify-center">
-                    <Icon name={item.icon} size={16} tone={active() ? (aresta() ? "primary-foreground" : "primary") : "muted"} />
+                {item.iconElement || item.icon ? (
+                  <View class={`relative shrink-0 items-center justify-center ${item.iconElement ? "" : "w-4 h-4"}`.trim()}>
+                    {item.iconElement ?? (
+                      <Icon name={item.icon!} size={16} tone={active() ? (aresta() ? "primary-foreground" : "primary") : "muted"} />
+                    )}
                     {() =>
                       isCompact() && item.dot ? (
                         <View class="absolute -top-0.5 -right-1.5">
@@ -312,61 +316,66 @@ export function AppShell(props: AppShellProps) {
               reduceMotion() ? "" : "transition-all duration-150"
             } ${collapsed() ? "w-[60px]" : "w-[232px]"}`.trim()}
           >
-            <View
-              class={`${
-                isInset() && kisoAppearance().brandBar === "full"
-                  ? "h-[69px] pt-3 bg-transparent border-b-0"
-                  : aresta()
-                    ? "h-14 bg-transparent"
-                    : "h-14 border-b-2 border-b-primary bg-accent-surface"
-              } pl-4 pr-3 flex-row items-center justify-between overflow-hidden`}
-            >
-              {() =>
-                collapsed() ? (
-                  props.brand ? (
-                    <BaseButton
-                      accessibilityLabel="Expand sidebar"
-                      onMouseEnter={() => railHovered.set(true)}
-                      onMouseLeave={() => railHovered.set(false)}
-                      onPress={() => {
-                        railHovered.set(false);
-                        collapsed.set(false);
-                      }}
-                      class="w-7 h-7 rounded-(--radius) items-center justify-center focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {() =>
-                        railHovered() ? (
-                          <Icon name="panel-left-open" size={18} tone="primary" />
-                        ) : (
-                          <BrandMark {...props.brand!} name={undefined} subtitle={undefined} size={props.brand!.size ?? 28} />
-                        )
-                      }
-                    </BaseButton>
-                  ) : (
-                    <IconButton
-                      accessibilityLabel="Expand sidebar"
-                      icon="panel-left-open"
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => collapsed.set(false)}
-                    />
-                  )
-                ) : (
-                  <>
-                    {props.brand ? <BrandMark {...props.brand} size={props.brand.size ?? 28} /> : <View />}
-                    {togglePlacement() === "sidebar" ? (
-                      <IconButton
-                        accessibilityLabel="Collapse sidebar"
-                        icon="panel-left-close"
-                        size="xs"
-                        variant="ghost"
-                        onPress={() => collapsed.set(true)}
-                      />
-                    ) : null}
-                  </>
-                )
-              }
-            </View>
+            {() =>
+              aresta() && !props.brand && !props.sidebarHeader && !collapsed() && togglePlacement() !== "sidebar" ? null : (
+                <View
+                  class={`${
+                    isInset() && kisoAppearance().brandBar === "full"
+                      ? "h-[69px] pt-3 bg-transparent border-b-0"
+                      : aresta()
+                        ? "h-14 bg-transparent"
+                        : "h-14 border-b-2 border-b-primary bg-accent-surface"
+                  } pl-4 pr-3 flex-row items-center justify-between overflow-hidden`}
+                >
+                  {() =>
+                    collapsed() ? (
+                      props.brand ? (
+                        <BaseButton
+                          accessibilityLabel="Expand sidebar"
+                          onMouseEnter={() => railHovered.set(true)}
+                          onMouseLeave={() => railHovered.set(false)}
+                          onPress={() => {
+                            railHovered.set(false);
+                            collapsed.set(false);
+                          }}
+                          class="w-7 h-7 rounded-(--radius) items-center justify-center focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {() =>
+                            railHovered() ? (
+                              <Icon name="panel-left-open" size={18} tone="primary" />
+                            ) : (
+                              <BrandMark {...props.brand!} name={undefined} subtitle={undefined} size={props.brand!.size ?? 28} />
+                            )
+                          }
+                        </BaseButton>
+                      ) : (
+                        <IconButton
+                          accessibilityLabel="Expand sidebar"
+                          icon="panel-left-open"
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => collapsed.set(false)}
+                        />
+                      )
+                    ) : (
+                      <>
+                        {props.brand ? <BrandMark {...props.brand} size={props.brand.size ?? 28} /> : <View />}
+                        {togglePlacement() === "sidebar" ? (
+                          <IconButton
+                            accessibilityLabel="Collapse sidebar"
+                            icon="panel-left-close"
+                            size="xs"
+                            variant="ghost"
+                            onPress={() => collapsed.set(true)}
+                          />
+                        ) : null}
+                      </>
+                    )
+                  }
+                </View>
+              )
+            }
+            {() => (!collapsed() && props.sidebarHeader ? <View class="px-2 pt-2">{props.sidebarHeader}</View> : null)}
             {renderNavList(() => collapsed())}
             {() =>
               !collapsed() && props.sidebarFooter ? (
@@ -508,6 +517,7 @@ export function ConsoleShell(props: ConsoleShellProps) {
       navItems={props.navItems}
       activeNavId={props.activeNavId}
       onSelectNav={props.onSelectNav}
+      sidebarHeader={props.sidebarHeader}
       sidebarFooter={props.sidebarFooter}
       banner={props.banner}
       accessibilityLabel={props.accessibilityLabel}
