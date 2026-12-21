@@ -1,0 +1,7 @@
+{
+  "extends": "./.nsh/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["App.tsx", "App.test.tsx", "src/**/*.ts", "src/**/*.tsx"]
+}

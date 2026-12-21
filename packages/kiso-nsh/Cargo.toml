@@ -1,0 +1,12 @@
+[package]
+name = "kiso-nsh"
+version = "0.1.0"
+edition = "2021"
+description = "Kiso design-system components, themes, fonts, and icons for Native Shell (nsh)"
+license = "MIT"
+homepage = "https://kiso.momoi-labs.dev"
+repository = "https://github.com/momoi-labs/blueprint"
+keywords = ["nshm", "native-shell", "kiso", "design-system", "ui"]
+categories = ["gui"]
+readme = "README.md"
+include = ["src/**", "tokens/**", "assets/**", "nsh.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]

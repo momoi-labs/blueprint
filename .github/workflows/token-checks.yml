@@ -36,8 +36,11 @@ jobs:
           test -s tokens/build/tokens.json
           test -s tokens/build/tokens.d.ts
           test -s tokens/build/tokens.scss
+          test -s tokens/build/nsh/theme.json
+          test -s tokens/build/nsh/themes.json
           test -s crates/kiso-tokens/src/tokens.rs
-          git diff --exit-code -- tokens/build/ crates/kiso-tokens/src/tokens.rs
+          node scripts/generate-nsh-assets.mjs --check
+          git diff --exit-code -- tokens/build/ crates/kiso-tokens/src/tokens.rs packages/kiso-nsh/src/generated/
       - name: Check component token references
         run: node scripts/check-component-token-refs.mjs
 
