@@ -93,6 +93,7 @@ import {
   type DockPanel,
   type FilterToken,
   type KisoAccent,
+  type KisoColorSchemePreference,
   type NavItem,
   type TimeRangePreset,
 } from "@momoi-labs/kiso-nsh";
@@ -137,6 +138,7 @@ export function App() {
   const section = signal<string>(env.KISO_GALLERY_SECTION ?? "controls");
   const scope = signal("prod-sa");
   const followTeacher = signal(true);
+  const preferenceBeforePalette = signal<KisoColorSchemePreference | undefined>(undefined);
   const acceptTerms = signal(false);
   const density = signal<"comfortable" | "compact">("comfortable");
   const deployMode = signal<"canary" | "bluegreen">("canary");
@@ -607,12 +609,23 @@ export function App() {
                     size="sm"
                     onPress={() => {
                       const { mode, light, dark } = createOmarchyThemeOverrides(palette);
+                      if (preferenceBeforePalette() === undefined) preferenceBeforePalette.set(themeCtrl.preference());
                       themeCtrl.setOverrides({ light, dark });
                       themeCtrl.setPreference(mode);
                     }}
                   />
                 ))}
-                <Button label="Reset palette" size="sm" variant="ghost" onPress={() => themeCtrl.setOverrides(undefined)} />
+                <Button
+                  label="Reset palette"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => {
+                    themeCtrl.setOverrides(undefined);
+                    const previous = preferenceBeforePalette();
+                    if (previous) themeCtrl.setPreference(previous);
+                    preferenceBeforePalette.set(undefined);
+                  }}
+                />
               </View>
             }
           />

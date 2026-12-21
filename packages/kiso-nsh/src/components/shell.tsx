@@ -317,7 +317,7 @@ export function AppShell(props: AppShellProps) {
             } ${collapsed() ? "w-[60px]" : "w-[232px]"}`.trim()}
           >
             {() =>
-              aresta() && !props.brand && !props.sidebarHeader && !collapsed() && togglePlacement() !== "sidebar" ? null : (
+              !props.brand && !collapsed() && togglePlacement() !== "sidebar" && (aresta() || props.sidebarHeader) ? null : (
                 <View
                   class={`${
                     isInset() && kisoAppearance().brandBar === "full"
