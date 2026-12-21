@@ -6662,6 +6662,9 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 [data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .icon { color: currentColor; }
 [data-visual-style="aresta"] .sidebar .nav-item::before,
 [data-visual-style="aresta"] .sidebar nav:not(.nav-row):is(:dir(ltr), :dir(rtl))::before { content: none; }
+[data-visual-style="aresta"] :is(.sidebar, .app-shell-drawer) [data-slot="navigation"] > .nav-group + .nav-group {
+  margin-block-start: var(--spacing-lg); padding-block-start: 0; border-block-start: 0;
+}
 @media (min-width: 1024px) {
   [data-visual-style="aresta"] .app-shell > .sidebar {
     top: var(--spacing-sm); margin: var(--spacing-sm);
