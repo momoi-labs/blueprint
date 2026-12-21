@@ -1,4 +1,4 @@
-import type { KisoNshModeVars } from "./generated/themes";
+import { KISO_NSH_THEMES, type KisoNshModeVars, type KisoNshSyntaxToken } from "./generated/themes";
 
 export interface OmarchyColors {
   background: string;
@@ -18,11 +18,16 @@ type Rgb = [number, number, number];
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 const DARK_INK: Rgb = [17, 17, 19];
+const HEX = /^#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const MIX_SCALES = [1, 0.75, 0.5, 0.25, 0];
+
+const STATUS_ROLES = ["success", "warning", "danger", "info"] as const;
 
 function parseHex(hex: string): Rgb {
-  const value = hex.trim().replace(/^#/, "");
-  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value.slice(0, 6);
-  if (!/^[0-9a-f]{6}$/i.test(full)) throw new Error(`Invalid hex color: ${hex}`);
+  const value = hex.trim();
+  if (!HEX.test(value)) throw new Error(`Invalid hex color: ${hex}`);
+  const digits = value.replace(/^#/, "");
+  const full = digits.length === 3 ? digits.split("").map((c) => c + c).join("") : digits.slice(0, 6);
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;
 }
 
@@ -49,32 +54,41 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 function ratio(a: Rgb, b: Rgb): number {
-  return contrastRatio(toHex(a), toHex(b));
+  const rounded = (rgb: Rgb) => parseHex(toHex(rgb));
+  const la = luminance(rounded(a));
+  const lb = luminance(rounded(b));
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-function ensureContrast(color: Rgb, against: Rgb[], min: number, toward: Rgb): Rgb {
-  let next = color;
-  for (let step = 0; step <= 50; step++) {
-    next = blend(color, toward, step / 50);
-    if (against.every((bg) => ratio(next, bg) >= min)) return next;
+function worst(color: Rgb, against: Rgb[]): number {
+  return Math.min(...against.map((bg) => ratio(color, bg)));
+}
+
+function ensureContrast(color: Rgb, against: Rgb[], min: number, preferred: Rgb): Rgb | undefined {
+  const other = preferred === WHITE ? BLACK : WHITE;
+  for (const toward of [preferred, other]) {
+    for (let step = 0; step <= 50; step++) {
+      const next = blend(color, toward, step / 50);
+      if (worst(next, against) >= min) return next;
+    }
   }
-  return next;
+  return undefined;
+}
+
+function onFill(fill: Rgb): Rgb {
+  return ratio(WHITE, fill) >= ratio(DARK_INK, fill) ? WHITE : DARK_INK;
 }
 
 function fillWithText(accent: Rgb): { fill: Rgb; text: Rgb } {
   const text = luminance(accent) > 0.3 ? DARK_INK : WHITE;
   const toward = text === WHITE ? BLACK : WHITE;
-  return { fill: ensureContrast(accent, [text], 4.5, toward), text };
+  return { fill: ensureContrast(accent, [text], 4.5, toward) ?? toward, text };
 }
 
-export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyThemeOverrides {
-  const bg = parseHex(colors.background);
-  const fgBase = parseHex(colors.foreground);
-  const accent = parseHex(colors.accent);
-  const mode = colors.mode ?? (luminance(bg) > 0.5 ? "light" : "dark");
-  const dark = mode === "dark";
+function derive(bg: Rgb, fgBase: Rgb, accent: Rgb, dark: boolean, scale: number): KisoNshModeVars | undefined {
   const inkward = dark ? WHITE : BLACK;
-  const mix = (amount: number) => blend(bg, fgBase, amount);
+  const mix = (amount: number) => blend(bg, fgBase, amount * scale);
+  const tint = (color: Rgb, amount: number) => blend(bg, color, amount * scale);
 
   const surface = mix(0.05);
   const sidebar = mix(0.06);
@@ -82,30 +96,53 @@ export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyTheme
   const muted = mix(0.09);
   const secondary = mix(0.14);
   const secondaryHover = mix(0.2);
+  const accentSurface = tint(accent, dark ? 0.16 : 0.1);
+  const accentSurfaceHover = tint(accent, dark ? 0.22 : 0.16);
   const surfaces = [bg, surface, sidebar, elevated, muted];
 
-  const foreground = ensureContrast(fgBase, [...surfaces, secondary], 4.5, inkward);
+  const foreground = ensureContrast(fgBase, [...surfaces, secondary, secondaryHover, accentSurface, accentSurfaceHover], 4.5, inkward);
+  if (!foreground) return undefined;
   const fg = (amount: number) => blend(bg, foreground, amount);
   const mutedForeground = ensureContrast(fg(0.62), surfaces, 4.5, inkward);
   const subtleForeground = ensureContrast(fg(0.45), surfaces, 3, inkward);
-  const border = fg(0.1);
   const borderStrong = ensureContrast(fg(0.4), surfaces, 3, inkward);
-  const link = ensureContrast(accent, surfaces, 4.5, inkward);
+  const link = ensureContrast(accent, [...surfaces, accentSurface], 4.5, inkward);
+  if (!mutedForeground || !subtleForeground || !borderStrong || !link) return undefined;
+  const border = fg(0.1);
 
   const { fill: primary, text: primaryForeground } = fillWithText(accent);
-  const primaryHover = ensureContrast(
-    blend(primary, primaryForeground === WHITE ? BLACK : WHITE, 0.12),
-    [primaryForeground],
-    4.5,
-    primaryForeground === WHITE ? BLACK : WHITE,
-  );
-  const accentSurface = blend(bg, accent, dark ? 0.16 : 0.1);
-  const accentSurfaceHover = blend(bg, accent, dark ? 0.22 : 0.16);
-  const selected = blend(bg, accent, dark ? 0.3 : 0.24);
+  const hoverToward = primaryForeground === WHITE ? BLACK : WHITE;
+  const primaryHover = ensureContrast(blend(primary, hoverToward, 0.12), [primaryForeground], 4.5, hoverToward) ?? hoverToward;
+  const selected = tint(accent, dark ? 0.3 : 0.24);
   const selectedForeground = ensureContrast(foreground, [selected], 4.5, inkward);
+  if (!selectedForeground) return undefined;
 
   const hex = toHex;
-  const vars: KisoNshModeVars = {
+  const seeds = KISO_NSH_THEMES.base.cssVars[dark ? "dark" : "light"];
+  const status: KisoNshModeVars = {};
+  for (const name of STATUS_ROLES) {
+    const base = parseHex(seeds[name] as string);
+    const statusSurface = tint(base, 0.12);
+    const text = ensureContrast(base, [...surfaces, statusSurface], 4.5, inkward);
+    if (!text) return undefined;
+    status[name] = hex(text);
+    status[`${name}-surface`] = hex(statusSurface);
+    status[`${name}-border`] = hex(tint(text, 0.35));
+  }
+  const danger = parseHex(status.danger as string);
+  status["danger-foreground"] = hex(onFill(danger));
+  status.destructive = status.danger;
+  status["destructive-foreground"] = status["danger-foreground"];
+
+  const syntax: Record<string, KisoNshSyntaxToken> = {};
+  for (const [name, token] of Object.entries(seeds.syntax ?? {})) {
+    if (!token.color) continue;
+    const color = ensureContrast(parseHex(token.color), surfaces, 4.5, inkward);
+    if (!color) return undefined;
+    syntax[name] = { ...token, color: hex(color) };
+  }
+
+  return {
     background: hex(bg),
     surface: hex(surface),
     "elevated-surface": hex(elevated),
@@ -134,8 +171,8 @@ export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyTheme
     primary: hex(primary),
     "primary-hover": hex(primaryHover),
     "primary-foreground": hex(primaryForeground),
-    "accent-foreground": hex(primaryForeground),
-    accent: hex(link),
+    accent: hex(accentSurface),
+    "accent-foreground": hex(foreground),
     "accent-ink": hex(link),
     link: hex(link),
     focus: hex(link),
@@ -149,6 +186,19 @@ export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyTheme
     "sidebar-accent": hex(accentSurface),
     "sidebar-accent-foreground": hex(foreground),
     "sidebar-ring": hex(link),
+    ...status,
+    syntax,
   };
-  return { mode, light: vars, dark: vars };
+}
+
+export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyThemeOverrides {
+  const bg = parseHex(colors.background);
+  const fgBase = parseHex(colors.foreground);
+  const accent = parseHex(colors.accent);
+  const mode = colors.mode ?? (luminance(bg) > 0.5 ? "light" : "dark");
+  for (const scale of MIX_SCALES) {
+    const vars = derive(bg, fgBase, accent, mode === "dark", scale);
+    if (vars) return { mode, light: vars, dark: vars };
+  }
+  throw new Error(`Cannot derive an AA-safe theme from ${colors.background}`);
 }

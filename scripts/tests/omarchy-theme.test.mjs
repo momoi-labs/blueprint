@@ -1,11 +1,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contrastRatio, createOmarchyThemeOverrides } from "../../packages/kiso-nsh/src/omarchy.ts";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith("./generated/")) return next(`${specifier}.ts`, context);
+    return next(specifier, context);
+  },
+});
+
+const { contrastRatio, createOmarchyThemeOverrides } = await import("../../packages/kiso-nsh/src/omarchy.ts");
+const { KISO_NSH_THEMES } = await import("../../packages/kiso-nsh/src/generated/themes.ts");
+
+function compose(overrides) {
+  const layers = [KISO_NSH_THEMES.base.cssVars, KISO_NSH_THEMES.accents.aresta, KISO_NSH_THEMES.neutrals.aresta, overrides];
+  const merge = (mode) =>
+    layers.reduce((acc, layer) => {
+      const patch = layer?.[mode];
+      if (!patch) return acc;
+      return { ...acc, ...patch, syntax: { ...(acc.syntax ?? {}), ...(patch.syntax ?? {}) } };
+    }, {});
+  return { light: merge("light"), dark: merge("dark") };
+}
 
 const palettes = {
   "Aresta Light": { background: "#ffffff", foreground: "#272727", accent: "#007aff", mode: "light" },
   "Aresta Dark": { background: "#1e1e1e", foreground: "#dddddd", accent: "#0a84ff", mode: "dark" },
   "Nosferatu Light": { background: "#f5f4ee", foreground: "#2d2a26", accent: "#8c6d46" },
+  "Mid gray": { background: "#aaa", foreground: "#aaa", accent: "#aaa" },
+  "Gray with white ink": { background: "#666", foreground: "#ffffff", accent: "#ffffff" },
+  "Charcoal": { background: "#444", foreground: "#e0e0e0", accent: "#4a90d9", mode: "dark" },
 };
 
 const surfaces = ["background", "surface", "elevated-surface", "sidebar", "card", "popover", "muted"];
@@ -13,7 +37,11 @@ const textPairs = [
   ["foreground", 4.5],
   ["muted-foreground", 4.5],
   ["link", 4.5],
-  ["accent", 4.5],
+  ["accent-ink", 4.5],
+  ["success", 4.5],
+  ["warning", 4.5],
+  ["danger", 4.5],
+  ["info", 4.5],
   ["subtle-foreground", 3],
   ["border-strong", 3],
 ];
@@ -25,12 +53,23 @@ const fillPairs = [
   ["card-foreground", "card", 4.5],
   ["popover-foreground", "popover", 4.5],
   ["sidebar-primary-foreground", "sidebar-primary", 4.5],
+  ["accent-foreground", "accent", 4.5],
+  ["accent-foreground", "accent-surface-hover", 4.5],
+  ["sidebar-accent-foreground", "sidebar-accent", 4.5],
+  ["foreground", "secondary-hover", 4.5],
+  ["link", "accent-surface", 4.5],
+  ["success", "success-surface", 4.5],
+  ["warning", "warning-surface", 4.5],
+  ["danger", "danger-surface", 4.5],
+  ["info", "info-surface", 4.5],
+  ["danger-foreground", "danger", 4.5],
 ];
 
 for (const [name, colors] of Object.entries(palettes)) {
   test(`${name} derives AA-safe Kiso overrides`, () => {
     const result = createOmarchyThemeOverrides(colors);
-    for (const vars of [result.light, result.dark]) {
+    const composed = compose({ light: result.light, dark: result.dark });
+    for (const vars of [composed.light, composed.dark]) {
       for (const [role, min] of textPairs) {
         for (const surface of surfaces) {
           const value = contrastRatio(vars[role], vars[surface]);
@@ -41,8 +80,20 @@ for (const [name, colors] of Object.entries(palettes)) {
         const value = contrastRatio(vars[fg], vars[bg]);
         assert.ok(value >= min, `${fg} on ${bg}: ${value.toFixed(2)} < ${min}`);
       }
-      assert.equal(vars.background, colors.background);
-      for (const value of Object.values(vars)) assert.match(value, /^#[0-9a-f]{6}$/);
+      for (const [token, value] of Object.entries(vars.syntax ?? {})) {
+        for (const surface of surfaces) {
+          const ratio = contrastRatio(value.color, vars[surface]);
+          assert.ok(ratio >= 4.5, `syntax ${token} on ${surface}: ${ratio.toFixed(2)} < 4.5`);
+        }
+      }
+      assert.equal(vars.accent, vars["accent-surface"]);
+      assert.equal(vars["accent-foreground"], vars.foreground);
+      assert.equal(vars["accent-ink"], vars.link);
+    }
+    for (const vars of [result.light, result.dark]) {
+      for (const [key, value] of Object.entries(vars)) {
+        if (key !== "syntax") assert.match(value, /^#[0-9a-f]{6}$/, key);
+      }
     }
   });
 }
@@ -61,6 +112,20 @@ test("Aresta palettes keep their window, sidebar and foreground colors", () => {
   assert.equal(dark["primary-foreground"], "#ffffff");
 });
 
+test("keeps the window color for full palettes", () => {
+  for (const name of ["Aresta Light", "Aresta Dark", "Nosferatu Light"]) {
+    const colors = palettes[name];
+    assert.equal(createOmarchyThemeOverrides(colors).light.background, colors.background);
+  }
+});
+
 test("rejects malformed colors", () => {
   assert.throws(() => createOmarchyThemeOverrides({ background: "nope", foreground: "#000000", accent: "#0000ff" }));
+  assert.throws(() => createOmarchyThemeOverrides({ background: "#123456zz", foreground: "#000000", accent: "#0000ff" }));
+});
+
+test("parses 8-digit hex by dropping alpha", () => {
+  const result = createOmarchyThemeOverrides({ background: "#ffffffff", foreground: "#272727", accent: "#007affff" });
+  assert.equal(result.light.background, "#ffffff");
+  assert.equal(result.light.link, createOmarchyThemeOverrides(palettes["Aresta Light"]).light.link);
 });
