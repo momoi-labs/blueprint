@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 // a stale version.
 // Usage: node scripts/sync-crate-version.mjs [--check]
 const crates = ['kiso-tokens', 'kiso-core', 'tui-kiso'];
+const nshCrates = [{ name: 'kiso-nsh', dir: 'packages/kiso-nsh' }];
 
 const stale = [];
 for (const name of crates) {
@@ -29,6 +30,22 @@ for (const name of crates) {
       if (required) throw new Error(`No ${name} version found in ${file}.`);
       continue;
     }
+    const synced = text.replace(pattern, `$1${version}$2`);
+    if (synced === text) continue;
+    if (process.argv.includes('--check')) stale.push(`${file} (${name} ${version})`);
+    else writeFileSync(file, synced);
+  }
+}
+
+for (const { name, dir } of nshCrates) {
+  const { version } = JSON.parse(readFileSync(`${dir}/package.json`, 'utf8'));
+  const targets = [
+    [`${dir}/Cargo.toml`, /^(version = ")[^"]+(")/m],
+    [`${dir}/nsh.json`, /("version":\s*")[^"]+(")/],
+  ];
+  for (const [file, pattern] of targets) {
+    const text = readFileSync(file, 'utf8');
+    if (!pattern.test(text)) throw new Error(`No ${name} version found in ${file}.`);
     const synced = text.replace(pattern, `$1${version}$2`);
     if (synced === text) continue;
     if (process.argv.includes('--check')) stale.push(`${file} (${name} ${version})`);

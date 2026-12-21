@@ -10,6 +10,9 @@ packages/kiso/tokens/
 packages/kiso/LICENSE
 packages/kiso/README.md
 packages/kiso-react/dist/
+packages/kiso-nsh/tokens/
+packages/kiso-nsh/LICENSE
+.nsh/
 scripts/fixtures/dist/
 *.tgz
 
@@ -20,3 +23,5 @@ scripts/fixtures/dist/
 /crates/kiso-tokens/target/
 /crates/tui-kiso/target/
 /crates/kiso-core/target/
+/packages/kiso-nsh/target/
+/packages/kiso-nsh/Cargo.lock

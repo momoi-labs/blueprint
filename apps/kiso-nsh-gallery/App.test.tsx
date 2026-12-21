@@ -1,0 +1,237 @@
+import { signal } from "nsh";
+import { describe, expect, open, test } from "nsh/test";
+import {
+  composeKisoTheme,
+  createAudioPreviewController,
+  createToastController,
+  isLogAtBottom,
+  isPlayPreviewKey,
+  setKisoRegisteredFonts,
+  validateDroppedFiles,
+  type AudioPreviewPlayer,
+} from "@momoi-labs/kiso-nsh";
+
+function findNode(root: any, predicate: (node: any) => boolean): any {
+  if (!root) return null;
+  if (predicate(root)) return root;
+  for (const child of root.children ?? []) {
+    const hit = findNode(child, predicate);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+describe("@momoi-labs/kiso-nsh full parity contract", () => {
+  test("boots bundled Kiso fonts and toggles Switch, Checkbox, and Toast", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 800, platform: "web" });
+    await app.waitFor("text:Kiso NSH Controls");
+    expect(app.shows("PostgreSQL 19 · Local")).toBe(true);
+    // Bundled Inter font registered before mount
+    expect(app.texts().some((t) => t.includes("Fonts: Inter"))).toBe(true);
+
+    const swBefore = findNode(app.accessibility(), (n) => n.role === "switch" && n.name === "Follow instructor");
+    expect(swBefore?.checked).toBe("true");
+    await app.press("role:switch[Follow instructor]");
+    const swAfter = findNode(app.accessibility(), (n) => n.role === "switch" && n.name === "Follow instructor");
+    expect(swAfter?.checked).toBe("false");
+
+    await app.press("role:checkbox[Confirm deployment]");
+    const cbAfter = findNode(app.accessibility(), (n) => n.role === "checkbox" && n.name === "Confirm deployment");
+    expect(cbAfter?.checked).toBe("true");
+
+    await app.press("role:button[Notify]");
+    await app.waitFor("text:Saved settings");
+  });
+
+  test("switches accents, OKLCH tinted neutral, corners, manga borders, and dark mode live", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 800, platform: "web" });
+    await app.waitFor("text:Kiso NSH Controls");
+    await app.press("role:radio[Dark theme]");
+    expect(findNode(app.accessibility(), (n) => n.role === "radio" && n.name === "Dark theme")?.checked).toBe("true");
+
+    await app.press("role:button[Cobalt]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Cobalt")?.selected).toBe(true);
+
+    // Open Look drawer and verify presets, Frame tab, and Canvas tab all toggle live
+    await app.press("role:button[Look: Custom]");
+    await app.waitFor("text:PRESETS");
+    await app.press("role:button[Preset: Keiko (Pine)]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Preset: Keiko (Pine)")?.selected).toBe(true);
+    await app.press("role:button[Neutral: Tinted]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Neutral: Tinted")?.selected).toBe(true);
+
+    await app.press("role:tab[Frame]");
+    await app.press("role:button[Corner type: Pixel classic]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Corner type: Pixel classic")?.selected).toBe(true);
+    await app.press("role:button[Corner marks: Outer brackets]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Corner marks: Outer brackets")?.selected).toBe(true);
+    await app.press("role:button[Border style: Manga panel]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Border style: Manga panel")?.selected).toBe(true);
+
+    await app.press("role:tab[Canvas]");
+    await app.press("role:button[Canvas background: Fine grid]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Canvas background: Fine grid")?.selected).toBe(true);
+  });
+
+  test("renders Data, Charts, Diagram, Sparklines, DashboardGrid, and EmptyState", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 800, platform: "web" });
+    await app.waitFor("text:Kiso NSH Controls");
+    await app.press("role:button[Data & Charts]");
+    await app.waitFor("text:Data, Charts & Diagrams");
+    expect(app.shows("Query Throughput")).toBe(true);
+    expect(app.shows("NSH Client")).toBe(true);
+    expect(app.shows("Functions in PostgreSQL")).toBe(true);
+    await app.press("role:button[Toggle Reads series]");
+    await app.press("role:button[Toggle Reads series]");
+
+    await app.press("role:tab[Metrics]");
+    await app.waitFor("text:Storage & Compute");
+    expect(app.shows("Storage quota")).toBe(true);
+
+    await app.press("role:tab[Empty]");
+    await app.waitFor("text:No snapshots yet");
+  });
+
+  test("renders CodeEditor, MarkdownEditor, TestRunner, OutputPanel, and floating DockWorkspace", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 800, platform: "linux" });
+    await app.waitFor("text:Kiso NSH Controls");
+    await app.press("role:button[Code & Lab]");
+    await app.waitFor("text:Code, Markdown & Lab");
+    expect(app.shows("pgTAP Assertions")).toBe(true);
+    expect(app.shows("DIAGNOSTICS")).toBe(true);
+
+    await app.press("role:button[Float SQL Lab]");
+    expect(Boolean(findNode(app.accessibility(), (n) => n.name === "Floating SQL Lab"))).toBe(true);
+  });
+
+  test("renders Pages, Settings, PresenterView, Loud Alerts, Dialog, and phone layout", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 800, platform: "web" });
+    await app.waitFor("text:Kiso NSH Controls");
+
+    await app.press("role:button[Pages & Deck]");
+    await app.waitFor("text:Pages, Settings & Presentation");
+    expect(app.shows("Kiso on Native Shell")).toBe(true);
+    await app.press("role:button[Next slide]");
+    await app.waitFor("text:Zero raw colors");
+
+    await app.press("role:button[Overlays]");
+    await app.waitFor("text:Scheduled maintenance");
+    await app.press("role:button[Open Dialog]");
+    await app.waitFor("text:Confirm release");
+    await app.press("role:button[Confirm]");
+    await app.waitFor("text:Release confirmed");
+
+    const phoneApp = await open("App.tsx", { width: 390, height: 844, platform: "web" });
+    await phoneApp.waitFor("text:Kiso NSH Controls");
+    await phoneApp.press("role:tab[Pages & Deck]");
+    await phoneApp.waitFor("text:Pages, Settings & Presentation");
+  });
+
+  test("resets toast controller pause state after clear and last dismiss", async () => {
+    const controller = createToastController(500);
+    controller.show({ title: "First", durationMs: 200 });
+    controller.setPaused(true);
+    controller.clear();
+
+    controller.show({ title: "After clear", durationMs: 20 });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(controller.items().length).toBe(0);
+
+    const id = controller.show({ title: "Second", durationMs: 200 });
+    controller.setPaused(true);
+    controller.dismiss(id);
+
+    controller.show({ title: "After last dismiss", durationMs: 20 });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(controller.items().length).toBe(0);
+  });
+
+  test("preserves registered font families across accent and typeface changes", () => {
+    setKisoRegisteredFonts({ sans: "Inter", heading: "Inter", mono: "Kiso Mono" });
+    const pine = composeKisoTheme({ accent: "pine", neutral: "tinted" });
+    expect(pine.cssVars.theme["font-sans"]).toBe("Inter");
+    expect(pine.cssVars.theme["font-mono"]).toBe("Kiso Mono");
+
+    const dmSans = composeKisoTheme({ accent: "violet", typeface: "dm-sans" });
+    expect(String(dmSans.cssVars.theme["font-sans"])).toContain("DM Sans");
+    expect(dmSans.cssVars.theme["font-mono"]).toBe("Kiso Mono");
+  });
+
+  test("validates FileDropzone selections as a whole batch and LogView 8px follow threshold", () => {
+    const png = { name: "cover.png", type: "image/png", size: 120, file: {} as File };
+    const pdf = { name: "doc.pdf", type: "application/pdf", size: 240, file: {} as File };
+
+    const multiReject = validateDroppedFiles([png, png], { accept: "image/*", multiple: false });
+    expect(multiReject.accepted.length).toBe(0);
+    expect(multiReject.rejected.length).toBe(2);
+    expect(multiReject.rejected[0].reason).toBe("multiple");
+
+    const typeReject = validateDroppedFiles([png, pdf], { accept: ".png,image/jpeg", multiple: true });
+    expect(typeReject.accepted.length).toBe(0);
+    expect(typeReject.rejected.length).toBe(1);
+    expect(typeReject.rejected[0].reason).toBe("type");
+
+    const valid = validateDroppedFiles([png], { accept: ["png"], multiple: false });
+    expect(valid.accepted.length).toBe(1);
+    expect(valid.rejected.length).toBe(0);
+
+    expect(isLogAtBottom(292, 500, 200)).toBe(true);
+    expect(isLogAtBottom(291, 500, 200)).toBe(false);
+    expect(isPlayPreviewKey({ key: "Enter", ctrlKey: true })).toBe(true);
+    expect(isPlayPreviewKey({ key: "Enter", shiftKey: true, ctrlKey: true })).toBe(false);
+  });
+
+  test("AudioPreview stops and disposes immediately when src changes during playback", () => {
+    const events: string[] = [];
+    const makePlayer = (src: string): AudioPreviewPlayer => ({
+      on: () => () => undefined,
+      play: () => {
+        events.push(`play:${src}`);
+        return Promise.resolve();
+      },
+      pause: () => {
+        events.push(`pause:${src}`);
+      },
+      seek: () => undefined,
+      dispose: () => {
+        events.push(`dispose:${src}`);
+      },
+    });
+
+    const src = signal("chime-a.wav");
+    const states: boolean[] = [];
+    const first = createAudioPreviewController(() => src(), {
+      createPlayer: (s) => {
+        events.push(`create:${s}`);
+        return makePlayer(s);
+      },
+      onPlayStateChange: (playing) => states.push(playing),
+    });
+
+    // Lazy: nothing created until pressed.
+    expect(events.length).toBe(0);
+
+    first.toggle();
+    expect(first.playing()).toBe(true);
+    expect(events).toEqual(["create:chime-a.wav", "play:chime-a.wav"]);
+
+    // Changing src while playing stops and disposes without another press.
+    src.set("chime-b.wav");
+    expect(first.playing()).toBe(false);
+    expect(states).toEqual([true, false]);
+    expect(events.includes("pause:chime-a.wav")).toBe(true);
+    expect(events.includes("dispose:chime-a.wav")).toBe(true);
+
+    // Single-active playback: starting a second preview pauses the first.
+    const second = createAudioPreviewController(() => "chime-c.wav", {
+      createPlayer: (s) => makePlayer(s),
+    });
+    first.toggle();
+    expect(first.playing()).toBe(true);
+    second.toggle();
+    expect(first.playing()).toBe(false);
+    expect(second.playing()).toBe(true);
+    second.dispose();
+    first.dispose();
+  });
+});

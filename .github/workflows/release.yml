@@ -47,8 +47,10 @@ jobs:
         if: steps.changesets.outputs['has-changesets'] == 'false'
         run: |
           new=""
-          for name in kiso-tokens kiso-core tui-kiso; do
-            version=$(node -p "require('./crates/$name/package.json').version")
+          for spec in kiso-tokens:crates/kiso-tokens kiso-core:crates/kiso-core tui-kiso:crates/tui-kiso kiso-nsh:packages/kiso-nsh; do
+            name="${spec%%:*}"
+            dir="${spec#*:}"
+            version=$(node -p "require('./$dir/package.json').version")
             status=$(curl -s -o /dev/null -w '%{http_code}' -A 'momoi-labs/blueprint release' "https://crates.io/api/v1/crates/$name")
             case "$status" in
               200) ;;
@@ -58,7 +60,7 @@ jobs:
             status=$(curl -s -o /dev/null -w '%{http_code}' -A 'momoi-labs/blueprint release' "https://crates.io/api/v1/crates/$name/$version")
             case "$status" in
               200) echo "$name $version is already on crates.io." ;;
-              404) new="$new $name" ;;
+              404) new="$new $spec" ;;
               *) echo "crates.io answered $status for $name $version." && exit 1 ;;
             esac
           done
@@ -70,8 +72,13 @@ jobs:
       - name: Publish the new crate versions
         if: steps.crate.outputs.new != ''
         run: |
-          for name in ${{ steps.crate.outputs.new }}; do
-            cargo publish --manifest-path "crates/$name/Cargo.toml"
+          for spec in ${{ steps.crate.outputs.new }}; do
+            name="${spec%%:*}"
+            dir="${spec#*:}"
+            if [ "$name" = "kiso-nsh" ]; then
+              npm run build --workspace=@momoi-labs/kiso-nsh
+            fi
+            cargo publish --manifest-path "$dir/Cargo.toml"
           done
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}

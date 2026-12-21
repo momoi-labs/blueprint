@@ -1,0 +1,74 @@
+name: NSH package checks
+
+on:
+  pull_request:
+    paths:
+      - "package*.json"
+      - "tokens/**"
+      - "style-dictionary.config.*"
+      - "packages/kiso-nsh/**"
+      - "packages/kiso-check/**"
+      - "apps/kiso-nsh-gallery/**"
+      - "apps/tabi-smoke-nsh/**"
+      - "scripts/generate-nsh-assets.mjs"
+      - "scripts/build-kiso-nsh.mjs"
+      - ".github/workflows/nsh-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "package*.json"
+      - "tokens/**"
+      - "style-dictionary.config.*"
+      - "packages/kiso-nsh/**"
+      - "packages/kiso-check/**"
+      - "apps/kiso-nsh-gallery/**"
+      - "apps/tabi-smoke-nsh/**"
+      - "scripts/generate-nsh-assets.mjs"
+      - "scripts/build-kiso-nsh.mjs"
+      - ".github/workflows/nsh-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nsh:
+    name: Check and test @momoi-labs/kiso-nsh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Native Shell (nsh 0.10.0)
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.10.0 sh
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          "$HOME/.nsh/bin/nsh" --version | grep -q "0.10.0"
+      - name: Build tokens and @momoi-labs/kiso-nsh
+        run: |
+          npm run build
+          npm run build --workspace=@momoi-labs/kiso-nsh
+          node scripts/generate-nsh-assets.mjs --check
+          node scripts/check-nsh-parity.mjs
+      - name: Run @momoi-labs/kiso-check (static + NSH tests)
+        run: |
+          npm test --workspace=@momoi-labs/kiso-check
+          node packages/kiso-check/bin/kiso-check.mjs apps/kiso-nsh-gallery
+          node packages/kiso-check/bin/kiso-check.mjs apps/tabi-smoke-nsh
+      - name: Type check and run headless tests (kiso-nsh-gallery)
+        working-directory: apps/kiso-nsh-gallery
+        run: |
+          nsh check --format json
+          nsh test
+      - name: Type check and run headless tests (tabi-smoke-nsh)
+        working-directory: apps/tabi-smoke-nsh
+        run: |
+          nsh check --format json
+          nsh test
+      - name: Run Web target tests
+        run: |
+          (cd apps/kiso-nsh-gallery && nsh test --target web)
+          (cd apps/tabi-smoke-nsh && nsh test --target web)

@@ -1,0 +1,11 @@
+{
+  "name": "Kiso NSH Gallery",
+  "id": "dev.momoilabs.kiso.nsh.gallery",
+  "version": "0.1.0",
+  "theme": "../../tokens/build/nsh/theme.json",
+  "capabilities": {
+    "process": {
+      "env": ["KISO_GALLERY_THEME", "KISO_GALLERY_ACCENT", "KISO_GALLERY_SECTION"]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+# kiso-nsh
+
+Kiso design-system components, generated NSH themes, bundled fonts, and tinted vector icons for **Native Shell (`nsh` >= 0.10.0)** across Web, Linux (GTK 4), macOS (AppKit), Windows, iOS, and Android.
+
+Published on [crates.io](https://crates.io/crates/kiso-nsh) as an `nshm` package.
+
+## Quick start
+
+1. Add `kiso-nsh` to your NSH app:
+
+```sh
+nsh add kiso-nsh
+```
+
+2. Load the bundled Kiso fonts (`Inter` + `JetBrains Mono`, automatically using `"Kiso Mono"` on Linux GTK 4 to avoid Fontconfig `48-guessfamily.conf` hijacking), compose any Kiso axes, and mount:
+
+```tsx
+import { mount, signal, View } from "nsh";
+import {
+  applyKisoTheme,
+  Badge,
+  Button,
+  CodeEditor,
+  ConsoleShell,
+  loadBundledKisoFonts,
+  PageHeader,
+  Switch,
+} from "kiso-nsh";
+
+applyKisoTheme({ accent: "pine", neutral: "tinted" });
+
+function App() {
+  const follow = signal(true);
+  const sql = signal("SELECT now();");
+
+  return (
+    <ConsoleShell brand={{ preset: "kiso", name: "Keiko" }}>
+      <View class="p-4 gap-4 flex-1">
+        <PageHeader title="SQL Lab" actions={<Button variant="primary" label="Run" icon="play" />} />
+        <Switch label="Follow instructor" checked={follow()} onChange={(v) => follow.set(v)} />
+        <Badge tone="success" icon="circle-check">PostgreSQL 19 · Local</Badge>
+        <CodeEditor language="sql" value={sql()} onChange={(v) => sql.set(v)} />
+      </View>
+    </ConsoleShell>
+  );
+}
+
+void loadBundledKisoFonts().finally(() => mount(App));
+```
+
+## Parity and capabilities
+
+- **Token parity:** all 74 semantic tokens, syntax tokens, 15 accents, 5 neutrals (including per-accent OKLCH `tinted`), `primary: "contrast"`, and `typeface: "dm-sans"` generated from `tokens/tokens.json` and checked by `scripts/check-nsh-parity.mjs`.
+- **Component catalog (95/95 `@momoi-labs/kiso-react` modules):** core controls (`nsh/base`), forms and filters (`Combobox`, `ChipInput`, `FilterInput`, `DetailSelect`, `FileDropzone`), console pages (`ListPage`, `DetailPage`, `FormPage`, `SettingsSection`, `ScopeSwitcher`, `Lifecycle`, `CommandPalette`), data and charts (`Chart`, `ChartLegend`, `Sparkline`, `Diagram`, `TimeRangeControl`, `PaneGrid`, `DashboardGrid`, `Table`), code and lab (`CodeEditor`, `CodeBlock`, `MarkdownEditor`, `OutputPanel`, `TestRunner`, `DockWorkspace`), and site/presentation (`SiteSection`, `FeatureGrid`, `WindowFrame`, `Slide`, `PresenterView`).
+- **Kiso appearance axes:** 11 official Kiso presets + `Keiko (Pine)`, 9 vector border styles, 4 corner styles, 5 corner mark types, `frameScope` (`panels` / `all`), `panelFill` (`solid` / `translucent` / `glass`), 15 canvas backgrounds, and `Alert` / `Toast` `loud` variants.
+- **Bundled OFL fonts and tinted icons:** `Inter` (400-700) + `JetBrains Mono` / Linux-safe `Kiso Mono` (400-700) via `loadBundledKisoFonts()`, plus monochrome Lucide SVG data URIs tinted natively via `tint-*`.
