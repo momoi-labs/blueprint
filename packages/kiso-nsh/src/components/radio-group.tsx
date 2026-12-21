@@ -336,6 +336,7 @@ export const KISO_ACCENTS: readonly KisoAccent[] = [
   "snes",
   "pine",
   "blueprint",
+  "aresta",
 ];
 
 function formatAccentLabel(accent: string): string {
@@ -813,6 +814,33 @@ export const KISO_APPEARANCE_PRESETS: readonly KisoAppearancePreset[] = [
       brandBar: "compact",
       appShell: "inset",
       visualStyle: "editorial",
+    },
+  },
+  {
+    id: "aresta",
+    label: "Aresta",
+    accent: "aresta",
+    neutral: "aresta",
+    primary: "accent",
+    typeface: "default",
+    appearance: {
+      background: "solid",
+      backgroundStrength: "quiet",
+      corners: "rounded",
+      cornerSize: "medium",
+      cornerMarks: "none",
+      markSize: "medium",
+      shadow: "none",
+      borders: "solid",
+      outerBorders: "inherit",
+      outerCorners: "inherit",
+      outerMarks: "inherit",
+      outerShadow: "inherit",
+      frameScope: "panels",
+      panelFill: "solid",
+      brandBar: "compact",
+      appShell: "default",
+      visualStyle: "aresta",
     },
   },
 ];
@@ -1293,6 +1321,7 @@ export function AppearanceSettings(props: AppearanceSettingsProps) {
                     { value: "snes", label: "SNES" },
                     { value: "polygon", label: "Polygon" },
                     { value: "tinted", label: "Tinted" },
+                    { value: "aresta", label: "Aresta" },
                   ]}
                   onChange={(n) => props.controller.setNeutral(n)}
                 />
@@ -1323,6 +1352,7 @@ export function AppearanceSettings(props: AppearanceSettingsProps) {
                   options={[
                     { value: "default", label: "Default" },
                     { value: "editorial", label: "Editorial" },
+                    { value: "aresta", label: "Aresta" },
                   ]}
                   onChange={(visualStyle) => setKisoAppearance({ visualStyle })}
                 />

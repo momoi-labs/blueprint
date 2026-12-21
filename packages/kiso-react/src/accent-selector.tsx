@@ -16,6 +16,7 @@ export const accents = [
   "snes",
   "pine",
   "blueprint",
+  "aresta",
 ] as const;
 
 export type Accent = (typeof accents)[number];

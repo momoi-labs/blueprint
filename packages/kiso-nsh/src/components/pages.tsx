@@ -14,6 +14,7 @@ import { Button } from "./button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Separator } from "./card";
 import { EmptyState, Skeleton } from "./data";
 import { Form, FormActions, Search } from "./forms";
+import { kisoAppearance } from "./appearance";
 import { PageHeader, type StepState } from "./navigation";
 import { Dialog, Popover } from "./overlay";
 import { Tabs, type TabItem } from "./tabs";
@@ -375,12 +376,30 @@ export function SettingsRow(props: SettingsRowProps) {
 export interface SettingsSectionProps {
   title: string;
   description?: string;
+  note?: string;
   children?: JSX.Element;
   class?: string;
 }
 
 /** Grouped settings section matching Kiso's `Settings` layout contract. */
 export function SettingsSection(props: SettingsSectionProps) {
+  return <>{() => (kisoAppearance().visualStyle === "aresta" ? <ArestaSettingsSection {...props} /> : <CardSettingsSection {...props} />)}</>;
+}
+
+function ArestaSettingsSection(props: SettingsSectionProps) {
+  return (
+    <View class={`gap-1.5 ${props.class ?? ""}`.trim()}>
+      <View class="px-2 gap-0.5">
+        <Text class="text-sm font-bold text-foreground">{props.title}</Text>
+        {props.description ? <Text class="text-xs text-muted-foreground">{props.description}</Text> : null}
+      </View>
+      <View class="rounded-[12px] border border-border bg-card px-4">{props.children}</View>
+      {props.note ? <Text class="px-2 text-xs text-muted-foreground">{props.note}</Text> : null}
+    </View>
+  );
+}
+
+function CardSettingsSection(props: SettingsSectionProps) {
   return (
     <Card class={props.class}>
       <CardHeader>
@@ -388,6 +407,7 @@ export function SettingsSection(props: SettingsSectionProps) {
         {props.description ? <CardDescription>{props.description}</CardDescription> : null}
       </CardHeader>
       <CardContent class="py-1 gap-0">{props.children}</CardContent>
+      {props.note ? <Text class="px-4 pb-3 text-xs text-muted-foreground">{props.note}</Text> : null}
     </Card>
   );
 }

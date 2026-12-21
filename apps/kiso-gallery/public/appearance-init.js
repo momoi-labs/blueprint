@@ -4,8 +4,8 @@
   const { options, phoneKeys, defaults, presetDefaults } = {
     "options": {
       "theme": ["system", "light", "dark"],
-      "accent": ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint"],
-      "neutral": ["warm", "zinc", "snes", "polygon", "tinted"],
+      "accent": ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"],
+      "neutral": ["warm", "zinc", "snes", "polygon", "tinted", "aresta"],
       "primary": ["accent", "contrast"],
       "typeface": ["inter", "dm-sans"],
       "technicalText": ["sans", "mono"],
@@ -23,7 +23,7 @@
       "cornerMarks": ["ticks", "none", "brackets", "arcs", "dots", "diagonal"],
       "cornerSize": ["medium", "small", "large", "off"],
       "markSize": ["medium", "small", "large"],
-      "visualStyle": ["default", "editorial"],
+      "visualStyle": ["default", "editorial", "aresta"],
       "appShell": ["default", "inset"],
       "headerVariant": ["default", "plain", "floating"],
       "headerSize": ["default", "compact", "editorial"],

@@ -200,9 +200,9 @@ dark because `dark.500` misses the 3:1 non-text and large-text gates on
 ## Accents
 
 The accent is a second axis over the same custom properties, orthogonal to the
-theme. Fifteen accents ship: `violet` (the default), `terracotta`, `teal`,
+theme. Sixteen accents ship: `violet` (the default), `terracotta`, `teal`,
 `cobalt`, `nocturne`, `tangerine`, `red`, `gold`, `lime`, `plum`, `stone`,
-`steel`, `snes`, `pine`, and `blueprint`. Each accent sets its own ink, button
+`steel`, `snes`, `pine`, `blueprint`, and `aresta`. Each accent sets its own ink, button
 fills, hover colors and selection tint. In dark mode, teal and plum use
 dark labels on bright fills. Terracotta and cobalt keep pale labels on
 deep fills.
@@ -252,7 +252,7 @@ the hue was tried and rejected; at any visible strength it reads as a filter
 over the screen rather than as a colour choice.
 
 Values inside the block still use `light-dark()`, so accent and theme compose
-without a cross product. Fifteen accents and two themes need fifteen blocks.
+without a cross product. Sixteen accents and two themes need sixteen blocks.
 Nesting resets cleanly: a `data-accent="violet"` container inside a teal page
 is violet again.
 
@@ -289,6 +289,13 @@ never neutral grey. The accent ramp points at cobalt; `accent.base` is its own
 ink. `shadow-hairline` is transparent, so a resting control has no blurred
 shadow.
 
+`aresta` follows the Aresta Omarchy themes and macOS System Settings. The
+fill is Apple system blue (`#0066d6` light, `#0a6fd9` dark) with white labels.
+Pair it with `data-neutral="aresta"` for the white window (`#ffffff`) and
+`#f4f5f5` sidebar in light, or `#1e1e1e` and `#292929` in dark, and with
+`data-visual-style="aresta"` for the floating sidebar, solid active pill and
+grouped settings cards.
+
 Applications own the choice and its persistence, exactly as with the theme.
 Use [AccentSelector](components/accent-selector.md) for the control.
 
@@ -305,7 +312,7 @@ replaces an accent's own canvas and a primary style replaces its fill.
 
 | Attribute | Values | What changes |
 | --- | --- | --- |
-| `data-neutral` | none (warm), `zinc`, `snes`, `polygon`, `tinted` | Canvas, surfaces, text, borders and the other neutral roles. `zinc` is cool and deeper: `#09090b` canvas and `#a1a1aa` muted text in dark, `#f4f4f5` canvas in light. `snes` takes the warm gray surfaces of the `snes` accent. `polygon` is a cool blue-gray. `tinted` derives ink, borders and dark surfaces from the hue of the current accent, so one neutral fits any accent. It never changes `primary`, `link`, `selected` or the accent ramp. |
+| `data-neutral` | none (warm), `zinc`, `snes`, `polygon`, `tinted`, `aresta` | Canvas, surfaces, text, borders and the other neutral roles. `zinc` is cool and deeper: `#09090b` canvas and `#a1a1aa` muted text in dark, `#f4f4f5` canvas in light. `snes` takes the warm gray surfaces of the `snes` accent. `polygon` is a cool blue-gray. `tinted` derives ink, borders and dark surfaces from the hue of the current accent, so one neutral fits any accent. It never changes `primary`, `link`, `selected` or the accent ramp. |
 | `data-primary` | none (accent), `contrast` | The main action. `contrast` paints `--color-primary` in the text color with the canvas color on it: a white button on a dark page. Links and focus keep the accent. |
 | `data-typeface` | none (Inter), `dm-sans` | `--font-heading`, `--font-body` and `--type-weight-heading`. `dm-sans` uses DM Sans with medium headings. Mono stays JetBrains Mono. |
 

@@ -9,7 +9,7 @@ export type MarkSize = Exclude<Size, "off">;
 export interface AppearanceSettings {
   theme: string;
   accent: Accent;
-  neutral: "warm" | "zinc" | "snes" | "polygon" | "tinted";
+  neutral: "warm" | "zinc" | "snes" | "polygon" | "tinted" | "aresta";
   primary: "accent" | "contrast";
   typeface: "inter" | "dm-sans";
   technicalText: "sans" | "mono";
@@ -27,7 +27,7 @@ export interface AppearanceSettings {
   cornerMarks: CornerMarks;
   cornerSize: Size;
   markSize: MarkSize;
-  visualStyle: "default" | "editorial";
+  visualStyle: "default" | "editorial" | "aresta";
   appShell: "default" | "inset";
   headerVariant: "default" | "plain" | "floating";
   headerSize: "compact" | "default" | "editorial";
@@ -68,8 +68,8 @@ export interface AppearanceSettings {
 
 const mainOptions = {
   theme: ["system", "light", "dark"],
-  accent: ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint"],
-  neutral: ["warm", "zinc", "snes", "polygon", "tinted"],
+  accent: ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"],
+  neutral: ["warm", "zinc", "snes", "polygon", "tinted", "aresta"],
   primary: ["accent", "contrast"],
   typeface: ["inter", "dm-sans"],
   technicalText: ["sans", "mono"],
@@ -87,7 +87,7 @@ const mainOptions = {
   cornerMarks: ["ticks", "none", "brackets", "arcs", "dots", "diagonal"],
   cornerSize: ["medium", "small", "large", "off"],
   markSize: ["medium", "small", "large"],
-  visualStyle: ["default", "editorial"],
+  visualStyle: ["default", "editorial", "aresta"],
   appShell: ["default", "inset"],
   headerVariant: ["default", "plain", "floating"],
   headerSize: ["default", "compact", "editorial"],
@@ -185,7 +185,7 @@ export function randomAppearance(current: AppearanceSettings, random = Math.rand
   const outer = random() < .5 ? null : frame();
   return {
     ...current,
-    accent: pick(["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint"]),
+    accent: pick(["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"]),
     chartLine: pick(["straight", "stepped", "curved"]),
     chartFill: pick(["none", "dots", "tint", "squares", "scanlines"]),
     chartLayout: pick(["standard", "compact", "split"]),

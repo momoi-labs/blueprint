@@ -57,6 +57,9 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     await app.waitFor("text:PRESETS");
     await app.press("role:button[Preset: Keiko (Pine)]");
     expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Preset: Keiko (Pine)")?.selected).toBe(true);
+    await app.press("role:button[Preset: Aresta]");
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Preset: Aresta")?.selected).toBe(true);
+    expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Neutral: Aresta")?.selected).toBe(true);
     await app.press("role:button[Neutral: Tinted]");
     expect(findNode(app.accessibility(), (n) => n.role === "button" && n.name === "Neutral: Tinted")?.selected).toBe(true);
 

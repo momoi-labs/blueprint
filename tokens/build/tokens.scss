@@ -195,6 +195,17 @@ $color-pine-800: #16524b;
 $color-pine-900: #0b3d3b;
 $color-pine-950: #062826;
 $color-pine-base: #c2dca0; // Text and focus ink, text-eligible in both themes.
+$color-aresta-50: #eaf3ff;
+$color-aresta-200: #cce3ff;
+$color-aresta-300: #a6ceff;
+$color-aresta-400: #6cb0ff;
+$color-aresta-500: #2b8fff;
+$color-aresta-600: #0a74e8;
+$color-aresta-700: #005fcc;
+$color-aresta-800: #004ea8;
+$color-aresta-900: #003d85;
+$color-aresta-950: #002a5c;
+$color-aresta-base: #62afff; // The Aresta ink: text-eligible in both themes.
 $semantic-background: #211f1c; // App canvas. Surface role, never text.
 $semantic-surface: #2d2b28; // Cards, panels, table rows. Surface role.
 $semantic-elevated-surface: #3a3834; // Menus, popovers, dialogs. Surface role.
@@ -599,6 +610,23 @@ $accent-blueprint-info-surface: rgba(121, 174, 236, 0.12);
 $accent-blueprint-info-border: rgba(121, 174, 236, 0.35);
 $accent-blueprint-overlay: rgba(10, 18, 30, 0.6);
 $accent-blueprint-shadow-hairline: rgba(0, 0, 0, 0); // Blueprint has no blurred shadows, so the 1px contact shadow under a resting control is transparent.
+$accent-aresta-accent-50: #eaf3ff;
+$accent-aresta-accent-200: #cce3ff;
+$accent-aresta-accent-300: #a6ceff;
+$accent-aresta-accent-400: #6cb0ff;
+$accent-aresta-accent-500: #2b8fff;
+$accent-aresta-accent-600: #0a74e8;
+$accent-aresta-accent-700: #005fcc;
+$accent-aresta-accent-800: #004ea8;
+$accent-aresta-accent-900: #003d85;
+$accent-aresta-accent-950: #002a5c;
+$accent-aresta-accent-base: #62afff;
+$accent-aresta-primary: #0a6fd9; // The primary fill: Apple blue, deepened for white text.
+$accent-aresta-primary-hover: #0862c4;
+$accent-aresta-primary-foreground: #ffffff;
+$accent-aresta-accent-surface: #13263d;
+$accent-aresta-accent-surface-hover: #1a3352;
+$accent-aresta-selected: #1f3d63;
 $font-heading: Inter, system-ui, sans-serif; // Heading family. Inter, same as body; headings differentiate by size and weight.
 $font-body: Inter, system-ui, sans-serif; // Body family. Inter for interface text.
 $font-mono: 'JetBrains Mono', ui-monospace, monospace; // Monospace family. Code and machine-readable values (hashes, identifiers). Numeric tables use body with tabular figures, not mono.
@@ -779,6 +807,24 @@ $neutral-tinted-disabled: #4b6282;
 $neutral-tinted-disabled-surface: #1e2e46;
 $neutral-tinted-skeleton: #344660;
 $neutral-tinted-hatch: #344660;
+$neutral-aresta-background: #1e1e1e;
+$neutral-aresta-surface: #292929;
+$neutral-aresta-elevated-surface: #323232;
+$neutral-aresta-card: #292929;
+$neutral-aresta-popover: #323232;
+$neutral-aresta-muted: #343434;
+$neutral-aresta-sidebar: #292929;
+$neutral-aresta-secondary: #343434;
+$neutral-aresta-secondary-hover: #3f3f3f;
+$neutral-aresta-foreground: #dddddd;
+$neutral-aresta-muted-foreground: #a6a6a6;
+$neutral-aresta-subtle-foreground: #8f8f8f;
+$neutral-aresta-border: #3a3a3a;
+$neutral-aresta-border-strong: #7d7d7d;
+$neutral-aresta-disabled: #575757;
+$neutral-aresta-disabled-surface: #292929;
+$neutral-aresta-skeleton: #343434;
+$neutral-aresta-hatch: #343434;
 $primary-contrast-primary: #eeece9;
 $primary-contrast-primary-hover: #aba9a5;
 $primary-contrast-primary-foreground: #211f1c;

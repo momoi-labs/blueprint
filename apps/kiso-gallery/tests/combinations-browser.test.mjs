@@ -455,7 +455,7 @@ async function validateCombination(name, state) {
   }));
 }
 
-test("Theme Generator renders all 11 gallery presets", async () => {
+test("Theme Generator renders all 12 gallery presets", async () => {
   const pool = await getPool(viewports[0]);
   pool.galleryErrors.length = 0;
   await pool.gallery.goto(`${url}#theme`);

@@ -169,10 +169,11 @@ export type SettingsSectionProps = Omit<ComponentProps<"section">, "title"> & {
   meta?: ReactNode;
   headingLevel?: SettingsHeadingLevel;
   framed?: boolean;
+  note?: ReactNode;
 };
 
 export function SettingsSection({
-  title, description, meta, headingLevel = "h3", framed = true, className, children, ...props
+  title, description, meta, headingLevel = "h3", framed = true, note, className, children, ...props
 }: SettingsSectionProps) {
   const titleId = useId();
   const Heading = headingLevel;
@@ -184,6 +185,7 @@ export function SettingsSection({
         <div className="settings-section-meta">{meta}</div>
       </div>
       {framed ? <SettingsGroup>{children}</SettingsGroup> : <div className="settings-section-body">{children}</div>}
+      {note && <p className="settings-section-note">{note}</p>}
     </section>
   );
 }

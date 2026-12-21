@@ -9,8 +9,11 @@ import {
   type KisoTypeface,
 } from "./generated/themes";
 
+import { createOmarchyThemeOverrides, type OmarchyColors } from "./omarchy";
+
 export type { KisoAccent, KisoNeutral, KisoPrimaryStyle, KisoTypeface, KisoNshTheme, KisoNshModeVars };
 export { KISO_NSH_THEMES };
+export { contrastRatio, createOmarchyThemeOverrides, type OmarchyColors, type OmarchyThemeOverrides } from "./omarchy";
 
 export type KisoColorSchemePreference = "light" | "dark" | "system";
 
@@ -136,6 +139,13 @@ export function applyKisoTheme(options: KisoThemeOptions = {}): KisoNshTheme {
   const composed = composeKisoTheme(options);
   currentThemeOptions.set(options);
   setTheme(composed as unknown as Theme);
+  return composed;
+}
+
+export function applyOmarchyTheme(colors: OmarchyColors, options: Omit<KisoThemeOptions, "overrides"> = {}): KisoNshTheme {
+  const { mode, light, dark } = createOmarchyThemeOverrides(colors);
+  const composed = applyKisoTheme({ accent: "aresta", neutral: "aresta", ...options, overrides: { light, dark } });
+  setColorScheme(mode);
   return composed;
 }
 

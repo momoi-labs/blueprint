@@ -22,7 +22,7 @@ export type KisoPanelFill = "solid" | "translucent" | "glass";
 export type KisoFrameScope = "panels" | "all";
 export type KisoBrandBarStyle = "compact" | "full";
 export type KisoAppShellStyle = "default" | "inset";
-export type KisoVisualStyle = "default" | "editorial";
+export type KisoVisualStyle = "default" | "editorial" | "aresta";
 export type KisoBackgroundStyle =
   | "solid"
   | "dots"
