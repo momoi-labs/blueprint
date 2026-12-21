@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import "./accents.css";
+import { ArestaSettingsPreview } from "./aresta-preview";
 import {
   accents,
   Badge,
@@ -37,6 +38,7 @@ const about: Record<Accent, string> = {
   snes: "The Super Nintendo palette uses purple buttons in light mode and lavender in dark mode.",
   pine: "Forest green buttons turn sage in dark mode. The deeper greens stay in the selected rows.",
   blueprint: "Technical drawing ink shifts from blue on light paper to pale blue on navy. Selections use a denser wash.",
+  aresta: "Apple system blue from the Aresta Omarchy themes. Buttons keep white labels, and links lighten on graphite panels.",
 };
 
 const steps = ["50", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
@@ -183,6 +185,7 @@ function AccentSection({ accent }: { accent: Accent }) {
       <div className="accents-pair">
         {themes.map((theme) => <AccentSample key={theme} accent={accent} theme={theme} onMeasure={measure[theme]} />)}
       </div>
+      {accent === "aresta" && <div className="accents-pair">{themes.map((theme) => <ArestaSettingsPreview key={theme} theme={theme} />)}</div>}
       <Disclosure summary="Contrast">
         <Table>
           <TableHeader><TableRow><TableHead>Check</TableHead><TableHead>Light</TableHead><TableHead>Dark</TableHead></TableRow></TableHeader>

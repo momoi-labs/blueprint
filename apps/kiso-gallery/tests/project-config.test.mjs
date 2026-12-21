@@ -469,7 +469,7 @@ test("all 11 delivery repos and variants import, export, persist, and round-trip
   }
 });
 
-test("all 11 gallery presets have valid options and apply cleanly standalone and onto project configs", () => {
+test("all 12 gallery presets have valid options and apply cleanly standalone and onto project configs", () => {
   assert.deepEqual(galleryPresets.map(preset => preset.label), expectedPresetLabels);
   assert.deepEqual(plain(presetCompositions), plain(readSourceCompositions()));
 

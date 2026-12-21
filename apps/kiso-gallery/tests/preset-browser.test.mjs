@@ -16,14 +16,14 @@ after(async () => {
   if (server) await new Promise(resolve => server.httpServer.close(resolve));
 });
 
-test("the 11 preset labels stay stable and each look is distinct without its accent or theme", async () => {
+test("the 12 preset labels stay stable and each look is distinct without its accent or theme", async () => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   try {
     await page.goto(url + "#theme");
     const presets = page.getByRole("region", { name: "Presets" });
     await presets.waitFor();
     const labels = await presets.locator("button[aria-pressed]").allTextContents();
-    assert.equal(labels.length, 11);
+    assert.equal(labels.length, 12);
     assert.deepEqual(labels, expectedPresetLabels);
     const looks = new Set();
     for (const name of labels) {

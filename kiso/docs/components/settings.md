@@ -78,6 +78,7 @@ and `mainMaxSize` (80) are the main pane percentages.
 | --- | --- | --- | --- |
 | `headingLevel` | Section, TableSection | `"h3"` | `"h2"`, `"h3"` or `"h4"` to fit the page outline. |
 | `framed` | Section | `true` | Puts the rows in a `SettingsGroup`. `false` renders them bare. |
+| `note` | Section | none | Muted footnote under the rows. The `aresta` visual style sets it below the grouped card. |
 | `meta` | Section | empty | Short count such as `1 changed here`. The slot keeps one line of height when empty. |
 | `control` | Row | none | A node, or a function that receives `{ titleId, descriptionId }` to label the control. `descriptionId` is `undefined` when the row has no `description`. |
 | `actions` | Row | none | Small actions after the control, behind a hairline. |

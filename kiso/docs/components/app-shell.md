@@ -562,6 +562,17 @@ Translucent panel fill works with every background; text and native fields
 remain opaque. Outside patterns keep an opaque main backing, except for the
 Momoi signature that can extend behind translucent content.
 
+### Aresta visual style
+
+`data-visual-style="aresta"` gives the shell macOS System Settings chrome. From
+1024px the sidebar floats inside the window with a small inset, a 1px hairline
+and a 15px radius. The active nav item is a solid `primary` pill with
+`primary-foreground` text instead of the side stripe, and nav groups are
+separated by space instead of rules. The top bar drops its divider. Put
+`.aresta-history` around two round ghost buttons for back and forward, and wrap
+a nav icon in `.aresta-icon-badge` for the colored square. Settings sections
+show their title above a 12px rounded card with inset row dividers.
+
 ## Header variants
 
 `headerVariant="plain"` forwards to Header in sidebar and topbar layouts.

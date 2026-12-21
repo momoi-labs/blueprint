@@ -1,0 +1,11 @@
+---
+"@momoi-labs/kiso": minor
+"@momoi-labs/kiso-react": minor
+"@momoi-labs/kiso-nsh": minor
+---
+
+Add the Aresta preset, inspired by the Aresta Omarchy themes and macOS System Settings:
+
+- `@momoi-labs/kiso`: new `aresta` accent and neutral tokens (white `#ffffff` window and `#f4f5f5` sidebar in light, `#1e1e1e` and `#292929` in dark, Apple system blue) and a `data-visual-style="aresta"` chrome with a floating rounded sidebar, solid active nav pill, frameless top bar, history buttons and grouped settings cards with inset dividers.
+- `@momoi-labs/kiso-react`: `AccentSelector` lists `aresta`, and `SettingsSection` takes a `note` footnote.
+- `@momoi-labs/kiso-nsh`: `aresta` accent, neutral and appearance preset, Aresta shell and settings chrome, `SettingsSection` `note`, and `createOmarchyThemeOverrides` / `applyOmarchyTheme` to derive AA-safe themes from Omarchy `colors.toml` colors.

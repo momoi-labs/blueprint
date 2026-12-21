@@ -163,6 +163,7 @@ export function AppShell(props: AppShellProps) {
   const layout = () => props.layout ?? "sidebar";
   const togglePlacement = () => props.togglePlacement ?? "header";
   const isInset = () => (props.variant ?? kisoAppearance().appShell) === "inset";
+  const aresta = () => kisoAppearance().visualStyle === "aresta";
 
   const renderNavList = (isCompact: () => boolean) => {
     const items = props.navItems ?? [];
@@ -174,7 +175,7 @@ export function AppShell(props: AppShellProps) {
           const isNewGroup = Boolean(item.group && item.group !== prevGroup);
           return (
             <View class="gap-0.5">
-              {isNewGroup && idx > 0 ? <View class="my-1.5 h-px bg-sidebar-border" /> : null}
+              {isNewGroup && idx > 0 ? <View class={aresta() ? "h-3" : "my-1.5 h-px bg-sidebar-border"} /> : null}
               {isNewGroup ? (
                 <View class="h-6 justify-center px-[14px] overflow-hidden">
                   {() =>
@@ -193,16 +194,18 @@ export function AppShell(props: AppShellProps) {
                   props.onSelectNav?.(item.id);
                   mobileDrawerOpen.set(false);
                 }}
-                class="relative h-9 pl-[14px] pr-2.5 flex-row items-center gap-2.5 rounded-(--radius) hover:bg-accent-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
+                class={`relative h-9 pl-[14px] pr-2.5 flex-row items-center gap-2.5 rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring ${
+                  aresta() && active() ? "bg-primary" : "hover:bg-accent-surface-hover"
+                }`}
               >
                 {() =>
-                  active() ? (
+                  active() && !aresta() ? (
                     <View class="absolute -left-2 top-1 bottom-1 w-0.5 rounded-full bg-link" />
                   ) : null
                 }
                 {item.icon ? (
                   <View class="relative w-4 h-4 shrink-0 items-center justify-center">
-                    <Icon name={item.icon} size={16} tone={active() ? "primary" : "muted"} />
+                    <Icon name={item.icon} size={16} tone={active() ? (aresta() ? "primary-foreground" : "primary") : "muted"} />
                     {() =>
                       isCompact() && item.dot ? (
                         <View class="absolute -top-0.5 -right-1.5">
@@ -214,7 +217,7 @@ export function AppShell(props: AppShellProps) {
                 ) : null}
                 {() =>
                   isCompact() ? null : (
-                    <Text class={`text-[13px] flex-1 truncate ${active() ? "text-selected-foreground font-medium" : "text-muted-foreground"}`}>
+                    <Text class={`text-[13px] flex-1 truncate ${active() ? (aresta() ? "text-primary-foreground font-medium" : "text-selected-foreground font-medium") : "text-muted-foreground"}`}>
                       {item.label}
                     </Text>
                   )
@@ -303,9 +306,9 @@ export function AppShell(props: AppShellProps) {
       {() =>
         isDesktop() ? (
           <View
-            class={`${isInset() ? "" : "border-r border-sidebar-border"} ${
+            class={`${aresta() ? "m-2 rounded-[15px] border border-sidebar-border" : isInset() ? "" : "border-r border-sidebar-border"} ${
               isInset() && kisoAppearance().brandBar === "full" ? "bg-transparent" : "bg-sidebar"
-            } h-full shrink-0 overflow-hidden ${
+            } ${aresta() ? "" : "h-full"} shrink-0 overflow-hidden ${
               reduceMotion() ? "" : "transition-all duration-150"
             } ${collapsed() ? "w-[60px]" : "w-[232px]"}`.trim()}
           >
@@ -313,7 +316,9 @@ export function AppShell(props: AppShellProps) {
               class={`${
                 isInset() && kisoAppearance().brandBar === "full"
                   ? "h-[69px] pt-3 bg-transparent border-b-0"
-                  : "h-14 border-b-2 border-b-primary bg-accent-surface"
+                  : aresta()
+                    ? "h-14 bg-transparent"
+                    : "h-14 border-b-2 border-b-primary bg-accent-surface"
               } pl-4 pr-3 flex-row items-center justify-between overflow-hidden`}
             >
               {() =>
@@ -399,7 +404,9 @@ export function AppShell(props: AppShellProps) {
           }
           <View
             class={`relative h-14 px-4 flex-row items-center gap-2.5 ${
-              isInset() && isDesktop()
+              aresta()
+                ? "bg-background"
+                : isInset() && isDesktop()
                 ? kisoAppearance().brandBar === "full"
                   ? "border-b border-border bg-card/80"
                   : "border-b border-border bg-transparent"

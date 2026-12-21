@@ -4,11 +4,11 @@
 
 AccentSelector chooses which accent the interface uses: violet, terracotta,
 teal, cobalt, nocturne, tangerine, red, gold, lime, plum, stone, steel,
-snes, pine, or blueprint. It is the only
+snes, pine, blueprint, or aresta. It is the only
 sanctioned control for that choice. The theme (light, dark, system) has its
 own control, [ThemeSelector](theme-selector.md); the two compose.
 
-## The fifteen values
+## The sixteen values
 
 | Value | Meaning | `data-accent` on `<html>` |
 | --- | --- | --- |
@@ -27,19 +27,20 @@ own control, [ThemeSelector](theme-selector.md); the two compose.
 | `snes` | The Super Nintendo theme: purple ink over warm beige in light, plum in dark. | `data-accent="snes"` |
 | `pine` | Deep green ink and fill with a sage step. Warmer and greener than teal. Neutrals unchanged. | `data-accent="pine"` |
 | `blueprint` | A technical drawing sheet: blue ink on warm off-white in light, pale ink on navy in dark. Restates neutrals and status. | `data-accent="blueprint"` |
+| `aresta` | Apple system blue from the Aresta Omarchy themes, with white labels on the fill. Neutrals unchanged. | `data-accent="aresta"` |
 
 The attribute may also sit on a container, in which case only that subtree
 takes the accent. A nested `data-accent="violet"` resets to the default. See
 [Accents](../tokens.md#accents) for what the accent does and does not change.
 
 An application that offers fewer accents passes the subset it supports; the
-control does not have to show all fifteen.
+control does not have to show all sixteen.
 
 ## Persistence
 
 - An explicit choice persists under the key `kiso-accent`, with the value
   `violet`, `terracotta`, `teal`, `cobalt`, `nocturne`, `tangerine`, `red`, `gold`,
-  `lime`, `plum`, `stone`, `steel`, `snes`, `pine`, or `blueprint`.
+  `lime`, `plum`, `stone`, `steel`, `snes`, `pine`, `blueprint`, or `aresta`.
 - Read the stored value in a blocking inline script in `<head>`, before first
   paint, and apply it as `data-accent`. Anything later flashes.
 - Storage may be unavailable. Wrap reads and writes so a failure degrades to
@@ -73,6 +74,7 @@ control does not have to show all fifteen.
 | `snes` | snes dot, "SNES" | "SNES" |
 | `pine` | pine dot, "Pine" | "Pine" |
 | `blueprint` | blueprint dot, "Blueprint" | "Blueprint" |
+| `aresta` | aresta dot, "Aresta" | "Aresta" |
 
 The pill names the accent, so no hover is needed to tell which is which. The
 preview answers the choice: it is decorative and hidden from assistive
@@ -163,7 +165,7 @@ See [terminal interfaces](../terminal-interfaces.md).
 
 ## When NOT to use
 
-- A free colour picker. Kiso has fifteen accents; a product colour that is not
+- A free colour picker. Kiso has sixteen accents; a product colour that is not
   one of them is a token proposal, not an option.
 - A way to mark status or severity. Status colors keep their own semantic
   roles. Under `red`, primary and destructive actions need explicit labels.

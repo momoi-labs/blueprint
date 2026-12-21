@@ -22,6 +22,7 @@ import {
   CommandPalette,
   ConsoleShell,
   createDock,
+  createOmarchyThemeOverrides,
   createThemeController,
   createToastController,
   DashboardGrid,
@@ -98,6 +99,12 @@ import {
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 const forcedTheme = env.KISO_GALLERY_THEME === "light" || env.KISO_GALLERY_THEME === "dark" ? env.KISO_GALLERY_THEME : undefined;
 const initialAccent = (env.KISO_GALLERY_ACCENT as KisoAccent | undefined) ?? "pine";
+
+const OMARCHY_PALETTES = [
+  { name: "Aresta Light", background: "#ffffff", foreground: "#272727", accent: "#007aff" },
+  { name: "Aresta Dark", background: "#1e1e1e", foreground: "#dddddd", accent: "#0a84ff" },
+  { name: "Nosferatu Light", background: "#f5f4ee", foreground: "#2d2a26", accent: "#8c6d46" },
+] as const;
 
 const themeCtrl = createThemeController({
   accent: initialAccent,
@@ -587,7 +594,33 @@ export function App() {
           actions={<Button label="Restart" icon="refresh-cw" size="sm" />}
           destructive={<Button label="Destroy" icon="trash-2" size="sm" variant="danger" onPress={() => alertDialogOpen.set(true)} />}
         />
-        <SettingsSection title="Runtime Preferences" description="Synced natively across desktop, web, and mobile.">
+        <SettingsSection title="Omarchy theme" note="Derived from the background, foreground and accent in colors.toml.">
+          <SettingsRow
+            title="Palette"
+            description="Apply an Omarchy palette through createOmarchyThemeOverrides."
+            control={
+              <View class="flex-row flex-wrap gap-2">
+                {OMARCHY_PALETTES.map((palette) => (
+                  <Button
+                    label={palette.name}
+                    size="sm"
+                    onPress={() => {
+                      const { mode, light, dark } = createOmarchyThemeOverrides(palette);
+                      themeCtrl.setOverrides({ light, dark });
+                      themeCtrl.setPreference(mode);
+                    }}
+                  />
+                ))}
+                <Button label="Reset palette" size="sm" variant="ghost" onPress={() => themeCtrl.setOverrides(undefined)} />
+              </View>
+            }
+          />
+        </SettingsSection>
+        <SettingsSection
+          title="Runtime Preferences"
+          description="Synced natively across desktop, web, and mobile."
+          note="Changes apply immediately on every platform."
+        >
           <SettingsRow
             title="Follow instructor"
             description="Jump automatically when the live slide changes."

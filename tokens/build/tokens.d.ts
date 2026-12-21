@@ -235,6 +235,18 @@ export const colorPine900: string;
 export const colorPine950: string;
 /** Text and focus ink, text-eligible in both themes. */
 export const colorPineBase: string;
+export const colorAresta50: string;
+export const colorAresta200: string;
+export const colorAresta300: string;
+export const colorAresta400: string;
+export const colorAresta500: string;
+export const colorAresta600: string;
+export const colorAresta700: string;
+export const colorAresta800: string;
+export const colorAresta900: string;
+export const colorAresta950: string;
+/** The Aresta ink: text-eligible in both themes. */
+export const colorArestaBase: string;
 /** App canvas. Surface role, never text. */
 export const semanticBackground: string;
 /** Cards, panels, table rows. Surface role. */
@@ -728,6 +740,24 @@ export const accentBlueprintInfoBorder: string;
 export const accentBlueprintOverlay: string;
 /** Blueprint has no blurred shadows, so the 1px contact shadow under a resting control is transparent. */
 export const accentBlueprintShadowHairline: string;
+export const accentArestaAccent50: string;
+export const accentArestaAccent200: string;
+export const accentArestaAccent300: string;
+export const accentArestaAccent400: string;
+export const accentArestaAccent500: string;
+export const accentArestaAccent600: string;
+export const accentArestaAccent700: string;
+export const accentArestaAccent800: string;
+export const accentArestaAccent900: string;
+export const accentArestaAccent950: string;
+export const accentArestaAccentBase: string;
+/** The primary fill: Apple blue, deepened for white text. */
+export const accentArestaPrimary: string;
+export const accentArestaPrimaryHover: string;
+export const accentArestaPrimaryForeground: string;
+export const accentArestaAccentSurface: string;
+export const accentArestaAccentSurfaceHover: string;
+export const accentArestaSelected: string;
 /** Heading family. Inter, same as body; headings differentiate by size and weight. */
 export const fontHeading: string;
 /** Body family. Inter for interface text. */
@@ -1016,6 +1046,24 @@ export const neutralTintedDisabled: string;
 export const neutralTintedDisabledSurface: string;
 export const neutralTintedSkeleton: string;
 export const neutralTintedHatch: string;
+export const neutralArestaBackground: string;
+export const neutralArestaSurface: string;
+export const neutralArestaElevatedSurface: string;
+export const neutralArestaCard: string;
+export const neutralArestaPopover: string;
+export const neutralArestaMuted: string;
+export const neutralArestaSidebar: string;
+export const neutralArestaSecondary: string;
+export const neutralArestaSecondaryHover: string;
+export const neutralArestaForeground: string;
+export const neutralArestaMutedForeground: string;
+export const neutralArestaSubtleForeground: string;
+export const neutralArestaBorder: string;
+export const neutralArestaBorderStrong: string;
+export const neutralArestaDisabled: string;
+export const neutralArestaDisabledSurface: string;
+export const neutralArestaSkeleton: string;
+export const neutralArestaHatch: string;
 export const primaryContrastPrimary: string;
 export const primaryContrastPrimaryHover: string;
 export const primaryContrastPrimaryForeground: string;
