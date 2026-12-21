@@ -924,6 +924,7 @@ export function AppearanceSettings(props: AppearanceSettingsProps) {
     props.controller.setNeutral(preset.neutral);
     props.controller.setPrimary(preset.primary ?? "accent");
     props.controller.setTypeface(preset.typeface ?? "default");
+    props.controller.setOverrides(undefined);
     setKisoAppearance(preset.appearance);
   };
 
