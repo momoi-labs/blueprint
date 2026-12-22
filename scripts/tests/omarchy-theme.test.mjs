@@ -9,7 +9,7 @@ registerHooks({
   },
 });
 
-const { contrastRatio, createOmarchyThemeOverrides } = await import("../../packages/kiso-nsh/src/omarchy.ts");
+const { contrastRatio, createOmarchyThemeOverrides, hasOmarchyOverrides, withoutOmarchyOverrides } = await import("../../packages/kiso-nsh/src/omarchy.ts");
 const { KISO_NSH_THEMES } = await import("../../packages/kiso-nsh/src/generated/themes.ts");
 
 function compose(overrides) {
@@ -141,4 +141,17 @@ test("parses 8-digit hex by dropping alpha", () => {
   const result = createOmarchyThemeOverrides({ background: "#ffffffff", foreground: "#272727", accent: "#007affff" });
   assert.equal(result.light.background, "#ffffff");
   assert.equal(result.light.link, createOmarchyThemeOverrides(palettes["Aresta Light"]).light.link);
+});
+
+test("leaving an Omarchy palette keeps consumer theme overrides", () => {
+  const { light, dark } = createOmarchyThemeOverrides(palettes["Nosferatu Light"]);
+  const consumerLight = { foreground: "#000000" };
+  const active = { theme: { "font-sans": "Custom Sans" }, light, dark };
+  assert.equal(hasOmarchyOverrides(active), true);
+  const afterPreset = withoutOmarchyOverrides(active);
+  assert.deepEqual(afterPreset, { theme: { "font-sans": "Custom Sans" } });
+  assert.equal(hasOmarchyOverrides(afterPreset), false);
+  assert.deepEqual(withoutOmarchyOverrides({ light: consumerLight }), { light: consumerLight });
+  assert.equal(withoutOmarchyOverrides({ light, dark }), undefined);
+  assert.equal(withoutOmarchyOverrides(undefined), undefined);
 });

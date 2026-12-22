@@ -23,6 +23,8 @@ import {
   ConsoleShell,
   createDock,
   createOmarchyThemeOverrides,
+  hasOmarchyOverrides,
+  withoutOmarchyOverrides,
   isPhoneViewport,
   createThemeController,
   createToastController,
@@ -609,7 +611,7 @@ export function App() {
                     size="sm"
                     onPress={() => {
                       const { mode, light, dark } = createOmarchyThemeOverrides(palette);
-                      if (preferenceBeforePalette() === undefined) preferenceBeforePalette.set(themeCtrl.preference());
+                      if (!hasOmarchyOverrides(themeCtrl.overrides())) preferenceBeforePalette.set(themeCtrl.preference());
                       themeCtrl.setOverrides({ light, dark });
                       themeCtrl.setPreference(mode);
                     }}
@@ -620,8 +622,8 @@ export function App() {
                   size="sm"
                   variant="ghost"
                   onPress={() => {
-                    themeCtrl.setOverrides(undefined);
-                    const previous = preferenceBeforePalette();
+                    const previous = hasOmarchyOverrides(themeCtrl.overrides()) ? preferenceBeforePalette() : undefined;
+                    themeCtrl.setOverrides(withoutOmarchyOverrides(themeCtrl.overrides()));
                     if (previous) themeCtrl.setPreference(previous);
                     preferenceBeforePalette.set(undefined);
                   }}
