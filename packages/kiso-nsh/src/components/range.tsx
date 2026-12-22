@@ -108,7 +108,7 @@ export function Slider(props: SliderProps) {
     const b = bounds();
     const t = thumbW();
     const ratio = w > t ? (x - t / 2) / (w - t) : x / w;
-    commit(clampRangeValue(b.min + ratio * (b.max - b.min), b));
+    commit(ratio <= 1e-9 ? b.min : ratio >= 1 - 1e-9 ? b.max : clampRangeValue(b.min + ratio * (b.max - b.min), b));
   };
   const keys = focusKeys(SLIDER_KEYS, (key) => {
     if (props.disabled) return;

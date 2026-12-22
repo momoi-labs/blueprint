@@ -18,11 +18,16 @@ after(async () => {
 
 async function openPreview(options = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...options });
-  const page = await context.newPage();
-  await page.route("https://fonts.googleapis.com/**", route => route.abort());
-  await page.goto(url + "#accents");
-  await page.locator(".aresta-preview-main").first().waitFor();
-  return { page, close: () => context.close() };
+  try {
+    const page = await context.newPage();
+    await page.route("https://fonts.googleapis.com/**", route => route.abort());
+    await page.goto(url + "#accents");
+    await page.locator(".aresta-preview-main").first().waitFor();
+    return { page, close: () => context.close() };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 test("Stepper keeps keyboard focus after a button press", async () => {
@@ -103,12 +108,19 @@ test("Slider squares off under square and pixel frames outside Aresta", async ()
 async function openFixture() {
   const server = await createServer({ root: fileURLToPath(new URL("./fixtures/", import.meta.url)), configFile: false,
     logLevel: "error", server: { host: "127.0.0.1", port: 0 } });
-  await server.listen();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  page.setDefaultTimeout(10000);
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/range-controls.html`);
-  await page.getByRole("spinbutton", { name: "Up stepper" }).waitFor();
-  return { page, close: async () => { await page.close(); await server.close(); } };
+  let page;
+  const close = async () => { try { await page?.close(); } finally { await server.close(); } };
+  try {
+    await server.listen();
+    page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.setDefaultTimeout(10000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/range-controls.html`);
+    await page.getByRole("spinbutton", { name: "Up stepper" }).waitFor();
+    return { page, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }
 
 test("Slider keeps min and max when the thumb center is clicked", async () => {
@@ -127,6 +139,24 @@ test("Slider keeps min and max when the thumb center is clicked", async () => {
       const control = await slider.boundingBox();
       await page.mouse.click(control.x + control.width / 2, control.y + control.height / 2);
       assert.equal(await slider.getAttribute("aria-valuenow"), "50", name);
+    }
+  } finally { await close(); }
+});
+
+test("Slider keeps fractional bounds when the thumb center is clicked", async () => {
+  const { page, close } = await openFixture();
+  try {
+    for (const [name, width] of [["Default fraction slider", 14], ["Aresta fraction slider", 22]]) {
+      const slider = page.getByRole("slider", { name });
+      await slider.focus();
+      for (const [key, value] of [["End", "0.2"], ["Home", "-1"], ["End", "0.2"]]) {
+        await page.keyboard.press(key);
+        assert.equal(await slider.getAttribute("aria-valuenow"), value, `${name} ${key} key`);
+        const box = await slider.locator(".kiso-slider-thumb").boundingBox();
+        assert.equal(Math.round(box.width), width, name);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        assert.equal(await slider.getAttribute("aria-valuenow"), value, `${name} ${key} click`);
+      }
     }
   } finally { await close(); }
 });
