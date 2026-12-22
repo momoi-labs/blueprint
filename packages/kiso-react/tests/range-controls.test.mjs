@@ -27,6 +27,23 @@ test('spinbutton keys ignore horizontal arrows and clamp at bounds', () => {
   assert.equal(rangeKeyValue('End', 3, b, 'spinbutton'), 4);
 });
 
+test('range endpoints stay reachable when step does not divide the range', () => {
+  const b = { min: 0, max: 10, step: 3 };
+  assert.equal(rangeKeyValue('End', 0, b), 10);
+  assert.equal(rangeKeyValue('ArrowRight', 9, b), 10);
+  assert.equal(rangeKeyValue('End', 0, b, 'spinbutton'), 10);
+  assert.equal(clampRangeValue(10, b), 10);
+});
+
+test('fractional bounds keep their precision', () => {
+  const b = { min: 0.5, max: 5.5, step: 1 };
+  assert.equal(rangeKeyValue('Home', 3.5, b), 0.5);
+  assert.equal(rangeKeyValue('ArrowRight', 0.5, b), 1.5);
+  assert.equal(rangeKeyValue('ArrowUp', 0.5, b, 'spinbutton'), 1.5);
+  assert.equal(rangeKeyValue('End', 0.5, b), 5.5);
+  assert.equal(clampRangeValue(2.4, b), 2.5);
+});
+
 test('clampRangeValue snaps to step without float drift', () => {
   assert.equal(clampRangeValue(0.30000000000000004, { min: 0, max: 1, step: 0.1 }), 0.3);
   assert.equal(clampRangeValue(-4, bounds), 0);

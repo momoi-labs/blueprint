@@ -22,6 +22,18 @@ function findNode(root: any, predicate: (node: any) => boolean): any {
   return null;
 }
 
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 describe("@momoi-labs/kiso-nsh full parity contract", () => {
   test("boots bundled Kiso fonts and toggles Switch, Checkbox, and Toast", async () => {
     const app = await open("App.tsx", { width: 1280, height: 800, platform: "web" });
@@ -261,8 +273,26 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(rangeKeyValue("ArrowRight", 100, sliderBounds)).toBe(100);
     expect(rangeKeyValue("ArrowRight", 2, { min: 0, max: 4, step: 1 }, "spinbutton")).toBe(null);
     expect(rangeKeyValue("ArrowDown", 0, { min: 0, max: 4, step: 1 }, "spinbutton")).toBe(0);
+    expect(rangeKeyValue("End", 0, { min: 0, max: 10, step: 3 })).toBe(10);
+    expect(rangeKeyValue("End", 0, { min: 0, max: 10, step: 3 }, "spinbutton")).toBe(10);
+    const half = { min: 0.5, max: 5.5, step: 1 };
+    expect(rangeKeyValue("Home", 3.5, half)).toBe(0.5);
+    expect(rangeKeyValue("ArrowRight", 0.5, half)).toBe(1.5);
+    expect(rangeKeyValue("ArrowUp", 0.5, half, "spinbutton")).toBe(1.5);
+    expect(rangeKeyValue("End", 0.5, half)).toBe(5.5);
+
+    await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
+    for (const [key, value] of [["arrowright", "89%"], ["arrowup", "90%"], ["arrowleft", "89%"], ["arrowdown", "88%"], ["pageup", "93%"], ["pagedown", "88%"], ["end", "100%"], ["home", "50%"]]) {
+      await app.keyboard.press(key);
+      expect(node("adjustable", "Window opacity")?.value).toBe(value);
+    }
 
     expect(node("spinbutton", "Border width")?.value).toBe("2px");
+    await app.keyboard.press("tab");
+    for (const [key, value] of [["arrowup", "3px"], ["arrowdown", "2px"], ["end", "4px"], ["pagedown", "3px"], ["home", "0px"], ["pageup", "1px"], ["arrowleft", "1px"], ["arrowdown", "0px"], ["arrowup", "1px"], ["home", "0px"], ["arrowup", "1px"], ["arrowup", "2px"]]) {
+      await app.keyboard.press(key);
+      expect(node("spinbutton", "Border width")?.value).toBe(value);
+    }
     await app.press("role:button[Increase]");
     await app.press("role:button[Increase]");
     expect(node("spinbutton", "Border width")?.value).toBe("4px");
@@ -280,7 +310,24 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(texts[texts.indexOf("Code & Lab") + 1]).toBe("2");
     expect(texts[texts.indexOf("Overlays") + 1]).toBe("1");
     expect(app.enabled("role:switch[Blur behind windows]")).toBe(false);
+    await expect(app.press("role:switch[Blur behind windows]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
     expect(app.enabled("role:button[Increase]")).toBe(true);
     expect(node("switch", "Blur behind windows")?.checked).toBe("false");
+
+    const badge = "role:button[Code & Lab] >> text:2";
+    expect(app.viewStyle(badge)?.backgroundColor?.endsWith("ff")).toBe(false);
+    await app.press("role:button[Look: Custom]");
+    await app.waitFor("text:PRESETS");
+    await app.press("role:button[Preset: Aresta]");
+    await app.keyboard.press("escape");
+    await app.press("role:button[Code & Lab]");
+    for (const scheme of ["light", "dark"] as const) {
+      await app.setColorScheme(scheme);
+      const bg = app.viewStyle(badge)?.backgroundColor ?? "";
+      expect(bg.endsWith("ff")).toBe(true);
+      expect(contrast(app.spanStyle(badge).color, bg)).toBeGreaterThanOrEqual(4.5);
+      await app.hover(badge);
+      expect(contrast(app.spanStyle(badge).color, app.viewStyle(badge)?.backgroundColor ?? "")).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

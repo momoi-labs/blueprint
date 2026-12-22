@@ -12,7 +12,8 @@ widths, counts, or retries.
    focus and the `spinbutton` role.
 2. **Divider** — hairline `border`.
 3. **Buttons** — stacked chevrons on `muted`. The button at a bound is
-   disabled.
+   disabled. On a coarse pointer the buttons sit on each side of the readout
+   (`- | value | +`), each at least 44 by 44px.
 
 ## Props
 
@@ -47,7 +48,8 @@ Follows the WAI-ARIA APG Spinbutton pattern.
 - Keyboard: `ArrowUp` adds `step`, `ArrowDown` subtracts it,
   `PageUp`/`PageDown` move a tenth of the range, `Home`/`End` jump to the
   bounds.
-- The buttons stay out of the tab order; the readout carries focus.
+- The buttons stay out of the tab order; the readout carries focus. A press
+  on a button keeps focus on the readout, so arrow keys keep working.
 
 ## When to use
 
@@ -62,4 +64,5 @@ Follows the WAI-ARIA APG Spinbutton pattern.
 
 Use `--color-surface`, `--color-muted`, `--color-secondary`,
 `--color-border`, `--color-foreground`, `--color-muted-foreground`,
-`--color-ring`, `--radius-sm`, `--spacing-sm`, and `--type-size-body`.
+`--color-ring`, `--radius-sm`, `--spacing-sm`, `--type-size-body`, and
+`--size-touch-min`.

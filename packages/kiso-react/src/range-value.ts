@@ -1,9 +1,13 @@
 export type RangeBounds = { min: number; max: number; step: number };
 
+const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
+
 export function clampRangeValue(value: number, { min, max, step }: RangeBounds) {
+  if (value <= min) return min;
+  if (value >= max) return max;
   const snapped = min + Math.round((value - min) / step) * step;
-  const decimals = (String(step).split(".")[1] ?? "").length;
-  return Math.min(max, Math.max(min, Number(snapped.toFixed(decimals))));
+  const precision = Math.max(decimals(step), decimals(min), decimals(max));
+  return Math.min(max, Math.max(min, Number(snapped.toFixed(precision))));
 }
 
 export function rangeKeyValue(key: string, value: number, bounds: RangeBounds, orientation: "slider" | "spinbutton" = "slider") {

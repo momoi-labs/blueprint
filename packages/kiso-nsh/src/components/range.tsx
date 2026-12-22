@@ -10,10 +10,34 @@ export interface RangeBounds {
   step: number;
 }
 
+const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
+
 export function clampRangeValue(value: number, bounds: RangeBounds): number {
+  if (value <= bounds.min) return bounds.min;
+  if (value >= bounds.max) return bounds.max;
   const snapped = bounds.min + Math.round((value - bounds.min) / bounds.step) * bounds.step;
-  const decimals = (String(bounds.step).split(".")[1] ?? "").length;
-  return Math.min(bounds.max, Math.max(bounds.min, Number(snapped.toFixed(decimals))));
+  const precision = Math.max(decimals(bounds.step), decimals(bounds.min), decimals(bounds.max));
+  return Math.min(bounds.max, Math.max(bounds.min, Number(snapped.toFixed(precision))));
+}
+
+const SLIDER_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
+const SPINBUTTON_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
+
+function focusKeys(keys: string[], onKey: (key: string) => void) {
+  let unbind: (() => void) | undefined;
+  const release = () => {
+    unbind?.();
+    unbind = undefined;
+  };
+  const take = () => {
+    release();
+    unbind = keymap.bind(
+      Object.fromEntries(keys.map((key) => [key.toLowerCase(), () => onKey(key)])),
+      { forFocus: true, repeat: true },
+    );
+  };
+  cleanup(release);
+  return { take, release };
 }
 
 export function rangeKeyValue(key: string, value: number, bounds: RangeBounds, kind: "slider" | "spinbutton" = "slider"): number | null {
@@ -67,30 +91,14 @@ export function Slider(props: SliderProps) {
     const b = bounds();
     commit(clampRangeValue(b.min + (x / w) * (b.max - b.min), b));
   };
-  let unbindKeys: (() => void) | undefined;
-  const keyHandler = (key: string) => () => {
+  const keys = focusKeys(SLIDER_KEYS, (key) => {
     if (props.disabled) return;
     const next = rangeKeyValue(key, current(), bounds(), "slider");
     if (next != null) commit(next);
-  };
-  const releaseKeys = () => {
-    unbindKeys?.();
-    unbindKeys = undefined;
-  };
-  const takeKeys = () => {
-    releaseKeys();
-    unbindKeys = keymap.bind(
-      {
-        arrowleft: keyHandler("ArrowLeft"),
-        arrowright: keyHandler("ArrowRight"),
-        arrowup: keyHandler("ArrowUp"),
-        arrowdown: keyHandler("ArrowDown"),
-      },
-      { forFocus: true, repeat: true },
-    );
-  };
-  cleanup(releaseKeys);
+  });
   const pill = () => kisoAppearance().visualStyle === "aresta";
+  const thumbW = () => (pill() ? 22 : 14);
+  const coarse = isMobileRuntime();
   const squared = () => {
     const app = kisoAppearance();
     return !pill() && app.frameScope === "all" && (app.corners === "square" || app.corners === "pixel");
@@ -111,8 +119,7 @@ export function Slider(props: SliderProps) {
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         accessibilityValue={{ min: bounds().min, max: bounds().max, now: current(), text: text() }}
         accessibilityState={{ disabled: Boolean(props.disabled) }}
-        hitSlop={isMobileRuntime() ? 8 : undefined}
-        class={`h-5 min-w-24 justify-center relative rounded-(--radius-sm) focus-visible:ring-2 focus-visible:ring-ring ${props.disabled ? "" : "cursor-pointer"}`.trim()}
+        class={`${coarse ? "h-11" : "h-5"} min-w-24 justify-center relative rounded-(--radius-sm) focus-visible:ring-2 focus-visible:ring-ring ${props.disabled ? "" : "cursor-pointer"}`.trim()}
         onLayout={(e) => {
           const w = e.bounds.size.width;
           if (w > 0 && Math.abs(w - width()) > 0.5) width.set(w);
@@ -125,20 +132,15 @@ export function Slider(props: SliderProps) {
           fromX(e.locationX);
         }}
         onResponderMove={(e: GestureResponderEvent) => fromX(e.locationX)}
-        onFocus={takeKeys}
-        onBlur={releaseKeys}
-        onKeyDown={(e) => {
-          if (props.disabled) return;
-          const next = rangeKeyValue(e.key, current(), bounds(), "slider");
-          if (next != null) commit(next);
-        }}
+        onFocus={keys.take}
+        onBlur={keys.release}
       >
         <View class={`w-full h-1 ${squared() ? "rounded-none" : "rounded-full"} bg-secondary overflow-hidden`}>
           <View class={`h-full ${props.disabled ? "bg-muted-foreground" : "bg-primary"}`} style={{ width: `${pct()}%` }} />
         </View>
         <View
-          class={`absolute h-3.5 ${pill() ? "w-[22px] rounded-full" : `w-3.5 ${squared() ? "rounded-none" : "rounded-full"}`} bg-elevated-surface border border-border-strong shadow-sm`}
-          style={{ left: Math.max(0, (pct() / 100) * width() - (pill() ? 11 : 7)) }}
+          class={`absolute h-3.5 ${pill() ? "w-[22px] rounded-full bg-primary-foreground" : `w-3.5 ${squared() ? "rounded-none" : "rounded-full"} bg-elevated-surface`} border border-border-strong shadow-sm`}
+          style={{ left: (pct() / 100) * Math.max(0, width() - thumbW()) }}
         />
       </View>
     </View>
@@ -169,48 +171,58 @@ export function Stepper(props: StepperProps) {
   };
   const atMax = () => Boolean(props.disabled) || current() >= props.max;
   const atMin = () => Boolean(props.disabled) || current() <= props.min;
-  return (
-    <View
-      class={`h-6 flex-row items-stretch self-start rounded-(--radius-sm) border border-border bg-surface overflow-hidden ${props.disabled ? "opacity-40" : ""} ${props.class ?? ""}`.trim()}
+  const keys = focusKeys(SPINBUTTON_KEYS, (key) => {
+    if (props.disabled) return;
+    const next = rangeKeyValue(key, current(), bounds(), "spinbutton");
+    if (next != null) commit(next);
+  });
+  const coarse = isMobileRuntime();
+  const button = (up: boolean) => (
+    <BaseButton
+      testID={props.testID ? `${props.testID}-${up ? "increment" : "decrement"}` : undefined}
+      accessibilityLabel={up ? (props.incrementLabel ?? "Increase") : (props.decrementLabel ?? "Decrease")}
+      disabled={up ? atMax() : atMin()}
+      focusable={false}
+      onPress={() => commit(clampRangeValue(current() + (up ? 1 : -1) * bounds().step, bounds()))}
+      class={`${coarse ? "w-11 bg-muted" : "flex-1"} items-center justify-center hover:bg-secondary disabled:opacity-40`}
     >
-      <View
-        testID={props.testID}
-        role="spinbutton"
-        focusable={!props.disabled}
-        accessibilityLabel={props.accessibilityLabel}
-        accessibilityValue={{ min: props.min, max: props.max, now: current(), text: text() }}
-        accessibilityState={{ disabled: Boolean(props.disabled) }}
-        class="min-w-11 px-2 flex-row items-center justify-end focus-visible:ring-2 focus-visible:ring-ring"
-        onKeyDown={(e) => {
-          if (props.disabled) return;
-          const next = rangeKeyValue(e.key, current(), bounds(), "spinbutton");
-          if (next != null) commit(next);
-        }}
-      >
-        <Text class="text-[13px] text-foreground tabular-nums">{text()}</Text>
+      <Icon name={coarse ? (up ? "plus" : "minus") : up ? "chevron-up" : "chevron-down"} size={coarse ? 14 : 10} tone="muted" />
+    </BaseButton>
+  );
+  const value = (
+    <View
+      testID={props.testID}
+      role="spinbutton"
+      focusable={!props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityValue={{ min: props.min, max: props.max, now: current(), text: text() }}
+      accessibilityState={{ disabled: Boolean(props.disabled) }}
+      class={`min-w-11 px-2 flex-row items-center ${coarse ? "justify-center" : "justify-end"} focus-visible:ring-2 focus-visible:ring-ring`}
+      onFocus={keys.take}
+      onBlur={keys.release}
+    >
+      <Text class="text-[13px] text-foreground tabular-nums">{text()}</Text>
+    </View>
+  );
+  const frame = `${coarse ? "h-[46px]" : "h-6"} flex-row items-stretch self-start rounded-(--radius-sm) border border-border bg-surface overflow-hidden ${props.disabled ? "opacity-40" : ""} ${props.class ?? ""}`.trim();
+  if (coarse) {
+    return (
+      <View class={frame}>
+        {button(false)}
+        <View class="w-px bg-border" />
+        {value}
+        <View class="w-px bg-border" />
+        {button(true)}
       </View>
+    );
+  }
+  return (
+    <View class={frame}>
+      {value}
       <View class="w-px bg-border" />
       <View class="w-[18px] bg-muted">
-        <BaseButton
-          testID={props.testID ? `${props.testID}-increment` : undefined}
-          accessibilityLabel={props.incrementLabel ?? "Increase"}
-          disabled={atMax()}
-          focusable={false}
-          onPress={() => commit(clampRangeValue(current() + bounds().step, bounds()))}
-          class="flex-1 items-center justify-center hover:bg-secondary disabled:opacity-40"
-        >
-          <Icon name="chevron-up" size={10} tone="muted" />
-        </BaseButton>
-        <BaseButton
-          testID={props.testID ? `${props.testID}-decrement` : undefined}
-          accessibilityLabel={props.decrementLabel ?? "Decrease"}
-          disabled={atMin()}
-          focusable={false}
-          onPress={() => commit(clampRangeValue(current() - bounds().step, bounds()))}
-          class="flex-1 items-center justify-center hover:bg-secondary disabled:opacity-40"
-        >
-          <Icon name="chevron-down" size={10} tone="muted" />
-        </BaseButton>
+        {button(true)}
+        {button(false)}
       </View>
     </View>
   );

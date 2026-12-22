@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { after, before } from "node:test";
+import { test } from "./shard.mjs";
+import { fileURLToPath } from "node:url";
+import { preview } from "vite";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+let server, browser, url;
+before(async () => {
+  server = await preview({ root: fileURLToPath(new URL("../", import.meta.url)), configFile: false, logLevel: "error", preview: { host: "127.0.0.1", port: 0 } });
+  url = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+  if (server) await new Promise(resolve => server.httpServer.close(resolve));
+});
+
+async function openPreview(options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...options });
+  const page = await context.newPage();
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.goto(url + "#accents");
+  await page.locator(".aresta-preview-main").first().waitFor();
+  return { page, close: () => context.close() };
+}
+
+test("Stepper keeps keyboard focus after a button press", async () => {
+  const { page, close } = await openPreview();
+  try {
+    const spin = page.getByRole("spinbutton", { name: "Border width" }).first();
+    const scope = page.locator(".kiso-stepper").first();
+    const start = Number(await spin.getAttribute("aria-valuenow"));
+    await scope.getByRole("button", { name: "Increase" }).click();
+    assert.equal(Number(await spin.getAttribute("aria-valuenow")), start + 1);
+    assert.equal(await spin.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("ArrowDown");
+    assert.equal(Number(await spin.getAttribute("aria-valuenow")), start);
+  } finally { await close(); }
+});
+
+test("Slider thumb stays inside the control at min and max", async () => {
+  const { page, close } = await openPreview();
+  try {
+    const slider = page.getByRole("slider", { name: "Window opacity" }).first();
+    await slider.focus();
+    for (const key of ["Home", "End"]) {
+      await page.keyboard.press(key);
+      const box = await slider.evaluate(el => {
+        const c = el.getBoundingClientRect(), t = el.querySelector(".kiso-slider-thumb").getBoundingClientRect();
+        return { cl: c.left, cr: c.right, tl: t.left, tr: t.right };
+      });
+      assert.ok(box.tl >= box.cl - 0.5 && box.tr <= box.cr + 0.5, `${key}: ${JSON.stringify(box)}`);
+      if (key === "Home") assert.ok(Math.abs(box.tl - box.cl) <= 0.5, JSON.stringify(box));
+      else assert.ok(Math.abs(box.tr - box.cr) <= 0.5, JSON.stringify(box));
+    }
+    const y = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("PageDown");
+    assert.equal(await page.evaluate(() => window.scrollY), y);
+  } finally { await close(); }
+});
+
+test("Slider and Stepper reach 44px targets on a coarse pointer", async () => {
+  const { page, close } = await openPreview({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 900 } });
+  try {
+    assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
+    const control = await page.locator(".kiso-slider-control").first().boundingBox();
+    assert.ok(control.height >= 44, JSON.stringify(control));
+    const stepper = page.locator(".kiso-stepper").first();
+    const dec = await stepper.getByRole("button", { name: "Decrease" }).boundingBox();
+    const val = await stepper.getByRole("spinbutton").boundingBox();
+    const inc = await stepper.getByRole("button", { name: "Increase" }).boundingBox();
+    for (const box of [dec, inc]) assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box));
+    assert.ok(dec.x + dec.width <= val.x + 0.5 && val.x + val.width <= inc.x + 0.5, JSON.stringify({ dec, val, inc }));
+  } finally { await close(); }
+});
+
+test("Slider squares off under square and pixel frames outside Aresta", async () => {
+  const { page, close } = await openPreview();
+  try {
+    const radii = await page.evaluate(() => {
+      const preview = document.querySelector(".aresta-preview");
+      const read = () => [...preview.querySelectorAll(".kiso-slider-track, .kiso-slider-thumb")].map(el => getComputedStyle(el).borderTopLeftRadius);
+      const aresta = read();
+      document.documentElement.dataset.frameScope = "all";
+      const out = { aresta };
+      for (const corner of ["square", "pixel"]) {
+        document.documentElement.dataset.cornerStyle = corner;
+        out[`${corner}-aresta`] = read();
+        preview.dataset.visualStyle = "default";
+        out[corner] = read();
+        preview.dataset.visualStyle = "aresta";
+      }
+      return out;
+    });
+    assert.ok(radii.square.length >= 2);
+    assert.ok(radii.square.every(r => r === "0px"), JSON.stringify(radii));
+    assert.ok(radii.pixel.every(r => r === "0px"), JSON.stringify(radii));
+    assert.ok(radii["square-aresta"].every(r => r !== "0px"), JSON.stringify(radii));
+  } finally { await close(); }
+});
