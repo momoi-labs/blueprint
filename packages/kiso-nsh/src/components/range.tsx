@@ -1,5 +1,5 @@
-import { cleanup, keymap, signal, Text, View, type GestureResponderEvent, type ViewRef } from "nsh";
-import { Button as BaseButton } from "nsh/base";
+import { cleanup, keymap, Text, View } from "nsh";
+import { Button as BaseButton, Slider as BaseSlider } from "nsh/base";
 import { Icon } from "../icons";
 import { isMobileRuntime } from "../platform";
 import { kisoAppearance } from "./appearance";
@@ -37,7 +37,6 @@ export function stepRangeValue(value: number, delta: number, bounds: RangeBounds
   return Number(next.toFixed(precisionOf(bounds)));
 }
 
-const SLIDER_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
 const SPINBUTTON_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
 
 function focusKeys(keys: string[], onKey: (key: string) => void) {
@@ -90,38 +89,19 @@ export interface SliderProps {
 }
 
 export function Slider(props: SliderProps) {
-  const width = signal(0);
-  let control: ViewRef | undefined;
   const bounds = (): RangeBounds => ({ min: props.min ?? 0, max: props.max ?? 100, step: props.step ?? 1 });
   const current = () => clampRangeValue(props.value, bounds());
-  const pct = () => {
-    const b = bounds();
-    return b.max > b.min ? ((current() - b.min) / (b.max - b.min)) * 100 : 0;
-  };
   const text = () => rangeValueText(current(), props.unit);
   const commit = (next: number) => {
     if (next !== current()) props.onChange(next);
   };
-  const fromX = (x: number) => {
-    const w = width();
-    if (w <= 0) return;
-    const b = bounds();
-    const t = thumbW();
-    const ratio = w > t ? (x - t / 2) / (w - t) : x / w;
-    commit(ratio <= 1e-9 ? b.min : ratio >= 1 - 1e-9 ? b.max : clampRangeValue(b.min + ratio * (b.max - b.min), b));
-  };
-  const keys = focusKeys(SLIDER_KEYS, (key) => {
-    if (props.disabled) return;
-    const next = rangeKeyValue(key, current(), bounds(), "slider");
-    if (next != null) commit(next);
-  });
   const pill = () => kisoAppearance().visualStyle === "aresta";
-  const thumbW = () => (pill() ? 22 : 14);
   const coarse = isMobileRuntime();
   const squared = () => {
     const app = kisoAppearance();
     return !pill() && app.frameScope === "all" && (app.corners === "square" || app.corners === "pixel");
   };
+  const round = () => (squared() ? "rounded-none" : "rounded-full");
   return (
     <View class={`gap-1 min-w-0 ${props.disabled ? "opacity-40" : ""} ${props.class ?? ""}`.trim()}>
       {props.label || props.showValue ? (
@@ -130,38 +110,24 @@ export function Slider(props: SliderProps) {
           {props.showValue ? <Text class="text-[13px] text-foreground tabular-nums">{text()}</Text> : null}
         </View>
       ) : null}
-      <View
-        ref={(n) => (control = n ?? undefined)}
+      <BaseSlider
         testID={props.testID}
-        role="adjustable"
-        focusable={!props.disabled}
+        value={current()}
+        min={bounds().min}
+        max={bounds().max}
+        step={bounds().step}
+        disabled={props.disabled}
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         accessibilityValue={{ min: bounds().min, max: bounds().max, now: current(), text: text() }}
-        accessibilityState={{ disabled: Boolean(props.disabled) }}
-        class={`${coarse ? "h-11" : "h-5"} min-w-24 justify-center relative rounded-(--radius-sm) focus-visible:ring-2 focus-visible:ring-ring ${props.disabled ? "" : "cursor-pointer"}`.trim()}
-        onLayout={(e) => {
-          const w = e.bounds.size.width;
-          if (w > 0 && Math.abs(w - width()) > 0.5) width.set(w);
+        class="min-w-24"
+        trackClass={`${coarse ? "h-11" : "h-5"} ${pill() ? "px-[11px]" : "px-[7px]"} justify-center ${props.disabled ? "" : "cursor-pointer"}`.trim()}
+        indicatorClass={`w-full h-1 ${round()} bg-secondary`}
+        rangeClass={`${round()} ${props.disabled ? "bg-muted-foreground" : "bg-primary"}`}
+        thumbClass={`h-3.5 ${pill() ? "w-[22px] rounded-full bg-primary-foreground" : `w-3.5 ${round()} bg-elevated-surface`} border border-border-strong shadow-sm focus-visible:ring-2 focus-visible:ring-ring`}
+        onChange={({ value }) => {
+          if (typeof value === "number") commit(clampRangeValue(value, bounds()));
         }}
-        onStartShouldSetResponder={() => !props.disabled}
-        onMoveShouldSetResponder={() => !props.disabled}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={(e: GestureResponderEvent) => {
-          control?.focus();
-          fromX(e.locationX);
-        }}
-        onResponderMove={(e: GestureResponderEvent) => fromX(e.locationX)}
-        onFocus={keys.take}
-        onBlur={keys.release}
-      >
-        <View class={`w-full h-1 ${squared() ? "rounded-none" : "rounded-full"} bg-secondary overflow-hidden`}>
-          <View class={`h-full ${props.disabled ? "bg-muted-foreground" : "bg-primary"}`} style={{ width: `${pct()}%` }} />
-        </View>
-        <View
-          class={`absolute h-3.5 ${pill() ? "w-[22px] rounded-full bg-primary-foreground" : `w-3.5 ${squared() ? "rounded-none" : "rounded-full"} bg-elevated-surface`} border border-border-strong shadow-sm`}
-          style={{ left: (pct() / 100) * Math.max(0, width() - thumbW()) }}
-        />
-      </View>
+      />
     </View>
   );
 }

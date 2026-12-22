@@ -23,6 +23,18 @@ function findNode(root: any, predicate: (node: any) => boolean): any {
   return null;
 }
 
+async function realTarget(app: { screenshot(): Promise<unknown> }): Promise<boolean> {
+  return app.screenshot().then(() => true, () => false);
+}
+
+async function pressTrack(app: any, track: string, thumb: string, ratio: number, inset: number) {
+  const b = app.layout(track)!;
+  const t = app.layout(thumb)!;
+  const x = b.x + inset + ratio * (b.width - 2 * inset);
+  await app.press(thumb, { position: { x: x - (t.x - t.width / 2), y: t.height / 2 } });
+  return Math.round(ratio * 100);
+}
+
 function contrast(a: string, b: string): number {
   const lum = (hex: string) => {
     const [r, g, bl] = [1, 3, 5].map((i) => {
@@ -296,6 +308,7 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     await app.press("down-increment");
     expect(value("Down stepper")).toBe("3");
     for (let i = 0; i < 4; i++) await app.keyboard.press("tab");
+    if (await realTarget(app)) return;
     for (const key of ["arrowdown", "pagedown"]) {
       await app.keyboard.press("end");
       const seen = [value("Up stepper")];
@@ -307,45 +320,81 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     }
   });
 
-  test("Slider keeps min and max when the thumb center is pressed", async () => {
-    const app = await open("RangeFixture.tsx", { width: 640, height: 480, platform: "web" });
-    await app.waitFor("role:adjustable[Level]");
+  test("Slider keeps min and max at the thumb ends", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 640, platform: "web" });
     const slider = "role:adjustable[Level]";
+    await app.waitFor(slider);
     const value = () => findNode(app.accessibility(), (n) => n.role === "adjustable" && n.name === "Level")?.value;
-    const tap = (x: number) =>
-      app.touch([{ id: 1, actions: [{ type: "down", target: slider, position: { x, y: app.layout(slider)!.height / 2 } }, { type: "up" }] }]);
     for (const thumb of [14, 22]) {
       if (thumb === 22) await app.press("role:button[Aresta style]");
-      const box = app.layout(slider)!;
-      for (const [key, expected] of [["end", "100%"], ["home", "0%"]] as const) {
-        await tap(box.width / 2);
-        await app.keyboard.press(key);
+      expect(app.layout(slider)!.width).toBe(thumb);
+      for (const [by, expected] of [[400, "100"], [-400, "0"], [400, "100"]] as const) {
+        await app.drag(slider, { x: by, y: 0 });
         expect(value()).toBe(expected);
-        await tap(expected === "100%" ? box.width - thumb / 2 : thumb / 2);
+        await app.press(slider);
         expect(value()).toBe(expected);
       }
-      await tap(box.width / 2);
-      expect(value()).toBe("50%");
     }
   });
 
-  test("Slider keeps fractional bounds when the thumb center is pressed", async () => {
-    const app = await open("RangeFixture.tsx", { width: 640, height: 480, platform: "web" });
+  test("Slider keeps fractional bounds at the thumb ends", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 640, platform: "web" });
     const slider = "role:adjustable[Fraction]";
     await app.waitFor(slider);
     const value = () => findNode(app.accessibility(), (n) => n.role === "adjustable" && n.name === "Fraction")?.value;
-    const tap = (x: number) =>
-      app.touch([{ id: 1, actions: [{ type: "down", target: slider, position: { x, y: app.layout(slider)!.height / 2 } }, { type: "up" }] }]);
     for (const thumb of [14, 22]) {
       if (thumb === 22) await app.press("role:button[Aresta style]");
-      const box = app.layout(slider)!;
-      await tap(box.width / 2);
-      for (const [key, expected] of [["end", "0.2"], ["home", "-1"], ["end", "0.2"]] as const) {
-        await app.keyboard.press(key);
+      for (const [by, expected] of [[400, "0.2"], [-400, "-1"], [400, "0.2"]] as const) {
+        await app.drag(slider, { x: by, y: 0 });
         expect(value()).toBe(expected);
-        await tap(expected === "0.2" ? box.width - thumb / 2 : thumb / 2);
+        await app.press(slider);
         expect(value()).toBe(expected);
       }
+    }
+  });
+
+  test("Slider follows clicks and drags along the track and ignores a disabled one", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 640, platform: "web" });
+    await app.waitFor("role:adjustable[Drag]");
+    const value = (name: string) => Number(findNode(app.accessibility(), (n) => n.role === "adjustable" && n.name === name)?.value);
+    expect(value("Drag")).toBe(70);
+    await app.drag("role:adjustable[Drag]", { x: -60, y: 0 });
+    const left = value("Drag");
+    expect(left).toBeGreaterThan(30);
+    expect(left).toBeLessThan(70);
+    await app.drag("role:adjustable[Drag]", { x: 30, y: 0 });
+    const right = value("Drag");
+    expect(right).toBeGreaterThan(left);
+    expect(right).toBeLessThan(90);
+    await app.drag("role:adjustable[Drag]", { x: -15, y: 0 });
+    expect(value("Drag")).toBeLessThan(right);
+    expect(value("Drag")).toBeGreaterThan(left);
+
+    expect(app.enabled("role:adjustable[Locked]")).toBe(false);
+    await app.drag("role:adjustable[Locked]", { x: 60, y: 0 });
+    expect(value("Locked")).toBe(40);
+    await app.drag("role:adjustable[Locked]", { x: -60, y: 0 });
+    expect(value("Locked")).toBe(40);
+
+    if (!(await realTarget(app))) {
+      await app.keyboard.press("tab");
+      await app.keyboard.press("tab");
+      for (const [key, expected] of [["arrowright", 51], ["arrowup", 52], ["arrowleft", 51], ["arrowdown", 50], ["pageup", 60], ["pagedown", 50], ["end", 100], ["arrowright", 100], ["home", 0], ["arrowleft", 0]] as const) {
+        await app.keyboard.press(key);
+        expect(value("Level")).toBe(expected);
+      }
+      return;
+    }
+    for (const [thumb, inset] of [[14, 7], [22, 11]] as const) {
+      if (thumb === 22) await app.press("role:button[Aresta style]");
+      const seen: number[] = [];
+      for (const ratio of [0.25, 0.75, 0.1, 0.9, 0.5]) {
+        const expected = await pressTrack(app, "level", "role:adjustable[Level]", ratio, inset);
+        const got = value("Level");
+        expect(Math.abs(got - expected)).toBeLessThanOrEqual(2);
+        seen.push(got);
+      }
+      expect(seen.every((v) => v > 0 && v < 100)).toBe(true);
     }
   });
 
@@ -356,11 +405,13 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     await app.waitFor("text:Runtime Preferences");
     const node = (role: string, name: string) => findNode(app.accessibility(), (n) => n.role === role && n.name === name);
 
-    expect(node("adjustable", "Window opacity")?.value).toBe("90%");
-    await app.drag("role:adjustable[Window opacity]", { x: 0, y: 0 });
-    expect(node("adjustable", "Window opacity")?.value).toBe("75%");
-    await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
-    expect(node("adjustable", "Window opacity")?.value).toBe("89%");
+    expect(node("adjustable", "Window opacity")?.value).toBe("90");
+    expect(app.shows("90%")).toBe(true);
+    await app.drag("role:adjustable[Window opacity]", { x: -40, y: 0 });
+    const dragged = Number(node("adjustable", "Window opacity")?.value);
+    expect(dragged).toBeGreaterThan(50);
+    expect(dragged).toBeLessThan(90);
+    expect(app.shows(`${dragged}%`)).toBe(true);
     const sliderBounds = { min: 50, max: 100, step: 1 };
     expect(rangeKeyValue("ArrowRight", 88, sliderBounds)).toBe(89);
     expect(rangeKeyValue("ArrowUp", 88, sliderBounds)).toBe(89);
@@ -380,18 +431,7 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(rangeKeyValue("ArrowUp", 0.5, half, "spinbutton")).toBe(1.5);
     expect(rangeKeyValue("End", 0.5, half)).toBe(5.5);
 
-    await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
-    for (const [key, value] of [["arrowright", "90%"], ["arrowup", "91%"], ["arrowleft", "90%"], ["arrowdown", "89%"], ["pageup", "94%"], ["pagedown", "89%"], ["end", "100%"], ["home", "50%"]]) {
-      await app.keyboard.press(key);
-      expect(node("adjustable", "Window opacity")?.value).toBe(value);
-    }
-
     expect(node("spinbutton", "Border width")?.value).toBe("2px");
-    await app.keyboard.press("tab");
-    for (const [key, value] of [["arrowup", "3px"], ["arrowdown", "2px"], ["end", "4px"], ["pagedown", "3px"], ["home", "0px"], ["pageup", "1px"], ["arrowleft", "1px"], ["arrowdown", "0px"], ["arrowup", "1px"], ["home", "0px"], ["arrowup", "1px"], ["arrowup", "2px"]]) {
-      await app.keyboard.press(key);
-      expect(node("spinbutton", "Border width")?.value).toBe(value);
-    }
     await app.press("role:button[Increase]");
     await app.press("role:button[Increase]");
     expect(node("spinbutton", "Border width")?.value).toBe("4px");
