@@ -357,13 +357,17 @@ export interface SettingsRowProps {
   title: string;
   description?: string;
   control: JSX.Element;
+  disabled?: boolean;
   class?: string;
 }
 
 /** Single key-setting row pairing label/description with a trailing control. */
 export function SettingsRow(props: SettingsRowProps) {
   return (
-    <View class={`py-3 flex-row items-center justify-between gap-4 border-b border-border last:border-b-0 ${props.class ?? ""}`.trim()}>
+    <View
+      accessibilityState={props.disabled ? { disabled: true } : undefined}
+      class={`py-3 flex-row items-center justify-between gap-4 border-b border-border last:border-b-0 ${props.disabled ? "opacity-40 pointer-events-none" : ""} ${props.class ?? ""}`.trim()}
+    >
       <View class="flex-1 min-w-0 gap-0.5">
         <Text class="text-sm font-medium text-foreground">{props.title}</Text>
         {props.description ? <Text class="text-xs text-muted-foreground">{props.description}</Text> : null}

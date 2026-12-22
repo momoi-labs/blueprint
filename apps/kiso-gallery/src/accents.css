@@ -89,6 +89,11 @@
   border: 1px solid var(--color-border); border-radius: 15px;
 }
 .aresta-preview-main { display: grid; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-lg); min-inline-size: 0; }
+.aresta-preview-slider { inline-size: 160px; max-inline-size: 100%; }
+.aresta-preview-main .settings-row[data-control-layout="stack"] .settings-row-main { grid-template-columns: minmax(0, 1fr); }
+.aresta-preview-main .settings-row[data-control-layout="stack"] .settings-row-right { inline-size: 100%; }
+.aresta-preview-main .settings-row[data-control-layout="stack"] .aresta-preview-slider { inline-size: 100%; }
+.aresta-preview-keys { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
 .aresta-preview-header { display: flex; align-items: center; gap: var(--spacing-sm); }
 .aresta-preview-header h3 { margin: 0; font-weight: var(--type-weight-bold); }
 @media (max-width: 40rem) {

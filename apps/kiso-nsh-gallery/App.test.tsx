@@ -6,6 +6,7 @@ import {
   createToastController,
   isLogAtBottom,
   isPlayPreviewKey,
+  rangeKeyValue,
   setKisoRegisteredFonts,
   validateDroppedFiles,
   type AudioPreviewPlayer,
@@ -236,5 +237,50 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(second.playing()).toBe(true);
     second.dispose();
     first.dispose();
+  });
+  test("drives Slider, Stepper, Kbd, disabled SettingsRow and NavItem badge tones", async () => {
+    const app = await open("App.tsx", { width: 1280, height: 900, platform: "web" });
+    await app.waitFor("text:Kiso NSH Controls");
+    await app.press("role:button[Pages & Deck]");
+    await app.waitFor("text:Runtime Preferences");
+    const node = (role: string, name: string) => findNode(app.accessibility(), (n) => n.role === role && n.name === name);
+
+    expect(node("adjustable", "Window opacity")?.value).toBe("90%");
+    await app.drag("role:adjustable[Window opacity]", { x: 0, y: 0 });
+    expect(node("adjustable", "Window opacity")?.value).toBe("75%");
+    await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
+    expect(node("adjustable", "Window opacity")?.value).toBe("88%");
+    const sliderBounds = { min: 50, max: 100, step: 1 };
+    expect(rangeKeyValue("ArrowRight", 88, sliderBounds)).toBe(89);
+    expect(rangeKeyValue("ArrowUp", 88, sliderBounds)).toBe(89);
+    expect(rangeKeyValue("ArrowLeft", 88, sliderBounds)).toBe(87);
+    expect(rangeKeyValue("PageUp", 88, sliderBounds)).toBe(93);
+    expect(rangeKeyValue("PageDown", 88, sliderBounds)).toBe(83);
+    expect(rangeKeyValue("Home", 88, sliderBounds)).toBe(50);
+    expect(rangeKeyValue("End", 88, sliderBounds)).toBe(100);
+    expect(rangeKeyValue("ArrowRight", 100, sliderBounds)).toBe(100);
+    expect(rangeKeyValue("ArrowRight", 2, { min: 0, max: 4, step: 1 }, "spinbutton")).toBe(null);
+    expect(rangeKeyValue("ArrowDown", 0, { min: 0, max: 4, step: 1 }, "spinbutton")).toBe(0);
+
+    expect(node("spinbutton", "Border width")?.value).toBe("2px");
+    await app.press("role:button[Increase]");
+    await app.press("role:button[Increase]");
+    expect(node("spinbutton", "Border width")?.value).toBe("4px");
+    expect(node("button", "Increase")?.disabled).toBe(true);
+    await app.press("role:button[Decrease]");
+    await app.press("role:button[Decrease]");
+    await app.press("role:button[Decrease]");
+    await app.press("role:button[Decrease]");
+    expect(node("spinbutton", "Border width")?.value).toBe("0px");
+    expect(node("button", "Decrease")?.disabled).toBe(true);
+
+    expect(findNode(app.accessibility(), (n) => n.name === "Super + W")).toBeTruthy();
+    expect(app.shows("Esc")).toBe(true);
+    const texts = app.texts();
+    expect(texts[texts.indexOf("Code & Lab") + 1]).toBe("2");
+    expect(texts[texts.indexOf("Overlays") + 1]).toBe("1");
+    expect(app.enabled("role:switch[Blur behind windows]")).toBe(false);
+    expect(app.enabled("role:button[Increase]")).toBe(true);
+    expect(node("switch", "Blur behind windows")?.checked).toBe("false");
   });
 });

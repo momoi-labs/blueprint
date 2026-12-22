@@ -35,7 +35,10 @@ behavioral reference where one exists.
 - [MediaPreview](media-preview.md): Shows an image thumbnail or plays a short sound inside an option.
 - [Skeleton](skeleton.md): Preserves known layout while its content is loading.
 - [Spinner](spinner.md): Signals indeterminate work when the final layout is not represented.
+- [Slider](slider.md): Picks one number from a bounded range by dragging a thumb.
+- [Stepper](stepper.md): Changes a small bounded integer one step at a time.
 - [Switch](switch.md): Changes one immediately applied boolean setting.
+- [Kbd](kbd.md): Shows a key or a shortcut chord as keycaps.
 - [Textarea](textarea.md): Collects multi-line free-form text.
 - [ThemeSelector](theme-selector.md): Chooses between following the system colour scheme, forcing light, or forcing dark.
 - [AccentSelector](accent-selector.md): Chooses which accent the interface uses: violet, terracotta, teal, cobalt, nocturne, tangerine, red, gold, lime, plum, stone, steel, snes, pine, or blueprint.
