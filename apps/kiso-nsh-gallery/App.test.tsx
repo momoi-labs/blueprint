@@ -329,6 +329,26 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     }
   });
 
+  test("Slider keeps fractional bounds when the thumb center is pressed", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 480, platform: "web" });
+    const slider = "role:adjustable[Fraction]";
+    await app.waitFor(slider);
+    const value = () => findNode(app.accessibility(), (n) => n.role === "adjustable" && n.name === "Fraction")?.value;
+    const tap = (x: number) =>
+      app.touch([{ id: 1, actions: [{ type: "down", target: slider, position: { x, y: app.layout(slider)!.height / 2 } }, { type: "up" }] }]);
+    for (const thumb of [14, 22]) {
+      if (thumb === 22) await app.press("role:button[Aresta style]");
+      const box = app.layout(slider)!;
+      await tap(box.width / 2);
+      for (const [key, expected] of [["end", "0.2"], ["home", "-1"], ["end", "0.2"]] as const) {
+        await app.keyboard.press(key);
+        expect(value()).toBe(expected);
+        await tap(expected === "0.2" ? box.width - thumb / 2 : thumb / 2);
+        expect(value()).toBe(expected);
+      }
+    }
+  });
+
   test("drives Slider, Stepper, Kbd, disabled SettingsRow and NavItem badge tones", async () => {
     const app = await open("App.tsx", { width: 1280, height: 900, platform: "web" });
     await app.waitFor("text:Kiso NSH Controls");

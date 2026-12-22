@@ -35,7 +35,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue = 
     const thumbW = thumb.current?.getBoundingClientRect().width ?? 0;
     const x = clientX - rect.left;
     const ratio = rect.width > thumbW ? (x - thumbW / 2) / (rect.width - thumbW) : x / rect.width;
-    commit(clampRangeValue(min + ratio * (max - min), bounds));
+    commit(ratio <= 1e-9 ? min : ratio >= 1 - 1e-9 ? max : clampRangeValue(min + ratio * (max - min), bounds));
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0) return;
