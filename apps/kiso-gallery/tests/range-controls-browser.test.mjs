@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before } from "node:test";
 import { test } from "./shard.mjs";
 import { fileURLToPath } from "node:url";
-import { preview } from "vite";
+import { createServer, preview } from "vite";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 let server, browser, url;
@@ -97,5 +97,63 @@ test("Slider squares off under square and pixel frames outside Aresta", async ()
     assert.ok(radii.square.every(r => r === "0px"), JSON.stringify(radii));
     assert.ok(radii.pixel.every(r => r === "0px"), JSON.stringify(radii));
     assert.ok(radii["square-aresta"].every(r => r !== "0px"), JSON.stringify(radii));
+  } finally { await close(); }
+});
+
+async function openFixture() {
+  const server = await createServer({ root: fileURLToPath(new URL("./fixtures/", import.meta.url)), configFile: false,
+    logLevel: "error", server: { host: "127.0.0.1", port: 0 } });
+  await server.listen();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(10000);
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/range-controls.html`);
+  await page.getByRole("spinbutton", { name: "Up stepper" }).waitFor();
+  return { page, close: async () => { await page.close(); await server.close(); } };
+}
+
+test("Slider keeps min and max when the thumb center is clicked", async () => {
+  const { page, close } = await openFixture();
+  try {
+    for (const [name, width] of [["Default slider", 14], ["Aresta slider", 22]]) {
+      const slider = page.getByRole("slider", { name });
+      await slider.focus();
+      for (const [key, value] of [["End", "100"], ["Home", "0"]]) {
+        await page.keyboard.press(key);
+        const box = await slider.locator(".kiso-slider-thumb").boundingBox();
+        assert.equal(Math.round(box.width), width, name);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        assert.equal(await slider.getAttribute("aria-valuenow"), value, `${name} ${key}`);
+      }
+      const control = await slider.boundingBox();
+      await page.mouse.click(control.x + control.width / 2, control.y + control.height / 2);
+      assert.equal(await slider.getAttribute("aria-valuenow"), "50", name);
+    }
+  } finally { await close(); }
+});
+
+test("Stepper buttons and keys step through an off-grid max on the step grid", async () => {
+  const { page, close } = await openFixture();
+  try {
+    const down = page.getByRole("spinbutton", { name: "Down stepper" });
+    const dec = page.locator(".kiso-stepper", { has: down }).getByRole("button", { name: "Decrease" });
+    const seen = [await down.getAttribute("aria-valuenow")];
+    for (let i = 0; i < 4; i++) { await dec.click(); seen.push(await down.getAttribute("aria-valuenow")); }
+    assert.deepEqual(seen, ["10", "9", "6", "3", "0"]);
+    assert.equal(await dec.isDisabled(), true);
+
+    const up = page.getByRole("spinbutton", { name: "Up stepper" });
+    const inc = page.locator(".kiso-stepper", { has: up }).getByRole("button", { name: "Increase" });
+    const rise = [await up.getAttribute("aria-valuenow")];
+    for (let i = 0; i < 4; i++) { await inc.click(); rise.push(await up.getAttribute("aria-valuenow")); }
+    assert.deepEqual(rise, ["0", "3", "6", "9", "10"]);
+    assert.equal(await inc.isDisabled(), true);
+
+    for (const key of ["ArrowDown", "PageDown"]) {
+      await up.focus();
+      await page.keyboard.press("End");
+      const keys = [await up.getAttribute("aria-valuenow")];
+      for (let i = 0; i < 4; i++) { await page.keyboard.press(key); keys.push(await up.getAttribute("aria-valuenow")); }
+      assert.deepEqual(keys, ["10", "9", "6", "3", "0"], key);
+    }
   } finally { await close(); }
 });

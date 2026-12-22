@@ -8,6 +8,7 @@ import {
   isPlayPreviewKey,
   rangeKeyValue,
   setKisoRegisteredFonts,
+  stepRangeValue,
   validateDroppedFiles,
   type AudioPreviewPlayer,
 } from "@momoi-labs/kiso-nsh";
@@ -250,6 +251,84 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     second.dispose();
     first.dispose();
   });
+  test("steps through an off-grid max on the step grid", () => {
+    const b = { min: 0, max: 10, step: 3 };
+    for (const key of ["ArrowDown", "ArrowLeft", "PageDown"]) {
+      const seen = [rangeKeyValue("End", 0, b) as number];
+      while (seen[seen.length - 1] > 0) seen.push(rangeKeyValue(key, seen[seen.length - 1], b) as number);
+      expect(seen).toEqual([10, 9, 6, 3, 0]);
+    }
+    for (const key of ["ArrowUp", "ArrowRight", "PageUp"]) {
+      const seen = [0];
+      while (seen[seen.length - 1] < 10) seen.push(rangeKeyValue(key, seen[seen.length - 1], b) as number);
+      expect(seen).toEqual([0, 3, 6, 9, 10]);
+    }
+    expect(rangeKeyValue("ArrowDown", 10, b, "spinbutton")).toBe(9);
+    expect(stepRangeValue(10, -3, b)).toBe(9);
+    expect(stepRangeValue(9, 3, b)).toBe(10);
+    const half = { min: 0.5, max: 5, step: 1 };
+    expect(rangeKeyValue("End", 0.5, half)).toBe(5);
+    expect(rangeKeyValue("ArrowDown", 5, half)).toBe(4.5);
+    expect(rangeKeyValue("ArrowLeft", 4.5, half)).toBe(3.5);
+    expect(rangeKeyValue("ArrowDown", 5, half, "spinbutton")).toBe(4.5);
+    expect(stepRangeValue(5, -1, half)).toBe(4.5);
+    expect(stepRangeValue(4.5, 1, half)).toBe(5);
+  });
+
+  test("Stepper buttons and keys walk the step grid from an off-grid max", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 480, platform: "web" });
+    await app.waitFor("role:spinbutton[Down stepper]");
+    const value = (name: string) => findNode(app.accessibility(), (n) => n.role === "spinbutton" && n.name === name)?.value;
+    const down = [value("Down stepper")];
+    for (let i = 0; i < 4; i++) {
+      await app.press("down-decrement");
+      down.push(value("Down stepper"));
+    }
+    expect(down).toEqual(["10", "9", "6", "3", "0"]);
+    expect(app.enabled("down-decrement")).toBe(false);
+    const up = [value("Up stepper")];
+    for (let i = 0; i < 4; i++) {
+      await app.press("up-increment");
+      up.push(value("Up stepper"));
+    }
+    expect(up).toEqual(["0", "3", "6", "9", "10"]);
+    expect(app.enabled("up-increment")).toBe(false);
+    await app.press("down-increment");
+    expect(value("Down stepper")).toBe("3");
+    for (let i = 0; i < 4; i++) await app.keyboard.press("tab");
+    for (const key of ["arrowdown", "pagedown"]) {
+      await app.keyboard.press("end");
+      const seen = [value("Up stepper")];
+      for (let i = 0; i < 4; i++) {
+        await app.keyboard.press(key);
+        seen.push(value("Up stepper"));
+      }
+      expect(seen).toEqual(["10", "9", "6", "3", "0"]);
+    }
+  });
+
+  test("Slider keeps min and max when the thumb center is pressed", async () => {
+    const app = await open("RangeFixture.tsx", { width: 640, height: 480, platform: "web" });
+    await app.waitFor("role:adjustable[Level]");
+    const slider = "role:adjustable[Level]";
+    const value = () => findNode(app.accessibility(), (n) => n.role === "adjustable" && n.name === "Level")?.value;
+    const tap = (x: number) =>
+      app.touch([{ id: 1, actions: [{ type: "down", target: slider, position: { x, y: app.layout(slider)!.height / 2 } }, { type: "up" }] }]);
+    for (const thumb of [14, 22]) {
+      if (thumb === 22) await app.press("role:button[Aresta style]");
+      const box = app.layout(slider)!;
+      for (const [key, expected] of [["end", "100%"], ["home", "0%"]] as const) {
+        await tap(box.width / 2);
+        await app.keyboard.press(key);
+        expect(value()).toBe(expected);
+        await tap(expected === "100%" ? box.width - thumb / 2 : thumb / 2);
+        expect(value()).toBe(expected);
+      }
+      await tap(box.width / 2);
+      expect(value()).toBe("50%");
+    }
+  });
+
   test("drives Slider, Stepper, Kbd, disabled SettingsRow and NavItem badge tones", async () => {
     const app = await open("App.tsx", { width: 1280, height: 900, platform: "web" });
     await app.waitFor("text:Kiso NSH Controls");
@@ -261,7 +340,7 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     await app.drag("role:adjustable[Window opacity]", { x: 0, y: 0 });
     expect(node("adjustable", "Window opacity")?.value).toBe("75%");
     await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
-    expect(node("adjustable", "Window opacity")?.value).toBe("88%");
+    expect(node("adjustable", "Window opacity")?.value).toBe("89%");
     const sliderBounds = { min: 50, max: 100, step: 1 };
     expect(rangeKeyValue("ArrowRight", 88, sliderBounds)).toBe(89);
     expect(rangeKeyValue("ArrowUp", 88, sliderBounds)).toBe(89);
@@ -282,7 +361,7 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(rangeKeyValue("End", 0.5, half)).toBe(5.5);
 
     await app.drag("role:adjustable[Window opacity]", { x: 40, y: 0 });
-    for (const [key, value] of [["arrowright", "89%"], ["arrowup", "90%"], ["arrowleft", "89%"], ["arrowdown", "88%"], ["pageup", "93%"], ["pagedown", "88%"], ["end", "100%"], ["home", "50%"]]) {
+    for (const [key, value] of [["arrowright", "90%"], ["arrowup", "91%"], ["arrowleft", "90%"], ["arrowdown", "89%"], ["pageup", "94%"], ["pagedown", "89%"], ["end", "100%"], ["home", "50%"]]) {
       await app.keyboard.press(key);
       expect(node("adjustable", "Window opacity")?.value).toBe(value);
     }

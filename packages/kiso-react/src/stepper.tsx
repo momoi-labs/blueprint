@@ -2,7 +2,7 @@
 
 import { useRef, type HTMLAttributes, type KeyboardEvent, type MouseEvent } from "react";
 import { clsx as cn } from "clsx";
-import { clampRangeValue, rangeKeyValue, rangeValueText } from "./range-value.js";
+import { clampRangeValue, rangeKeyValue, rangeValueText, stepRangeValue } from "./range-value.js";
 
 export type StepperProps = Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> & {
   value: number;
@@ -33,7 +33,7 @@ export function Stepper({ value, min, max, step = 1, unit, disabled = false, acc
   const keepFocus = (e: MouseEvent<HTMLButtonElement>) => e.preventDefault();
   const press = (delta: number) => {
     spin.current?.focus();
-    commit(clampRangeValue(current + delta, bounds));
+    commit(stepRangeValue(current, delta, bounds));
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;

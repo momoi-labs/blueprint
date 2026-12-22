@@ -47,7 +47,9 @@ Follows the WAI-ARIA APG Spinbutton pattern.
   `aria-valuenow`, and `aria-valuetext`.
 - Keyboard: `ArrowUp` adds `step`, `ArrowDown` subtracts it,
   `PageUp`/`PageDown` move a tenth of the range, `Home`/`End` jump to the
-  bounds.
+  bounds. Keys and buttons stay on the `min + n * step` grid: from an
+  off-grid `max` the first step down lands on the highest grid value below
+  it.
 - The buttons stay out of the tab order; the readout carries focus. A press
   on a button keeps focus on the readout, so arrow keys keep working.
 
