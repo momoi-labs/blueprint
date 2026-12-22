@@ -27,7 +27,7 @@ more than the exact number, such as opacity, gaps, or delays.
 | `min` | `0` | Lowest value. |
 | `max` | `100` | Highest value. |
 | `step` | `1` | Increment for keys and pointer snapping. |
-| `unit` | none | Suffix for the readout and `aria-valuetext`. |
+| `unit` | none | Suffix for the readout and the spoken value text. React sets it in `aria-valuetext`; `kiso-nsh` sets it in the thumb's description. |
 | `showValue` | `false` | Shows the readout. |
 | `disabled` | `false` | Dims to 0.4, leaves the tab order, ignores input. |
 | `label` | none | Visible name. |
@@ -48,8 +48,13 @@ more than the exact number, such as opacity, gaps, or delays.
 
 Follows the WAI-ARIA APG Slider pattern.
 
-- `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and
-  `aria-valuetext` (value plus unit).
+- React: `role="slider"` with `aria-valuemin`, `aria-valuemax`,
+  `aria-valuenow`, and `aria-valuetext` (value plus unit).
+- `kiso-nsh` wraps the native `Slider` from `nsh/base` 0.10.1. Its thumb
+  reports the numeric value only and takes no value text. With a `unit`, the
+  thumb's `accessibilityDescribedBy` points at the formatted value (`90%`):
+  the visible readout when `showValue` is set, otherwise a visually hidden
+  node. Screen readers read it after the name.
 - Keyboard: `ArrowRight`/`ArrowUp` add `step`; `ArrowLeft`/`ArrowDown`
   subtract it; `PageUp`/`PageDown` move a tenth of the range; `Home`/`End`
   jump to `min`/`max`. When `step` does not divide the range, the first step
