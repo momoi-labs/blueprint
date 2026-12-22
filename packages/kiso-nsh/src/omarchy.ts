@@ -22,6 +22,7 @@ const HEX = /^#?(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const MIX_SCALES = [1, 0.75, 0.5, 0.25, 0];
 
 const STATUS_ROLES = ["success", "warning", "danger", "info"] as const;
+const CHART_ROLES = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
 
 function parseHex(hex: string): Rgb {
   const value = hex.trim();
@@ -103,10 +104,10 @@ function derive(bg: Rgb, fgBase: Rgb, accent: Rgb, dark: boolean, scale: number)
   const foreground = ensureContrast(fgBase, [...surfaces, secondary, secondaryHover, accentSurface, accentSurfaceHover], 4.5, inkward);
   if (!foreground) return undefined;
   const fg = (amount: number) => blend(bg, foreground, amount);
-  const mutedForeground = ensureContrast(fg(0.62), surfaces, 4.5, inkward);
+  const mutedForeground = ensureContrast(fg(0.62), [...surfaces, accentSurface, accentSurfaceHover], 4.5, inkward);
   const subtleForeground = ensureContrast(fg(0.45), surfaces, 3, inkward);
   const borderStrong = ensureContrast(fg(0.4), surfaces, 3, inkward);
-  const link = ensureContrast(accent, [...surfaces, accentSurface], 4.5, inkward);
+  const link = ensureContrast(accent, [...surfaces, accentSurface, accentSurfaceHover], 4.5, inkward);
   if (!mutedForeground || !subtleForeground || !borderStrong || !link) return undefined;
   const border = fg(0.1);
 
@@ -133,6 +134,13 @@ function derive(bg: Rgb, fgBase: Rgb, accent: Rgb, dark: boolean, scale: number)
   status["danger-foreground"] = hex(onFill(danger));
   status.destructive = status.danger;
   status["destructive-foreground"] = status["danger-foreground"];
+
+  const charts: KisoNshModeVars = {};
+  for (const name of CHART_ROLES) {
+    const color = ensureContrast(parseHex(seeds[name] as string), surfaces, 3, inkward);
+    if (!color) return undefined;
+    charts[name] = hex(color);
+  }
 
   const syntax: Record<string, KisoNshSyntaxToken> = {};
   for (const [name, token] of Object.entries(seeds.syntax ?? {})) {
@@ -187,6 +195,12 @@ function derive(bg: Rgb, fgBase: Rgb, accent: Rgb, dark: boolean, scale: number)
     "sidebar-accent-foreground": hex(foreground),
     "sidebar-ring": hex(link),
     ...status,
+    "code-comment": hex(mutedForeground),
+    "code-keyword": status.info,
+    "code-string": status.success,
+    "code-constant": status.warning,
+    "code-name": hex(link),
+    ...charts,
     syntax,
   };
 }
