@@ -11,6 +11,8 @@ export * from "./components/appearance";
 export * from "./components/button";
 export * from "./components/badge";
 export * from "./components/switch";
+export * from "./components/range";
+export * from "./components/kbd";
 export * from "./components/checkbox";
 export * from "./components/radio-group";
 export * from "./components/input";

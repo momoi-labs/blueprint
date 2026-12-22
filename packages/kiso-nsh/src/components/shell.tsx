@@ -13,12 +13,22 @@ import { Breadcrumb, type BreadcrumbItem } from "./navigation";
 import { Drawer, Popover } from "./overlay";
 import { ThemeSelector } from "./radio-group";
 
+const NAV_BADGE_TONE: Record<BadgeTone, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  accent: "bg-accent-surface text-accent-ink",
+  success: "bg-success-surface text-success",
+  warning: "bg-warning-surface text-warning",
+  danger: "bg-danger-surface text-danger",
+  info: "bg-info-surface text-info",
+};
+
 export interface NavItem {
   id: string;
   label: string;
   icon?: KisoIconName;
   iconElement?: JSX.Element;
   badge?: string;
+  badgeTone?: BadgeTone;
   /** Optional section heading rendered above the first item of a group in the sidebar. */
   group?: string;
   /** Optional status indicator dot rendered on the trailing edge (e.g. warning restock indicator). */
@@ -229,7 +239,7 @@ export function AppShell(props: AppShellProps) {
                 {() => (!isCompact() && item.dot ? <Dot tone={item.dot} /> : null)}
                 {() =>
                   !isCompact() && item.badge ? (
-                    <Text class="px-1 rounded-xs bg-muted text-xs text-muted-foreground">{item.badge}</Text>
+                    <Text class={`px-1 rounded-xs text-xs tabular-nums ${NAV_BADGE_TONE[item.badgeTone ?? "neutral"]}`}>{item.badge}</Text>
                   ) : null
                 }
               </BaseButton>

@@ -68,6 +68,10 @@ import {
   Select,
   Separator,
   SettingsRow,
+  Slider,
+  Stepper,
+  Kbd,
+  KbdGroup,
   SettingsSection,
   Skeleton,
   Sparkline,
@@ -121,9 +125,9 @@ const toasts = createToastController();
 const NAV_ITEMS: NavItem[] = [
   { id: "controls", label: "Controls", icon: "sliders-horizontal" },
   { id: "data", label: "Data & Charts", icon: "layout-grid" },
-  { id: "code", label: "Code & Lab", icon: "code-xml" },
+  { id: "code", label: "Code & Lab", icon: "code-xml", badge: "2", badgeTone: "warning" },
   { id: "pages", label: "Pages & Deck", icon: "presentation" },
-  { id: "overlays", label: "Overlays", icon: "bell" },
+  { id: "overlays", label: "Overlays", icon: "bell", badge: "1", badgeTone: "danger" },
 ];
 
 const SAMPLE_SQL = [
@@ -142,6 +146,9 @@ export function App() {
   const followTeacher = signal(true);
   const preferenceBeforePalette = signal<KisoColorSchemePreference | undefined>(undefined);
   const acceptTerms = signal(false);
+  const windowOpacity = signal(90);
+  const borderWidth = signal(2);
+  const blurBehind = signal(false);
   const density = signal<"comfortable" | "compact">("comfortable");
   const deployMode = signal<"canary" | "bluegreen">("canary");
   const selectedRegion = signal<string | null>("sa-east-1");
@@ -241,7 +248,7 @@ export function App() {
       <View class="p-6 gap-5 max-w-[960px]">
         <PageHeader
           title="Kiso NSH Controls"
-          subtitle={`Fonts: ${registeredFontFamilies().join(", ") || "system"} · 95/95 Kiso modules.`}
+          subtitle={`Fonts: ${registeredFontFamilies().join(", ") || "system"} · 98/98 Kiso modules.`}
           actions={
             <View class="flex-row items-center gap-2">
               <Button label="Command" icon="search" variant="default" onPress={() => commandOpen.set(true)} />
@@ -643,6 +650,45 @@ export function App() {
             control={<Switch checked={followTeacher()} onChange={(v) => followTeacher.set(v)} />}
           />
           <SettingsRow
+            title="Window opacity"
+            description="Transparency of inactive windows."
+            control={
+              <Slider
+                class="w-40"
+                value={windowOpacity()}
+                min={50}
+                max={100}
+                unit="%"
+                showValue
+                accessibilityLabel="Window opacity"
+                onChange={(v) => windowOpacity.set(v)}
+              />
+            }
+          />
+          <SettingsRow
+            title="Border width"
+            description="Window border thickness."
+            control={
+              <Stepper value={borderWidth()} min={0} max={4} unit="px" accessibilityLabel="Border width" onChange={(v) => borderWidth.set(v)} />
+            }
+          />
+          <SettingsRow
+            title="Close window"
+            description="Keyboard shortcut."
+            control={
+              <View class="flex-row items-center gap-2">
+                <KbdGroup keys={["Super", "W"]} />
+                <Kbd>Esc</Kbd>
+              </View>
+            }
+          />
+          <SettingsRow
+            title="Blur behind windows"
+            description="Needs a compositor with blur support."
+            disabled
+            control={<Switch label="Blur" checked={blurBehind()} onChange={(v) => blurBehind.set(v)} accessibilityLabel="Blur behind windows" />}
+          />
+          <SettingsRow
             title="OKLCH tinted canvas"
             description="Tint dark surfaces using the active accent's hue."
             control={
@@ -656,7 +702,7 @@ export function App() {
         <StepList
           items={[
             { id: "1", label: "Generate NSH tokens", state: "done", duration: "42 ms" },
-            { id: "2", label: "Verify 95/95 kiso-react modules", state: "done", duration: "18 ms" },
+            { id: "2", label: "Verify 98/98 kiso-react modules", state: "done", duration: "18 ms" },
           ]}
         />
         <Disclosure title="Advanced build details">
@@ -772,7 +818,7 @@ export function App() {
         banner={
           <NoticeBar
             tone="accent"
-            message="Kiso NSH **0.1.0** — 95/95 Kiso modules + bundled `Inter` & `JetBrains Mono` fonts."
+            message="Kiso NSH **0.1.0** — 98/98 Kiso modules + bundled `Inter` & `JetBrains Mono` fonts."
           />
         }
       >

@@ -12,6 +12,10 @@ import {
   SidebarBody,
   SidebarHeader,
   Switch,
+  Slider,
+  Stepper,
+  Kbd,
+  KbdGroup,
 } from "@momoi-labs/kiso-react";
 
 const groups = [
@@ -24,6 +28,8 @@ export function ArestaSettingsPreview({ theme }: { theme: "light" | "dark" }) {
   const [query, setQuery] = useState("");
   const [reduce, setReduce] = useState(false);
   const [tint, setTint] = useState(true);
+  const [opacity, setOpacity] = useState(90);
+  const [border, setBorder] = useState(2);
   const current = history.stack[history.index];
   const label = groups.flat().find((item) => item.id === current)?.label;
   const needle = query.trim().toLowerCase();
@@ -63,6 +69,14 @@ export function ArestaSettingsPreview({ theme }: { theme: "light" | "dark" }) {
         <SettingsSection title="Theme" note="Follows the Omarchy theme when one is installed.">
           <SettingsRow title="Reduce motion" control={({ titleId }) => <Switch aria-labelledby={titleId} checked={reduce} onCheckedChange={setReduce} />} />
           <SettingsRow title="Tint window background" control={({ titleId }) => <Switch aria-labelledby={titleId} checked={tint} onCheckedChange={setTint} />} />
+        </SettingsSection>
+        <SettingsSection title="Windows">
+          <SettingsRow title="Window opacity" controlLayout="stack" control={<Slider className="aresta-preview-slider" value={opacity} min={50} max={100} unit="%" showValue accessibilityLabel="Window opacity" onValueChange={setOpacity} />} />
+          <SettingsRow title="Border width" control={<Stepper value={border} min={0} max={4} unit="px" accessibilityLabel="Border width" onValueChange={setBorder} />} />
+          <SettingsRow title="Close window" controlLayout="stack" control={<span className="aresta-preview-keys"><KbdGroup keys={["Super", "W"]} /><Kbd>Esc</Kbd></span>} />
+          <SettingsRow title="Blur behind windows" active={false} control={({ titleId }) => <Switch aria-labelledby={titleId} checked={false} disabled />}>
+            <span className="t-metadata">Needs a compositor with blur support.</span>
+          </SettingsRow>
         </SettingsSection>
       </div>
     </div>
