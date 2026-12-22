@@ -24,6 +24,22 @@ const MIX_SCALES = [1, 0.75, 0.5, 0.25, 0];
 const STATUS_ROLES = ["success", "warning", "danger", "info"] as const;
 const CHART_ROLES = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
 
+type OverridesShape = { theme?: Record<string, string | number>; light?: KisoNshModeVars; dark?: KisoNshModeVars };
+
+const omarchyModeVars = new WeakSet<KisoNshModeVars>();
+
+export function hasOmarchyOverrides(overrides: OverridesShape | undefined): boolean {
+  return Boolean(overrides && [overrides.light, overrides.dark].some((vars) => vars && omarchyModeVars.has(vars)));
+}
+
+export function withoutOmarchyOverrides<T extends OverridesShape>(overrides: T | undefined): T | undefined {
+  if (!overrides) return undefined;
+  const next = { ...overrides };
+  if (next.light && omarchyModeVars.has(next.light)) delete next.light;
+  if (next.dark && omarchyModeVars.has(next.dark)) delete next.dark;
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
 function parseHex(hex: string): Rgb {
   const value = hex.trim();
   if (!HEX.test(value)) throw new Error(`Invalid hex color: ${hex}`);
@@ -212,7 +228,10 @@ export function createOmarchyThemeOverrides(colors: OmarchyColors): OmarchyTheme
   const mode = colors.mode ?? (luminance(bg) > 0.5 ? "light" : "dark");
   for (const scale of MIX_SCALES) {
     const vars = derive(bg, fgBase, accent, mode === "dark", scale);
-    if (vars) return { mode, light: vars, dark: vars };
+    if (vars) {
+      omarchyModeVars.add(vars);
+      return { mode, light: vars, dark: vars };
+    }
   }
   throw new Error(`Cannot derive an AA-safe theme from ${colors.background}`);
 }

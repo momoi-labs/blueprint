@@ -13,7 +13,14 @@ import { createOmarchyThemeOverrides, type OmarchyColors } from "./omarchy";
 
 export type { KisoAccent, KisoNeutral, KisoPrimaryStyle, KisoTypeface, KisoNshTheme, KisoNshModeVars };
 export { KISO_NSH_THEMES };
-export { contrastRatio, createOmarchyThemeOverrides, type OmarchyColors, type OmarchyThemeOverrides } from "./omarchy";
+export {
+  contrastRatio,
+  createOmarchyThemeOverrides,
+  hasOmarchyOverrides,
+  withoutOmarchyOverrides,
+  type OmarchyColors,
+  type OmarchyThemeOverrides,
+} from "./omarchy";
 
 export type KisoColorSchemePreference = "light" | "dark" | "system";
 
@@ -209,6 +216,7 @@ export function createThemeController(options: ThemeControllerOptions = {}) {
     neutral,
     primary,
     typeface,
+    overrides,
     setPreference(next: KisoColorSchemePreference) {
       preference.set(next);
       setColorScheme(next);

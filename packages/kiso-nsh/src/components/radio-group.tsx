@@ -11,6 +11,7 @@ import {
   type KisoPrimaryStyle,
   type KisoTypeface,
   type ThemeController,
+  withoutOmarchyOverrides,
 } from "../theme";
 import {
   BackgroundPreviewCanvas,
@@ -924,7 +925,7 @@ export function AppearanceSettings(props: AppearanceSettingsProps) {
     props.controller.setNeutral(preset.neutral);
     props.controller.setPrimary(preset.primary ?? "accent");
     props.controller.setTypeface(preset.typeface ?? "default");
-    props.controller.setOverrides(undefined);
+    props.controller.setOverrides(withoutOmarchyOverrides(props.controller.overrides()));
     setKisoAppearance(preset.appearance);
   };
 
