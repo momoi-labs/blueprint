@@ -61,7 +61,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue = 
       aria-valuemin={min} aria-valuemax={max} aria-valuenow={current} aria-valuetext={text}
       aria-orientation="horizontal" aria-disabled={disabled || undefined}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onKeyDown={onKeyDown}
-      style={{ "--kiso-slider-pct": `${pct}%` } as CSSProperties}>
+      style={{ "--kiso-slider-pct": `${pct}%`, "--kiso-slider-ratio": pct / 100 } as CSSProperties}>
       <span className="kiso-slider-track" aria-hidden="true"><span className="kiso-slider-fill" /></span>
       <span className="kiso-slider-thumb" aria-hidden="true" />
     </div>

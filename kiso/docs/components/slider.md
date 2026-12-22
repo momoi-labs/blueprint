@@ -15,7 +15,9 @@ more than the exact number, such as opacity, gaps, or delays.
 3. **Track** — thin `secondary` rail.
 4. **Fill** — `primary` from the minimum to the thumb.
 5. **Thumb** — `elevated-surface` with a `border-strong` edge. Under the
-   `aresta` visual style the thumb is a wider pill.
+   `aresta` visual style the thumb is a wider `primary-foreground` pill. The
+   thumb stays inside the track at `min` and `max`. Square and pixel corners
+   with an `all` frame scope square off the track and thumb.
 
 ## Props
 
@@ -52,6 +54,7 @@ Follows the WAI-ARIA APG Slider pattern.
   subtract it; `PageUp`/`PageDown` move a tenth of the range; `Home`/`End`
   jump to `min`/`max`.
 - A press on the track moves the thumb there and focuses the control.
+- On a coarse pointer the control is at least 44px tall.
 - Disabled sets `aria-disabled="true"` and `tabindex="-1"`.
 
 ## When to use
@@ -68,6 +71,6 @@ Follows the WAI-ARIA APG Slider pattern.
 ## Tokens
 
 Use `--color-secondary`, `--color-primary`, `--color-muted-foreground`,
-`--color-elevated-surface`, `--color-border-strong`, `--color-ring`,
-`--color-foreground`, `--radius-sm`, `--shadow-sm`, `--spacing-xs`, and
-`--type-size-body`.
+`--color-elevated-surface`, `--color-primary-foreground`, `--color-border-strong`, `--color-ring`,
+`--color-foreground`, `--radius-sm`, `--shadow-sm`, `--spacing-xs`,
+`--type-size-body`, and `--size-touch-min`.

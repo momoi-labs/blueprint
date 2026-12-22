@@ -686,7 +686,7 @@ export function App() {
             title="Blur behind windows"
             description="Needs a compositor with blur support."
             disabled
-            control={<Switch label="Blur" checked={blurBehind()} onChange={(v) => blurBehind.set(v)} accessibilityLabel="Blur behind windows" />}
+            control={<Switch label="Blur" disabled checked={blurBehind()} onChange={(v) => blurBehind.set(v)} accessibilityLabel="Blur behind windows" />}
           />
           <SettingsRow
             title="OKLCH tinted canvas"

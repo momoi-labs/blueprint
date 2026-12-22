@@ -22,6 +22,15 @@ const NAV_BADGE_TONE: Record<BadgeTone, string> = {
   info: "bg-info-surface text-info",
 };
 
+const NAV_BADGE_ON_PRIMARY: Record<BadgeTone, string> = {
+  neutral: "bg-card text-foreground",
+  accent: "bg-card text-foreground",
+  success: "bg-card text-success",
+  warning: "bg-card text-warning",
+  danger: "bg-card text-danger",
+  info: "bg-card text-info",
+};
+
 export interface NavItem {
   id: string;
   label: string;
@@ -239,7 +248,7 @@ export function AppShell(props: AppShellProps) {
                 {() => (!isCompact() && item.dot ? <Dot tone={item.dot} /> : null)}
                 {() =>
                   !isCompact() && item.badge ? (
-                    <Text class={`px-1 rounded-xs text-xs tabular-nums ${NAV_BADGE_TONE[item.badgeTone ?? "neutral"]}`}>{item.badge}</Text>
+                    <Text class={`px-1 rounded-xs text-xs tabular-nums ${(aresta() && active() ? NAV_BADGE_ON_PRIMARY : NAV_BADGE_TONE)[item.badgeTone ?? "neutral"]}`}>{item.badge}</Text>
                   ) : null
                 }
               </BaseButton>
