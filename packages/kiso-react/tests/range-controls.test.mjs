@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Slider, Stepper, Kbd, KbdGroup, rangeKeyValue, clampRangeValue } from '../dist/index.js';
+import { Slider, Stepper, Kbd, KbdGroup, rangeKeyValue, clampRangeValue, stepRangeValue } from '../dist/index.js';
 
 const bounds = { min: 0, max: 100, step: 5 };
 
@@ -33,6 +33,41 @@ test('range endpoints stay reachable when step does not divide the range', () =>
   assert.equal(rangeKeyValue('ArrowRight', 9, b), 10);
   assert.equal(rangeKeyValue('End', 0, b, 'spinbutton'), 10);
   assert.equal(clampRangeValue(10, b), 10);
+});
+
+test('stepping down from an off-grid max lands on the lower grid value', () => {
+  const b = { min: 0, max: 10, step: 3 };
+  for (const key of ['ArrowDown', 'ArrowLeft', 'PageDown']) {
+    const seen = [rangeKeyValue('End', 0, b)];
+    while (seen.at(-1) > 0) seen.push(rangeKeyValue(key, seen.at(-1), b));
+    assert.deepEqual(seen, [10, 9, 6, 3, 0], key);
+  }
+  const spin = [rangeKeyValue('End', 0, b, 'spinbutton')];
+  while (spin.at(-1) > 0) spin.push(rangeKeyValue('ArrowDown', spin.at(-1), b, 'spinbutton'));
+  assert.deepEqual(spin, [10, 9, 6, 3, 0]);
+  const button = [10];
+  while (button.at(-1) > 0) button.push(stepRangeValue(button.at(-1), -b.step, b));
+  assert.deepEqual(button, [10, 9, 6, 3, 0]);
+  for (const key of ['ArrowUp', 'ArrowRight', 'PageUp']) {
+    const up = [0];
+    while (up.at(-1) < 10) up.push(rangeKeyValue(key, up.at(-1), b));
+    assert.deepEqual(up, [0, 3, 6, 9, 10], key);
+  }
+  const buttonUp = [0];
+  while (buttonUp.at(-1) < 10) buttonUp.push(stepRangeValue(buttonUp.at(-1), b.step, b));
+  assert.deepEqual(buttonUp, [0, 3, 6, 9, 10]);
+});
+
+test('off-grid max keeps a fractional min grid', () => {
+  const b = { min: 0.5, max: 5, step: 1 };
+  assert.equal(rangeKeyValue('End', 0.5, b), 5);
+  assert.equal(rangeKeyValue('ArrowDown', 5, b), 4.5);
+  assert.equal(rangeKeyValue('ArrowLeft', 4.5, b), 3.5);
+  assert.equal(rangeKeyValue('ArrowDown', 5, b, 'spinbutton'), 4.5);
+  assert.equal(stepRangeValue(5, -1, b), 4.5);
+  assert.equal(stepRangeValue(4.5, -1, b), 3.5);
+  assert.equal(stepRangeValue(4.5, 1, b), 5);
+  assert.equal(rangeKeyValue('ArrowUp', 4.5, b), 5);
 });
 
 test('fractional bounds keep their precision', () => {

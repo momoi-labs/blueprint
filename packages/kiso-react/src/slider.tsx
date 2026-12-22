@@ -4,7 +4,7 @@ import { useId, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEv
 import { clsx as cn } from "clsx";
 import { clampRangeValue, rangeKeyValue, rangeValueText } from "./range-value.js";
 
-export { clampRangeValue, rangeKeyValue, rangeValueText } from "./range-value.js";
+export { clampRangeValue, rangeKeyValue, rangeValueText, stepRangeValue } from "./range-value.js";
 
 export type SliderProps = Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> & {
   value: number;
@@ -23,6 +23,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue = 
   accessibilityLabel, onValueChange, className, ...props }: SliderProps) {
   const id = useId();
   const track = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
   const bounds = { min, max, step };
   const current = clampRangeValue(value, bounds);
   const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
@@ -31,7 +32,10 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue = 
   const fromPointer = (clientX: number) => {
     const rect = track.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return;
-    commit(clampRangeValue(min + ((clientX - rect.left) / rect.width) * (max - min), bounds));
+    const thumbW = thumb.current?.getBoundingClientRect().width ?? 0;
+    const x = clientX - rect.left;
+    const ratio = rect.width > thumbW ? (x - thumbW / 2) / (rect.width - thumbW) : x / rect.width;
+    commit(clampRangeValue(min + ratio * (max - min), bounds));
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0) return;
@@ -63,7 +67,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue = 
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onKeyDown={onKeyDown}
       style={{ "--kiso-slider-pct": `${pct}%`, "--kiso-slider-ratio": pct / 100 } as CSSProperties}>
       <span className="kiso-slider-track" aria-hidden="true"><span className="kiso-slider-fill" /></span>
-      <span className="kiso-slider-thumb" aria-hidden="true" />
+      <span ref={thumb} className="kiso-slider-thumb" aria-hidden="true" />
     </div>
   </div>;
 }

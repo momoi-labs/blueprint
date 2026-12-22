@@ -12,12 +12,29 @@ export interface RangeBounds {
 
 const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 
+const precisionOf = (bounds: RangeBounds) => Math.max(decimals(bounds.step), decimals(bounds.min), decimals(bounds.max));
+
 export function clampRangeValue(value: number, bounds: RangeBounds): number {
   if (value <= bounds.min) return bounds.min;
   if (value >= bounds.max) return bounds.max;
   const snapped = bounds.min + Math.round((value - bounds.min) / bounds.step) * bounds.step;
-  const precision = Math.max(decimals(bounds.step), decimals(bounds.min), decimals(bounds.max));
-  return Math.min(bounds.max, Math.max(bounds.min, Number(snapped.toFixed(precision))));
+  return Math.min(bounds.max, Math.max(bounds.min, Number(snapped.toFixed(precisionOf(bounds)))));
+}
+
+export function stepRangeValue(value: number, delta: number, bounds: RangeBounds): number {
+  const current = clampRangeValue(value, bounds);
+  if (delta === 0) return current;
+  const count = Math.max(1, Math.round(Math.abs(delta) / bounds.step));
+  const offset = (current - bounds.min) / bounds.step;
+  const nearest = Math.round(offset);
+  const onGrid = Math.abs(offset - nearest) < 1e-9;
+  const index = delta > 0
+    ? (onGrid ? nearest : Math.ceil(offset) - 1) + count
+    : (onGrid ? nearest : Math.floor(offset) + 1) - count;
+  const next = bounds.min + index * bounds.step;
+  if (next <= bounds.min) return bounds.min;
+  if (next >= bounds.max) return bounds.max;
+  return Number(next.toFixed(precisionOf(bounds)));
 }
 
 const SLIDER_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
@@ -44,10 +61,10 @@ export function rangeKeyValue(key: string, value: number, bounds: RangeBounds, k
   const page = Math.max(bounds.step, Math.round((bounds.max - bounds.min) / 10 / bounds.step) * bounds.step);
   const up = kind === "slider" ? key === "ArrowRight" || key === "ArrowUp" : key === "ArrowUp";
   const down = kind === "slider" ? key === "ArrowLeft" || key === "ArrowDown" : key === "ArrowDown";
-  if (up) return clampRangeValue(value + bounds.step, bounds);
-  if (down) return clampRangeValue(value - bounds.step, bounds);
-  if (key === "PageUp") return clampRangeValue(value + page, bounds);
-  if (key === "PageDown") return clampRangeValue(value - page, bounds);
+  if (up) return stepRangeValue(value, bounds.step, bounds);
+  if (down) return stepRangeValue(value, -bounds.step, bounds);
+  if (key === "PageUp") return stepRangeValue(value, page, bounds);
+  if (key === "PageDown") return stepRangeValue(value, -page, bounds);
   if (key === "Home") return bounds.min;
   if (key === "End") return bounds.max;
   return null;
@@ -89,7 +106,9 @@ export function Slider(props: SliderProps) {
     const w = width();
     if (w <= 0) return;
     const b = bounds();
-    commit(clampRangeValue(b.min + (x / w) * (b.max - b.min), b));
+    const t = thumbW();
+    const ratio = w > t ? (x - t / 2) / (w - t) : x / w;
+    commit(clampRangeValue(b.min + ratio * (b.max - b.min), b));
   };
   const keys = focusKeys(SLIDER_KEYS, (key) => {
     if (props.disabled) return;
@@ -183,7 +202,7 @@ export function Stepper(props: StepperProps) {
       accessibilityLabel={up ? (props.incrementLabel ?? "Increase") : (props.decrementLabel ?? "Decrease")}
       disabled={up ? atMax() : atMin()}
       focusable={false}
-      onPress={() => commit(clampRangeValue(current() + (up ? 1 : -1) * bounds().step, bounds()))}
+      onPress={() => commit(stepRangeValue(current(), (up ? 1 : -1) * bounds().step, bounds()))}
       class={`${coarse ? "w-11 bg-muted" : "flex-1"} items-center justify-center hover:bg-secondary disabled:opacity-40`}
     >
       <Icon name={coarse ? (up ? "plus" : "minus") : up ? "chevron-up" : "chevron-down"} size={coarse ? 14 : 10} tone="muted" />

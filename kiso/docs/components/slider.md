@@ -52,8 +52,12 @@ Follows the WAI-ARIA APG Slider pattern.
   `aria-valuetext` (value plus unit).
 - Keyboard: `ArrowRight`/`ArrowUp` add `step`; `ArrowLeft`/`ArrowDown`
   subtract it; `PageUp`/`PageDown` move a tenth of the range; `Home`/`End`
-  jump to `min`/`max`.
-- A press on the track moves the thumb there and focuses the control.
+  jump to `min`/`max`. When `step` does not divide the range, the first step
+  down from `max` lands on the highest step below it (`0..10` by `3`:
+  `10, 9, 6, 3, 0`), and the last step up lands on `max`.
+- A press on the track moves the thumb center there and focuses the control.
+  The pointer maps across the thumb's travel, so a press on the thumb center
+  at `min` or `max` keeps the value.
 - On a coarse pointer the control is at least 44px tall.
 - Disabled sets `aria-disabled="true"` and `tabindex="-1"`.
 
