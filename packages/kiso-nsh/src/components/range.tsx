@@ -1,5 +1,5 @@
-import { cleanup, keymap, Text, View } from "nsh";
-import { Button as BaseButton, Slider as BaseSlider } from "nsh/base";
+import { cleanup, keymap, signal, Text, View, type ViewRef } from "nsh";
+import { Button as BaseButton, Slider as BaseSlider, type SliderRef } from "nsh/base";
 import { Icon } from "../icons";
 import { isMobileRuntime } from "../platform";
 import { kisoAppearance } from "./appearance";
@@ -102,15 +102,31 @@ export function Slider(props: SliderProps) {
     return !pill() && app.frameScope === "all" && (app.corners === "square" || app.corners === "pixel");
   };
   const round = () => (squared() ? "rounded-none" : "rounded-full");
+  let sliderRef: SliderRef | undefined;
+  const describedBy = signal<ViewRef | null>(null);
+  const describe = (node: ViewRef) => describedBy.set(node);
+  const takeFocus = () => {
+    if (!props.disabled) sliderRef?.focus();
+  };
   return (
     <View class={`gap-1 min-w-0 ${props.disabled ? "opacity-40" : ""} ${props.class ?? ""}`.trim()}>
       {props.label || props.showValue ? (
         <View class="flex-row items-center justify-between gap-2">
           {props.label ? <Text class="text-[13px] text-foreground">{props.label}</Text> : <View />}
-          {props.showValue ? <Text class="text-[13px] text-foreground tabular-nums">{text()}</Text> : null}
+          {props.showValue ? (
+            <View ref={props.unit ? describe : undefined}>
+              <Text class="text-[13px] text-foreground tabular-nums">{text()}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {props.unit && !props.showValue ? (
+        <View ref={describe} class="absolute w-px h-px overflow-hidden opacity-0">
+          <Text>{text()}</Text>
         </View>
       ) : null}
       <BaseSlider
+        ref={(r) => (sliderRef = r ?? undefined)}
         testID={props.testID}
         value={current()}
         min={bounds().min}
@@ -118,7 +134,7 @@ export function Slider(props: SliderProps) {
         step={bounds().step}
         disabled={props.disabled}
         accessibilityLabel={props.accessibilityLabel ?? props.label}
-        accessibilityValue={{ min: bounds().min, max: bounds().max, now: current(), text: text() }}
+        accessibilityDescribedBy={props.unit ? describedBy() : null}
         class="min-w-24"
         trackClass={`${coarse ? "h-11" : "h-5"} ${pill() ? "px-[11px]" : "px-[7px]"} justify-center ${props.disabled ? "" : "cursor-pointer"}`.trim()}
         indicatorClass={`w-full h-1 ${round()} bg-secondary`}
@@ -126,7 +142,9 @@ export function Slider(props: SliderProps) {
         thumbClass={`h-3.5 ${pill() ? "w-[22px] rounded-full bg-primary-foreground" : `w-3.5 ${round()} bg-elevated-surface`} border border-border-strong shadow-sm focus-visible:ring-2 focus-visible:ring-ring`}
         onChange={({ value }) => {
           if (typeof value === "number") commit(clampRangeValue(value, bounds()));
+          takeFocus();
         }}
+        onChangeEnd={takeFocus}
       />
     </View>
   );

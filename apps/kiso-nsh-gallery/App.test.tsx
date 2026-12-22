@@ -23,8 +23,16 @@ function findNode(root: any, predicate: (node: any) => boolean): any {
   return null;
 }
 
+const HEADLESS_SCREENSHOT = "a screenshot needs a real platform, which draws the app: run the test with `--target`";
+
 async function realTarget(app: { screenshot(): Promise<unknown> }): Promise<boolean> {
-  return app.screenshot().then(() => true, () => false);
+  return app.screenshot().then(
+    () => true,
+    (error) => {
+      if (error instanceof Error && error.message === HEADLESS_SCREENSHOT) return false;
+      throw error;
+    },
+  );
 }
 
 async function pressTrack(app: any, track: string, thumb: string, ratio: number, inset: number) {
@@ -406,12 +414,22 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     const node = (role: string, name: string) => findNode(app.accessibility(), (n) => n.role === role && n.name === name);
 
     expect(node("adjustable", "Window opacity")?.value).toBe("90");
+    expect(node("adjustable", "Window opacity")?.description).toBe("90%");
     expect(app.shows("90%")).toBe(true);
     await app.drag("role:adjustable[Window opacity]", { x: -40, y: 0 });
     const dragged = Number(node("adjustable", "Window opacity")?.value);
     expect(dragged).toBeGreaterThan(50);
     expect(dragged).toBeLessThan(90);
     expect(app.shows(`${dragged}%`)).toBe(true);
+    expect(node("adjustable", "Window opacity")?.description).toBe(`${dragged}%`);
+    const headless = !(await realTarget(app));
+    if (headless) {
+      for (const [key, value] of [["arrowright", dragged + 1], ["arrowleft", dragged], ["arrowup", dragged + 1], ["arrowdown", dragged], ["pageup", dragged + 5], ["pagedown", dragged], ["end", 100], ["home", 50]] as const) {
+        await app.keyboard.press(key);
+        expect(Number(node("adjustable", "Window opacity")?.value)).toBe(value);
+        expect(node("adjustable", "Window opacity")?.description).toBe(`${value}%`);
+      }
+    }
     const sliderBounds = { min: 50, max: 100, step: 1 };
     expect(rangeKeyValue("ArrowRight", 88, sliderBounds)).toBe(89);
     expect(rangeKeyValue("ArrowUp", 88, sliderBounds)).toBe(89);
@@ -432,6 +450,14 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(rangeKeyValue("End", 0.5, half)).toBe(5.5);
 
     expect(node("spinbutton", "Border width")?.value).toBe("2px");
+    if (headless) {
+      await app.keyboard.press("tab");
+      await app.keyboard.press("tab");
+      for (const [key, value] of [["arrowup", "3px"], ["arrowdown", "2px"], ["end", "4px"], ["pagedown", "3px"], ["home", "0px"], ["pageup", "1px"], ["arrowleft", "1px"], ["arrowdown", "0px"], ["arrowup", "1px"], ["arrowup", "2px"]]) {
+        await app.keyboard.press(key);
+        expect(node("spinbutton", "Border width")?.value).toBe(value);
+      }
+    }
     await app.press("role:button[Increase]");
     await app.press("role:button[Increase]");
     expect(node("spinbutton", "Border width")?.value).toBe("4px");
