@@ -42,11 +42,11 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Install Native Shell (nsh 0.10.0)
+      - name: Install Native Shell (nsh 0.10.1)
         run: |
-          curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.10.0 sh
+          curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.10.1 sh
           echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
-          "$HOME/.nsh/bin/nsh" --version | grep -q "0.10.0"
+          "$HOME/.nsh/bin/nsh" --version | grep -q "0.10.1"
       - name: Build tokens and @momoi-labs/kiso-nsh
         run: |
           npm run build

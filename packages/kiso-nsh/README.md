@@ -1,6 +1,6 @@
 # kiso-nsh
 
-Kiso design-system components, generated NSH themes, bundled fonts, and tinted vector icons for **Native Shell (`nsh` >= 0.10.0)** across Web, Linux (GTK 4), macOS (AppKit), Windows, iOS, and Android.
+Kiso design-system components, generated NSH themes, bundled fonts, and tinted vector icons for **Native Shell (`nsh` >= 0.10.1)** across Web, Linux (GTK 4), macOS (AppKit), Windows, iOS, and Android.
 
 Published on [crates.io](https://crates.io/crates/kiso-nsh) as an `nshm` package.
 
