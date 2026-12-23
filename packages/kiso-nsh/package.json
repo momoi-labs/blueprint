@@ -1,6 +1,6 @@
 {
   "name": "@momoi-labs/kiso-nsh",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Kiso design-system components, themes, fonts, and icons for Native Shell (nsh)",
   "type": "module",
@@ -49,6 +49,6 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@momoi-labs/kiso": "^1.21.0"
+    "@momoi-labs/kiso": "^1.22.0"
   }
 }
