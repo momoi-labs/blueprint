@@ -3,6 +3,7 @@
 import { Children, Fragment, useId, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { clsx as cn } from "clsx";
 import { ChevronRight } from "lucide-react";
+import { DialogContent } from "./dialog.js";
 import { Navigation, NavigationItem, NavigationLink, NavigationList } from "./navigation.js";
 import { PanelShadow } from "./panel-shadow.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.js";
@@ -66,6 +67,12 @@ export function SettingsLayout(props: SettingsLayoutProps) {
 
 export function SettingsSplit(props: SettingsSplitProps) {
   return <SettingsLayout {...props} variant="split" />;
+}
+
+export type SettingsDialogContentProps = ComponentProps<typeof DialogContent>;
+
+export function SettingsDialogContent({ className, ...props }: SettingsDialogContentProps) {
+  return <DialogContent className={cn("settings-dialog", className)} {...props} />;
 }
 
 function hasNode(node: ReactNode) {
@@ -167,13 +174,14 @@ export type SettingsSectionProps = Omit<ComponentProps<"section">, "title"> & {
   title: ReactNode;
   description?: ReactNode;
   meta?: ReactNode;
+  reserveMeta?: boolean;
   headingLevel?: SettingsHeadingLevel;
   framed?: boolean;
   note?: ReactNode;
 };
 
 export function SettingsSection({
-  title, description, meta, headingLevel = "h3", framed = true, note, className, children, ...props
+  title, description, meta, reserveMeta = true, headingLevel = "h3", framed = true, note, className, children, ...props
 }: SettingsSectionProps) {
   const titleId = useId();
   const Heading = headingLevel;
@@ -182,7 +190,7 @@ export function SettingsSection({
       <div className="settings-section-aside">
         <Heading id={titleId} className="settings-section-title">{title}</Heading>
         {description && <p className="settings-section-description">{description}</p>}
-        <div className="settings-section-meta">{meta}</div>
+        {(reserveMeta || hasNode(meta)) && <div className="settings-section-meta">{meta}</div>}
       </div>
       {framed ? <SettingsGroup>{children}</SettingsGroup> : <div className="settings-section-body">{children}</div>}
       {note && <p className="settings-section-note">{note}</p>}
@@ -207,6 +215,7 @@ export type SettingsRowProps = Omit<ComponentProps<"div">, "title"> & {
   title: ReactNode;
   description?: ReactNode;
   note?: ReactNode;
+  origin?: ReactNode;
   badges?: ReactNode;
   control?: ReactNode | ((ids: SettingsRowIds) => ReactNode);
   actions?: ReactNode;
@@ -217,7 +226,7 @@ export type SettingsRowProps = Omit<ComponentProps<"div">, "title"> & {
 };
 
 export function SettingsRow({
-  title, description, note, badges, control, actions, controlLayout = "inline", active = true,
+  title, description, note, origin, badges, control, actions, controlLayout = "inline", active = true,
   whenInactive = "disable", footer, className, children, ...props
 }: SettingsRowProps) {
   const baseId = useId();
@@ -239,6 +248,7 @@ export function SettingsRow({
           </div>
           {description && <p id={ids.descriptionId} className="settings-row-description">{description}</p>}
           {note && <p className="settings-row-note">{note}</p>}
+          {hasNode(origin) && <div className="settings-row-origin">{origin}</div>}
         </div>
         {(renderedControl || actions) && (
           <div className="settings-row-right">
@@ -259,6 +269,12 @@ export function SettingsRow({
       )}
     </div>
   );
+}
+
+export type SettingsOriginActionProps = ComponentProps<"button">;
+
+export function SettingsOriginAction({ className, type = "button", ...props }: SettingsOriginActionProps) {
+  return <button data-slot="settings-origin-action" type={type} className={cn("btn btn-link settings-origin-action", className)} {...props} />;
 }
 
 export type SettingsRowActionsProps = ComponentProps<"div"> & { status?: ReactNode };

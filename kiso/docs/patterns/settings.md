@@ -111,6 +111,24 @@ can override. Show the inheritance as a choice, not as a hidden state:
 - On the parent's own settings, say that it applies to everything that
   follows it.
 
+A value that does not fit a short choice, such as a number of days, cannot
+offer the parent as an option. Show the origin line of
+[SettingsRow](../components/settings.md#origin) instead: "Workspace default"
+while the row follows the parent, and "Workspace default: 3 days" with
+Restore once the value is set here. In a list that mixes switches and other
+values, use the origin line on every row, with a "Changed here" badge on the
+rows set here. Restore makes the row follow the parent again.
+
+### In a Dialog
+
+Use a [settings Dialog](../components/settings.md#dialog) when the person
+adjusts settings without leaving the work behind them, such as the settings of
+the open project. Use a page for product or workspace settings, for anything
+with its own address, and when sections need a menu.
+
+- Controls save at once, so the footer holds Close and not Save.
+- Put the filter in the header when the settings need more than one screen.
+
 Do not mix both persistence models inside one Card without labeling which
 controls save immediately.
 

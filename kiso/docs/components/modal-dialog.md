@@ -44,6 +44,33 @@ confirm one step of a form. Render the inner Root inside the outer Content.
 The inner Dialog brings its own scrim, which dims the outer Dialog, and takes
 focus. `Escape` closes only the top Dialog and returns focus to the outer one.
 
+## Scrolling
+
+Put the content between `DialogHeader` and `DialogFooter` in `DialogBody`.
+The header and footer keep their natural height. When the content needs more
+height than the viewport allows, only the body scrolls, and the Dialog stays
+inside the viewport with its corner marks. A Dialog that fits has no
+scrollbar.
+
+- The body can be a direct child of `DialogContent`, or sit with the header
+  and footer inside one wrapper, such as the `<form>` that submits the Dialog.
+- The header edge gets a stronger line and a soft shadow while content is
+  hidden above, and the footer edge while content is hidden below. The body
+  carries `data-hidden-above` and `data-hidden-below` for the same states.
+- When the body scrolls and holds nothing to focus, it becomes a tab stop,
+  labelled by the Dialog title, so the arrow keys, Page Down and End scroll
+  it. It is then the first thing to take focus on opening when nothing before
+  it can.
+- At a viewport height of 24rem or less, such as a high browser zoom, the
+  whole Dialog scrolls so the header and footer do not cover the content.
+
+[Drawer](drawer.md) and an expanded DashboardPanel use the same body, with
+the same cues and tab stop. An Alert Dialog with long content also needs a
+`DialogBody`.
+
+A list that opens inside the body without a portal, such as FilterInput
+suggestions, scrolls with the body. It is not drawn over the footer.
+
 ## Sizes
 
 One responsive size. Content uses a readable bounded width and becomes
@@ -61,6 +88,18 @@ Two exceptions fill the viewport less `--spacing-lg`, and edge to edge at
 
 Both show content rather than a task, keep every Dialog behavior, and are
 not a size products may pick for other content.
+
+One more exception is for a task. A settings screen in a Dialog uses
+`SettingsDialogContent` in place of `DialogContent`:
+
+| Side | Size |
+| --- | --- |
+| width | `min(56rem, 100% - 2 * --spacing-lg)` |
+| height | `min(80rem, 85% of the viewport height, viewport height - 2 * --spacing-lg)` |
+
+The height does not follow the content, so filtering the settings never
+resizes the Dialog. Use this size only for [Settings](settings.md#dialog).
+Other tasks keep the default size.
 
 ## States
 

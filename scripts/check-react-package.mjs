@@ -85,7 +85,7 @@ try {
       AppShell, AppShellMain, AppShellPanel, AppShellPanelToggle, Dot, KV, KVKey, KVValue, Separator, Split, Pane, Splitter,
       Toasts, useToast, Lifecycle, StatusBadge, FilterInput, parseFilterExpression,
       Stat, StatLabel, StatValue, LogView, LogViewLine, LogViewTime, LogViewLevel, CodeEditor, MarkdownEditor, CodeBlock,
-      SettingsSplit, SettingsSection, SettingsRow, SettingsLayout,
+      SettingsSplit, SettingsSection, SettingsRow, SettingsLayout, SettingsDialogContent, SettingsOriginAction,
       AudioPreview, DetailOption, ImagePreview, isPlayPreviewKey } from '@momoi-labs/kiso-react';
     for (const component of [DetailSelect, Chart, ChartLegend, Meter, Progress, BarGauge, Disclosure,
       TimeRangeControl, DashboardGrid, DashboardPanel]) assert.equal(typeof component, 'function');
@@ -206,6 +206,8 @@ try {
       h(SettingsRow, { title: 'Watermark', active: false }, h('input', { 'aria-label': 'Text' })))));
     assert.match(settings, /class="settings-layout settings-split"/);
     assert.match(settings, /<fieldset class="settings-row-fieldset" disabled="" inert=""/);
+    assert.equal(typeof SettingsDialogContent, 'function');
+    assert.match(render(h(SettingsOriginAction, null, 'Restore')), /<button data-slot="settings-origin-action" type="button"/);
     assert.match(render(h(SettingsLayout, { variant: 'table', aside: 'p' }, 'x')), /data-aside-open="false"/);
     const block = render(h(CodeBlock, { title: 'Changes', diff: true, lineNumbers: true, code: '-a\\n+"b\\nc"',
       highlight: value => value.split(/("[^"]*")/).map((part, i) => i % 2 ? h('span', { key: i, className: 'code-string' }, part) : part) }));

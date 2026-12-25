@@ -9,6 +9,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useComposedRefs } from "radix-ui/internal";
 
 import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
 const DialogModalContext = React.createContext(true);
 
@@ -91,11 +92,90 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+type BodyScroll = { above: boolean; below: boolean; tabStop: boolean; titleId?: string };
+
+const restingBody: BodyScroll = { above: false, below: false, tabStop: false };
+
+const focusTargets = "a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
+
+function hasTabStop(body: HTMLElement) {
+  return Array.from(body.querySelectorAll<HTMLElement>(focusTargets)).some(element =>
+    element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert]") && element.getClientRects().length > 0);
+}
+
+function readBodyScroll(body: HTMLElement, previous: BodyScroll): BodyScroll {
+  const hidden = body.scrollHeight - body.clientHeight;
+  const scrolls = hidden > 1 && /auto|scroll/.test(getComputedStyle(body).overflowY);
+  const focused = previous.tabStop && document.activeElement === body;
+  if (!scrolls) return focused ? { ...restingBody, tabStop: true, titleId: previous.titleId } : restingBody;
+  const tabStop = focused || !hasTabStop(body);
+  return {
+    above: body.scrollTop >= 1,
+    below: hidden - body.scrollTop > 1,
+    tabStop,
+    titleId: tabStop ? body.closest("[role='dialog'], [role='alertdialog']")?.getAttribute("aria-labelledby") ?? undefined : undefined,
+  };
+}
+
+function useBodyScroll() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = React.useState(restingBody);
+
+  useIsomorphicLayoutEffect(() => {
+    const body = ref.current;
+    if (!body) return;
+    let frame = 0;
+    const measure = () => {
+      setScroll(previous => {
+        const next = readBodyScroll(body, previous);
+        return next.above === previous.above && next.below === previous.below
+          && next.tabStop === previous.tabStop && next.titleId === previous.titleId ? previous : next;
+      });
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const sizes = new ResizeObserver(schedule);
+    const observeSizes = () => {
+      sizes.disconnect();
+      sizes.observe(body);
+      for (const child of body.children) sizes.observe(child);
+    };
+    const content = new MutationObserver(records => {
+      if (records.some(record => record.type === "childList" && record.target === body)) observeSizes();
+      schedule();
+    });
+    measure();
+    observeSizes();
+    content.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "inert", "tabindex"] });
+    body.addEventListener("scroll", schedule, { passive: true });
+    body.addEventListener("focusout", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      content.disconnect();
+      body.removeEventListener("scroll", schedule);
+      body.removeEventListener("focusout", schedule);
+    };
+  }, []);
+
+  return [ref, scroll] as const;
+}
+
+function DialogBody({ className, ref, ...props }: React.ComponentProps<"div">) {
+  const [bodyRef, scroll] = useBodyScroll();
+  const region = scroll.tabStop
+    ? { tabIndex: 0, role: "group", "aria-labelledby": props["aria-label"] ? undefined : scroll.titleId }
+    : undefined;
   return (
     <div
+      ref={useComposedRefs(ref, bodyRef)}
       data-slot="dialog-body"
+      data-hidden-above={scroll.above ? "" : undefined}
+      data-hidden-below={scroll.below ? "" : undefined}
       className={cn("dialog-body", className)}
+      {...region}
       {...props}
     />
   );

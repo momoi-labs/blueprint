@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { before, after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const engines = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium';
+const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
+const sizes = [[390, 844], [390, 600], [728, 900], [1000, 900], [1280, 800], [1280, 600], [1440, 900]];
+let browser;
+let url;
+before(async () => {
+  await server.listen();
+  url = `http://127.0.0.1:${server.httpServer.address().port}/scripts/fixtures/dialog-scroll.html`;
+  browser = await engines[engine].launch();
+});
+after(async () => { await browser?.close(); await server.close(); });
+
+async function withPage(query, [width, height], run, options = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
+  page.setDefaultTimeout(5000);
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  try {
+    await page.goto(`${url}?${query}`);
+    await page.getByTestId('body').waitFor();
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+    await settle(page);
+    await run(page);
+  } finally { await page.close(); }
+}
+const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+const layout = page => page.getByRole('dialog').evaluate(dialog => {
+  const box = element => { const { left, top, right, bottom, width, height } = element.getBoundingClientRect(); return { left, top, right, bottom, width, height }; };
+  const [head, body, foot] = ['header', 'body', 'footer'].map(part => dialog.querySelector(`.dialog-${part}`));
+  return {
+    dialog: box(dialog), head: box(head), body: box(body), foot: box(foot),
+    clipped: [head, foot].some(element => element.scrollHeight > element.clientHeight + 1),
+    scrollers: [dialog, ...dialog.querySelectorAll('*')].filter(element => /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight + 1).map(element => element.dataset.testid),
+    margin: parseFloat(getComputedStyle(dialog).getPropertyValue('--spacing-lg')), rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    overscroll: getComputedStyle(body).overscrollBehaviorY, viewport: [innerWidth, innerHeight], page: document.documentElement.scrollWidth - innerWidth,
+  };
+});
+const near = (actual, expected, label) => assert(Math.abs(actual - expected) < 1, `${label}: ${actual}, expected ${expected}`);
+const cues = page => page.getByTestId('body').evaluate(body => [body.hasAttribute('data-hidden-above'), body.hasAttribute('data-hidden-below')]);
+const scrollTo = async (page, top) => { await page.getByTestId('body').evaluate((body, value) => { body.scrollTop = value; }, top); await settle(page); };
+
+for (const view of ['text', 'scroll', 'form', 'settings']) {
+  test(`${view}: only the body scrolls and the dialog stays in the viewport`, async () => {
+    await Promise.all(sizes.map(size => withPage(`view=${view}`, size, async page => {
+      const label = `${view} ${size.join('x')}`;
+      const now = await layout(page);
+      assert.deepEqual(now.scrollers, ['body'], label);
+      assert.equal(now.overscroll, 'contain');
+      assert.equal(now.clipped, false, `${label}: header or footer shrank`);
+      assert.equal(now.page, 0, `${label}: page overflow`);
+      const limit = now.margin - 0.5;
+      assert(now.dialog.left >= limit && now.dialog.top >= limit && now.dialog.right <= size[0] - limit && now.dialog.bottom <= size[1] - limit, `${label}: ${JSON.stringify(now.dialog)}`);
+      near(now.body.top, now.head.bottom, `${label} body top`);
+      near(now.foot.top, now.body.bottom, `${label} footer top`);
+      assert(now.foot.bottom <= now.dialog.bottom + 0.5, `${label}: footer inside`);
+      await scrollTo(page, 200);
+      const later = await layout(page);
+      assert.deepEqual([later.head, later.foot], [now.head, now.foot], `${label}: header and footer stay put`);
+    })));
+  });
+}
+
+test('A dialog that fits has no scrollbar, no cues and no extra tab stop', async () => {
+  await Promise.all(['text', 'scroll'].map(view => withPage(`view=${view}&lines=2`, [1280, 800], async page => {
+    assert.deepEqual((await layout(page)).scrollers, []);
+    assert.deepEqual(await cues(page), [false, false]);
+    assert.deepEqual(await page.getByTestId('body').evaluate(body => [body.getAttribute('tabindex'), body.getAttribute('role'), body.offsetWidth - body.clientWidth]), [null, null, 0]);
+  })));
+});
+
+test('Cues follow the scroll position and content changes', async () => {
+  await withPage('view=text', [1280, 600], async page => {
+    const edges = () => page.getByRole('dialog').evaluate(dialog => ['.dialog-header', '.dialog-footer'].map(part => getComputedStyle(dialog.querySelector(part)).boxShadow !== 'none'));
+    assert.deepEqual([await cues(page), await edges()], [[false, true], [false, true]]);
+    await scrollTo(page, 100);
+    assert.deepEqual([await cues(page), await edges()], [[true, true], [true, true]]);
+    await scrollTo(page, 1e6);
+    assert.deepEqual([await cues(page), await edges()], [[true, false], [true, false]]);
+    await page.evaluate(() => window.fixture.setCount(1));
+    await settle(page);
+    assert.deepEqual(await cues(page), [false, false]);
+    await page.evaluate(() => window.fixture.setCount(60));
+    await settle(page);
+    assert.deepEqual(await cues(page), [false, true]);
+  });
+});
+
+test('The keyboard scrolls a body with nothing to focus, and a link inside takes over the tab stop', async () => {
+  await Promise.all(['text', 'drawer'].map(view => withPage(`view=${view}`, [1280, 600], async page => {
+    const body = page.getByTestId('body');
+    await page.waitForFunction(() => document.activeElement?.dataset.testid === 'body');
+    assert.equal(await body.getAttribute('role'), 'group');
+    assert.equal(await page.getByRole('group', { name: 'Terms' }).count(), 1);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BUTTON');
+    await page.keyboard.press('Shift+Tab');
+    assert.notEqual(await body.evaluate(element => getComputedStyle(element).outlineStyle), 'none', 'visible focus');
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => { const body = document.querySelector('[data-testid="body"]'); return body.scrollTop > 0 && !body.hasAttribute('data-hidden-below'); });
+    if (view === 'drawer') return;
+    await page.evaluate(() => window.fixture.setLink(true));
+    await settle(page);
+    assert.equal(await body.getAttribute('tabindex'), '0', 'focus is not dropped while the body holds it');
+    await page.keyboard.press('Tab');
+    await settle(page);
+    assert.equal(await body.getAttribute('tabindex'), null);
+  })));
+});
+
+test('The settings dialog keeps its documented size while a filter empties it', async () => {
+  await Promise.all(sizes.map(([width, height]) => withPage('view=settings', [width, height], async page => {
+    const { dialog, margin, rem } = await layout(page);
+    near(dialog.width, Math.min(56 * rem, width - 2 * margin), `width at ${width}`);
+    near(dialog.height, Math.min(80 * rem, 0.85 * height, height - 2 * margin), `height at ${height}`);
+    await page.getByRole('searchbox', { name: 'Filter settings' }).fill('nothing');
+    await settle(page);
+    assert.deepEqual((await layout(page)).dialog, dialog);
+  })));
+});
+
+test('The section title lines up with its first row, stays while rows scroll, and stacks as a heading', async () => {
+  await withPage('view=settings', [1280, 600], async page => {
+    const top = selector => page.locator(selector).first().evaluate(element => element.getBoundingClientRect().top);
+    near(await top('.settings-section-title'), await top('.settings-row-title'), 'aligned at rest');
+    const { body } = await layout(page);
+    await scrollTo(page, 90);
+    const stuck = await top('.settings-section-title');
+    assert(stuck >= body.top && stuck < body.top + 24, `sticky title at ${stuck}, body at ${body.top}`);
+    assert(await top('.settings-row-title') < body.top, 'the rows moved');
+  });
+  await withPage('view=settings', [390, 844], async page => {
+    const [title, row, position] = await page.locator('.settings-section').first().evaluate(section => [
+      parseFloat(getComputedStyle(section.querySelector('.settings-section-title')).fontSize),
+      parseFloat(getComputedStyle(section.querySelector('.settings-row-title')).fontSize),
+      getComputedStyle(section.querySelector('.settings-section-aside')).position,
+    ]);
+    assert(title > row, `${title} over ${row}`);
+    assert.equal(position, 'static');
+  });
+  await withPage('view=settings&style=aresta', [1280, 600], async page => {
+    assert.equal(await page.locator('.settings-section-aside').first().evaluate(element => getComputedStyle(element).position), 'static');
+  });
+});
+
+test('Unframed rows are divided by a hairline and restoring a default does not move them', async () => {
+  await withPage('view=settings', [1280, 800], async page => {
+    const heights = () => page.locator('.settings-row').evaluateAll(rows => rows.map(row => [row.getBoundingClientRect().top, row.getBoundingClientRect().height]));
+    assert.deepEqual(await page.locator('.settings-section-body').first().evaluate(body => [...body.children].map(row => getComputedStyle(row).borderTopWidth)), ['0px', '1px', '1px']);
+    assert.equal(await page.locator('.settings-section-meta').count(), 0);
+    const start = await heights();
+    await page.getByRole('button', { name: 'Restore Access option 1' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: /^Restore/ }).first().waitFor({ state: 'detached' });
+    assert.deepEqual(await heights(), start);
+  });
+});
+
+test('Restore has a 44px touch target that leaves the controls around it alone', async () => {
+  await withPage('view=settings', [390, 844], async page => {
+    const button = page.getByRole('button', { name: 'Restore Access option 1' });
+    const target = await button.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element, '::before');
+      const x = box.x + box.width / 2;
+      const hits = Array.from({ length: 60 }, (_, index) => box.bottom + 10 - index).filter(y => document.elementFromPoint(x, y) === element);
+      return { width: parseFloat(style.width), height: hits.length, line: box.height };
+    });
+    assert(target.width >= 44 && target.height >= 43, JSON.stringify(target));
+    assert(target.line < 24, 'the text keeps its line');
+    await button.tap();
+    await button.waitFor({ state: 'detached' });
+  }, { hasTouch: true, isMobile: engine !== 'firefox' });
+});
+
+test('The filter bar gives the search its own row on a phone', async () => {
+  const bar = page => page.locator('.settings-filter-bar').evaluate(element => { const [a, b] = [...element.children].map(child => child.getBoundingClientRect()); return { bar: element.clientWidth, first: a.width, second: b.width, wraps: b.top >= a.bottom }; });
+  await withPage('view=settings', [390, 844], async page => {
+    const phone = await bar(page);
+    assert.equal(phone.wraps, true);
+    near(phone.first, phone.bar, 'search'); near(phone.second, phone.bar, 'filters');
+  });
+  await withPage('view=settings', [1280, 800], async page => assert.equal((await bar(page)).wraps, false));
+});
+
+test('A very short viewport scrolls the whole dialog so every part stays reachable', async () => {
+  await Promise.all(['text', 'scroll', 'settings'].map(view => withPage(`view=${view}`, [320, 256], async page => {
+    const { dialog } = await layout(page);
+    assert(dialog.top >= 0 && dialog.bottom <= 256, JSON.stringify(dialog));
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  })));
+});
+
+test('No axe violations in either theme', async () => {
+  await Promise.all(['light', 'dark'].flatMap(theme => ['text', 'settings'].flatMap(view => [390, 1280].map(width => withPage(`view=${view}&theme=${theme}`, [width, 800], async page => {
+    await page.addScriptTag({ content: axeSource });
+    const violations = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`));
+    assert.deepEqual(violations, [], `${view} ${width} ${theme}`);
+  })))));
+});

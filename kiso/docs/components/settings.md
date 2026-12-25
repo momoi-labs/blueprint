@@ -1,6 +1,6 @@
 # Settings
 
-Builds a settings page from sections and rows. One component family covers
+Builds a settings screen from sections and rows. One component family covers
 three layouts: split sections with an aside, a sidebar with a section menu,
 and a filterable table of parameters with an optional preview pane. Icons come
 from `lucide-react`.
@@ -13,10 +13,12 @@ from `lucide-react`.
 | `SettingsSplit` | `SettingsLayout variant="split"` | Sections with a 220px aside and a card. |
 | `SettingsSection` | `<section aria-labelledby>` | Title, description, a `meta` slot and a framed group of rows. |
 | `SettingsGroup` | a Card surface with `PanelShadow` | Groups rows when `framed={false}` or outside a section. |
-| `SettingsRow` | one setting | Title, badges, description, note, control, actions and an inline body. |
+| `SettingsRow` | one setting | Title, badges, description, note, origin, control, actions and an inline body. |
+| `SettingsOriginAction` | a text button | One action on the origin line, such as Restore. |
 | `SettingsRowActions` | status text and buttons | Save and Reset for a row body, usually as `footer`. |
 | `SettingsSwitchLabel` | the on and off text of a Switch | Both labels share one grid cell, so the width never changes. |
-| `SettingsFilterBar` | `role="search"` row | Search and filter controls above a table layout. |
+| `SettingsFilterBar` | `role="search"` row | Search and filter controls above a table layout or in a settings Dialog header. |
+| `SettingsDialogContent` | `DialogContent` at the settings size | Hosts a settings screen in a [Dialog](modal-dialog.md#sizes). |
 | `SettingsTableSection` | a frameless section with a compact Table | Sections are divided by `Separator`. |
 | `SettingsTableRow` | a row with an expand button and a detail row | Parameter name, value cells and a detail. |
 
@@ -72,14 +74,80 @@ aside `Pane`. `asideOpen` only hides the splitter and the aside, so the rows
 keep their state, focus and scroll. `mainDefaultSize` (68), `mainMinSize` (40)
 and `mainMaxSize` (80) are the main pane percentages.
 
+### Dialog
+
+```tsx
+<Dialog>
+  <DialogTrigger asChild><Button>Project settings</Button></DialogTrigger>
+  <SettingsDialogContent>
+    <DialogHeader>
+      <DialogTitle>Project settings</DialogTitle>
+      <DialogDescription>What you change here applies to this project only.</DialogDescription>
+      <SettingsFilterBar>
+        <Search aria-label="Filter settings" value={query} onChange={search} />
+        <div className="btn-group" role="group" aria-label="Show">
+          <Button size="sm" aria-pressed={!onlyChanged}>All 11</Button>
+          <Button size="sm" aria-pressed={onlyChanged}>Changed 3</Button>
+        </div>
+      </SettingsFilterBar>
+    </DialogHeader>
+    <DialogBody>
+      <SettingsSplit>
+        <SettingsSection title="Access" framed={false} reserveMeta={false}>
+          <SettingsRow title="Guest link lifetime" control={days}
+            origin={<><span>Workspace default: 3</span>
+              <SettingsOriginAction onClick={restore}>Restore</SettingsOriginAction></>} />
+        </SettingsSection>
+      </SettingsSplit>
+    </DialogBody>
+    <DialogFooter>
+      <SettingsRowActions status="11 of 11 settings">
+        <DialogClose asChild><Button size="sm">Close</Button></DialogClose>
+      </SettingsRowActions>
+    </DialogFooter>
+  </SettingsDialogContent>
+</Dialog>
+```
+
+- The Dialog keeps one size while the filter changes the rows. Only the body
+  scrolls, so the filter and the footer stay in view.
+- In two columns, the section title stays in view while its rows scroll.
+- When the section title stacks above the rows, it grows to heading size.
+- `SettingsFilterBar` in the header takes the search first. At a viewport
+  width of 640px or less the search fills the first row and the other controls
+  share the next one. A `.btn-group` stretches its buttons to the full row.
+- When the filter matches nothing, put an
+  [EmptyState](empty-state.md) `no-results` in the body with an action that
+  clears the filter.
+- `SettingsRowActions` in the footer puts the status at the start and the
+  buttons at the end.
+
+### Origin
+
+`origin` says where the value of a row comes from: "Workspace default" while
+the row follows its parent, or "Workspace default: 3 days" with a
+`SettingsOriginAction` once it has its own value. The line has the same height
+with and without the action, so the rows do not move. Long text wraps to a
+second line.
+
+The action leaves when the default comes back, and focus would leave with it.
+Move focus to the control of the row when the action runs. Give each action a
+name that says which setting it restores, such as "Restore Guest link
+lifetime".
+
+`note` is for a technical name or value, in a monospace font. Use `origin`
+for a sentence.
+
 ## Props
 
 | Prop | Component | Default | Behavior |
 | --- | --- | --- | --- |
 | `headingLevel` | Section, TableSection | `"h3"` | `"h2"`, `"h3"` or `"h4"` to fit the page outline. |
-| `framed` | Section | `true` | Puts the rows in a `SettingsGroup`. `false` renders them bare. |
+| `framed` | Section | `true` | Puts the rows in a `SettingsGroup`. `false` renders them bare, flush with the section and divided by a hairline. |
 | `note` | Section | none | Muted footnote under the rows. The `aresta` visual style sets it below the grouped card. |
 | `meta` | Section | empty | Short count such as `1 changed here`. The slot keeps one line of height when empty. |
+| `reserveMeta` | Section | `true` | `false` leaves out the empty `meta` line, for a section that never shows a count. |
+| `origin` | Row | none | Where the value comes from, under the note. See [Origin](#origin). |
 | `control` | Row | none | A node, or a function that receives `{ titleId, descriptionId }` to label the control. `descriptionId` is `undefined` when the row has no `description`. |
 | `actions` | Row | none | Small actions after the control, behind a hairline. |
 | `controlLayout` | Row | `"inline"` | `"stack"` puts the control under the text at 460px or less. Rows with `actions` stack there too. |
@@ -101,7 +169,10 @@ preview pane or badge, so `{cond && <Extra />}` never draws an empty box.
   body, section and page height stay the same to 0.0px.
 - **Inactive, hide**: the body is `hidden`.
 - **Meta change**: the meta slot has a fixed one-line height, so a count that
-  appears or clears does not move the section.
+  appears or clears does not move the section. With `reserveMeta={false}` it
+  does.
+- **Origin change**: the origin line keeps its height when its text changes or
+  its action appears.
 - **Expanded table row**: the button has `aria-expanded` and `aria-controls`;
   the chevron turns 90 degrees. The detail row always exists, hidden when
   closed.
@@ -125,6 +196,8 @@ a Dialog, a pane or a page.
 - `SettingsSwitchLabel` hides the inactive label with `visibility: hidden` and
   `aria-hidden`.
 - `SettingsRowActions` status uses `role="status"`.
+- `SettingsOriginAction` is a `<button type="button">`. On a coarse pointer its
+  target grows to 44px without changing the line.
 
 ## Tokens
 
