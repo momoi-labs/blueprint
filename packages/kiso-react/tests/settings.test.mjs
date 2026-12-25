@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   SettingsLayout, SettingsSplit, SettingsSection, SettingsRow, SettingsRowActions, SettingsSwitchLabel,
   SettingsFilterBar, SettingsTableSection, SettingsTableRow,
+  SettingsOriginAction,
 } from '../dist/index.js';
 
 const row = props => renderToStaticMarkup(h(SettingsRow, { title: 'Watermark', ...props }, h('a', { href: '#p' }, 'Preview')));
@@ -23,6 +24,19 @@ test('SettingsSection keeps an empty meta slot, a chosen heading level and an un
   assert.match(html, /<div class="settings-section-meta"><\/div>/);
   assert.match(html, /class="settings-section-body">x</);
   assert.doesNotMatch(html, /settings-group/);
+});
+
+test('SettingsSection leaves out only an empty meta slot when reserveMeta is false', () => {
+  const section = meta => renderToStaticMarkup(h(SettingsSection, { title: 'A', reserveMeta: false, meta }, 'x'));
+  for (const empty of [undefined, null, false, '']) assert.doesNotMatch(section(empty), /settings-section-meta/);
+  assert.match(section('1 changed here'), /class="settings-section-meta">1 changed here</);
+  assert.match(section(0), /class="settings-section-meta">0</);
+});
+
+test('SettingsRow renders the origin after the note and leaves out an empty one', () => {
+  const html = row({ note: 'pdf.watermark', origin: ['Workspace default: 3 days', h(SettingsOriginAction, { key: 'restore', className: 'own' }, 'Restore')] });
+  assert.match(html, /<p class="settings-row-note">pdf\.watermark<\/p><div class="settings-row-origin">Workspace default: 3 days<button data-slot="settings-origin-action" type="button" class="btn btn-link settings-origin-action own">Restore<\/button><\/div>/);
+  for (const empty of [undefined, null, false, '']) assert.doesNotMatch(row({ origin: empty }), /settings-row-origin/);
 });
 
 test('SettingsRow disables an inactive body with an inert fieldset labelled by the title', () => {

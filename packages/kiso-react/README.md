@@ -132,6 +132,7 @@ Overlays
 - AlertDialog, Trigger, Portal, Overlay, Content, Header, Footer, Title,
   Description, Action, and Cancel (each prefixed with `AlertDialog`).
 - Drawer, with `placement="bottom"` or `"side"`, and the matching `Drawer*` parts.
+- SettingsDialogContent, a DialogContent sized for a settings screen.
 - Popover, DropdownMenu, and Tooltip, with their trigger and content parts.
 - CommandPalette, CommandPaletteInput, CommandPaletteList, CommandPaletteGroup,
   CommandPaletteItem, CommandPaletteEmpty.

@@ -193,8 +193,14 @@
   gap: var(--spacing-sm);
 }
 .kiso-react-dialog .dialog-body {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
   display: grid;
+  align-content: start;
   gap: var(--spacing-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .kiso-react-dialog .dialog-footer {
   flex-wrap: wrap;
@@ -244,6 +250,53 @@
 .kiso-react-drawer > * {
   min-width: 0;
   min-height: 0;
+}
+.kiso-react-dialog > :has(> .dialog-body) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+}
+:is(.kiso-react-dialog, .kiso-react-drawer) :is(.dialog-header, .dialog-footer) { flex: none; }
+.dialog-body:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
+/* No position on the footer: it would become the containing block of the band
+   its appearance paints against the panel. A flex item takes z-index without. */
+.dialog-header:has(+ .dialog-body[data-hidden-above]) {
+  z-index: 1;
+  box-shadow: 0 1px 0 var(--color-border-strong), 0 8px 12px -8px var(--color-shadow-contact);
+}
+:is(.settings-dialog, .dashboard-panel-dialog) .dialog-header:has(+ .dialog-body[data-hidden-above]) {
+  border-block-end-color: var(--color-border-strong);
+  box-shadow: 0 8px 12px -8px var(--color-shadow-contact);
+}
+.dialog-body[data-hidden-below] + .dialog-footer {
+  z-index: 1;
+  border-block-start-color: var(--color-border-strong);
+  box-shadow: 0 -8px 12px -8px var(--color-shadow-contact);
+}
+@media (forced-colors: active) {
+  .dialog-header:has(+ .dialog-body[data-hidden-above]) { border-block-end: 1px solid CanvasText; }
+}
+
+.kiso-react-dialog.settings-dialog {
+  width: min(56rem, calc(100vw - 2 * var(--spacing-lg)));
+  height: min(80rem, 85dvh, calc(100dvh - 2 * var(--spacing-lg)));
+}
+.settings-dialog > :has(> .dialog-body) { flex: 1 1 auto; max-height: none; }
+.kiso-react-dialog.settings-dialog .dialog-header {
+  padding-block-end: var(--spacing-md);
+  border-block-end: 1px solid var(--color-border);
+}
+.kiso-react-dialog.settings-dialog .dialog-body {
+  flex: 1 1 auto;
+  scrollbar-gutter: stable;
+}
+
+@media (max-height: 24rem) {
+  .kiso-react-dialog:not(.dashboard-panel-dialog):has(.dialog-body) { height: auto; overflow-y: auto; }
+  .kiso-react-dialog:not(.dashboard-panel-dialog):has(.dialog-body) > *,
+  .kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-body { flex: none; max-height: none; overflow: visible; }
 }
 
 /* Shapes the CSS layer names in prose but not in a class. */

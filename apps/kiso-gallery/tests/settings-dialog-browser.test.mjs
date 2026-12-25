@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { after, before } from "node:test";
+import { test } from "./shard.mjs";
+import { fileURLToPath } from "node:url";
+import { preview } from "vite";
+
+const engines = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+let server;
+let browser;
+let url;
+before(async () => {
+  server = await preview({ root: fileURLToPath(new URL("../", import.meta.url)), configFile: false, logLevel: "error", preview: { host: "127.0.0.1", port: 0 } });
+  url = `http://127.0.0.1:${server.httpServer.address().port}/#components/settings`;
+  browser = await engines[process.env.BROWSER || "chromium"].launch();
+});
+after(async () => {
+  await browser?.close();
+  if (server) await new Promise(resolve => server.httpServer.close(resolve));
+});
+
+for (const width of [390, 1280]) {
+  test(`The settings dialog filters, restores and closes by keyboard at ${width}`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    page.setDefaultTimeout(5000);
+    await page.route("https://fonts.googleapis.com/**", route => route.abort());
+    try {
+      await page.goto(url);
+      await page.getByRole("button", { name: "Open project settings" }).click();
+      const dialog = page.getByRole("dialog", { name: "Project settings" });
+      const search = dialog.getByRole("searchbox", { name: "Filter settings" });
+      const focused = locator => locator.evaluate(element => element === document.activeElement);
+      await search.waitFor();
+      const height = (await dialog.boundingBox()).height;
+      await dialog.getByRole("button", { name: "Restore Guest link lifetime" }).focus();
+      await page.keyboard.press("Enter");
+      const days = dialog.getByRole("spinbutton", { name: "Guest link lifetime" });
+      assert.equal(await days.inputValue(), "3");
+      assert.equal(await focused(days), true, "focus moves to the restored control");
+      await dialog.getByRole("button", { name: "Changed 2" }).click();
+      assert.equal(await dialog.locator(".settings-row").count(), 2);
+      await search.fill("nothing like this");
+      await dialog.getByText("No settings found").waitFor();
+      assert.equal(await dialog.getByRole("status").textContent(), "0 of 11 settings");
+      assert(Math.abs((await dialog.boundingBox()).height - height) < 0.5, "the dialog keeps its height");
+      await dialog.getByRole("button", { name: "Clear filter" }).click();
+      assert.equal(await dialog.locator(".settings-row").count(), 11);
+      assert.equal(await focused(search), true, "focus returns to the filter");
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.textContent === "Open project settings");
+    } finally { await page.close(); }
+  });
+}

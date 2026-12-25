@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Bell, Database, Server } from "lucide-react";
 import {
-  Badge, Button, FormField, Input, Search, SettingsFilterBar, SettingsLayout, SettingsRow, SettingsRowActions,
-  SettingsSection, SettingsSplit, SettingsSwitchLabel, SettingsTableRow, SettingsTableSection, Switch,
+  Badge, Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateTitle, FormField, Input, Search, SettingsDialogContent,
+  SettingsFilterBar, SettingsLayout, SettingsOriginAction, SettingsRow, SettingsRowActions, SettingsSection, SettingsSplit, SettingsSwitchLabel, SettingsTableRow, SettingsTableSection, Switch,
   type SettingsNavSection,
 } from "@momoi-labs/kiso-react";
 
@@ -18,6 +19,111 @@ const parameters = [
   { name: "effective_cache_size", value: "12GB", detail: "Planner hint, not an allocation." },
 ];
 
+type ProjectSetting = { id: string; title: string; description: string; inherited: boolean | number };
+type ProjectSettingValues = Record<string, boolean | number>;
+
+const projectSections: { title: string; description: string; settings: ProjectSetting[] }[] = [
+  { title: "Access", description: "Who can open the project.", settings: [
+    { id: "guests", title: "Guest links", description: "Let people without an account open a shared page.", inherited: true },
+    { id: "link-days", title: "Guest link lifetime", description: "Days until a new link stops working.", inherited: 3 },
+    { id: "extend", title: "Extend a link", description: "Let members add days to a link that is still open.", inherited: true },
+  ] },
+  { title: "Deploys", description: "How changes reach production.", settings: [
+    { id: "auto-deploy", title: "Deploy on merge", description: "Start a deploy when the main branch changes.", inherited: true },
+    { id: "approval", title: "Require approval", description: "Wait for a second person before each production deploy.", inherited: false },
+    { id: "releases", title: "Releases to keep", description: "Older releases are removed and cannot be restored.", inherited: 10 },
+  ] },
+  { title: "Previews", description: "Temporary copies of a branch.", settings: [
+    { id: "previews", title: "Preview deploys", description: "Create a copy of the project for each pull request.", inherited: true },
+    { id: "preview-days", title: "Preview lifetime", description: "Days without a visit before a preview is removed.", inherited: 7 },
+    { id: "preview-data", title: "Copy production data", description: "Fill each preview with last night's backup.", inherited: false },
+  ] },
+  { title: "Notifications", description: "What the team hears about.", settings: [
+    { id: "failed", title: "Failed deploys", description: "Email the person who started the deploy.", inherited: true },
+    { id: "digest", title: "Weekly summary", description: "Send deploys, errors and usage every Monday.", inherited: false },
+  ] },
+];
+const projectSettings = projectSections.flatMap(section => section.settings);
+const initialValues: ProjectSettingValues = { "link-days": 7, extend: false, approval: true };
+const valueLabel = (value: boolean | number) => typeof value === "number" ? String(value) : value ? "On" : "Off";
+
+function ProjectSettingRow({ setting, value, onChange, onRestore }: {
+  setting: ProjectSetting; value?: boolean | number; onChange: (value: boolean | number) => void; onRestore: () => void;
+}) {
+  const control = useRef<HTMLSpanElement>(null);
+  const changed = value !== undefined;
+  const current = value ?? setting.inherited;
+  const restore = () => {
+    onRestore();
+    control.current?.querySelector<HTMLElement>("button, input")?.focus();
+  };
+  return <SettingsRow title={setting.title} description={setting.description}
+    badges={changed && <Badge variant="warning">Changed here</Badge>}
+    origin={changed
+      ? <><span>Workspace default: {valueLabel(setting.inherited)}</span>
+        <SettingsOriginAction onClick={restore} aria-label={`Restore ${setting.title}`}>Restore</SettingsOriginAction></>
+      : "Workspace default"}
+    control={ids => <span ref={control} className="settings-row-control">
+      {typeof current === "number"
+        ? <Input className="settings-demo-number" type="number" min={1} max={90} value={current} aria-labelledby={ids.titleId}
+          aria-describedby={ids.descriptionId} onChange={event => event.target.valueAsNumber > 0 && onChange(event.target.valueAsNumber)} />
+        : <><SettingsSwitchLabel checked={current} onLabel="On" offLabel="Off" />
+          <Switch checked={current} onCheckedChange={onChange} aria-labelledby={ids.titleId} aria-describedby={ids.descriptionId} /></>}
+    </span>} />;
+}
+
+function ProjectSettingsDialog() {
+  const [values, setValues] = useState(initialValues);
+  const [query, setQuery] = useState("");
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const changedCount = Object.keys(values).length;
+  const needle = query.trim().toLowerCase();
+  const matches = (setting: ProjectSetting) => (!onlyChanged || setting.id in values)
+    && `${setting.title} ${setting.description}`.toLowerCase().includes(needle);
+  const shown = projectSections.map(section => ({ ...section, settings: section.settings.filter(matches) }))
+    .filter(section => section.settings.length > 0);
+  const shownCount = shown.reduce((count, section) => count + section.settings.length, 0);
+  const setValue = (setting: ProjectSetting, value: boolean | number) => setValues(({ [setting.id]: _, ...rest }) =>
+    value === setting.inherited ? rest : { ...rest, [setting.id]: value });
+  const clear = () => { setQuery(""); setOnlyChanged(false); search.current?.focus(); };
+  return <Dialog>
+    <DialogTrigger asChild><Button>Open project settings</Button></DialogTrigger>
+    <SettingsDialogContent>
+      <DialogHeader>
+        <DialogTitle>Project settings</DialogTitle>
+        <DialogDescription>What you change here applies to this project only.</DialogDescription>
+        <SettingsFilterBar>
+          <Search ref={search} aria-label="Filter settings" placeholder="Filter settings" value={query} onChange={event => setQuery(event.target.value)} />
+          <div className="btn-group" role="group" aria-label="Show">
+            <Button size="sm" aria-pressed={!onlyChanged} onClick={() => setOnlyChanged(false)}>All {projectSettings.length}</Button>
+            <Button size="sm" aria-pressed={onlyChanged} onClick={() => setOnlyChanged(true)}>Changed {changedCount}</Button>
+          </div>
+        </SettingsFilterBar>
+      </DialogHeader>
+      <DialogBody>
+        {shownCount === 0
+          ? <EmptyState variant="no-results" size="sm">
+            <EmptyStateTitle>No settings found</EmptyStateTitle>
+            <EmptyStateDescription>Nothing matches this filter.</EmptyStateDescription>
+            <EmptyStateActions><Button size="sm" onClick={clear}>Clear filter</Button></EmptyStateActions>
+          </EmptyState>
+          : <SettingsSplit>
+            {shown.map(section => <SettingsSection key={section.title} title={section.title} description={section.description} framed={false} reserveMeta={false}>
+              {section.settings.map(setting => <ProjectSettingRow key={setting.id} setting={setting} value={values[setting.id]}
+                onChange={value => setValue(setting, value)} onRestore={() => setValue(setting, setting.inherited)} />)}
+            </SettingsSection>)}
+          </SettingsSplit>}
+      </DialogBody>
+      <DialogFooter>
+        <SettingsRowActions status={`${shownCount} of ${projectSettings.length} settings`}>
+          <DialogClose asChild><Button size="sm">Close</Button></DialogClose>
+        </SettingsRowActions>
+      </DialogFooter>
+    </SettingsDialogContent>
+  </Dialog>;
+}
+
 export function SettingsDemo() {
   const [watermark, setWatermark] = useState(true);
   const [numbers, setNumbers] = useState(false);
@@ -30,6 +136,7 @@ export function SettingsDemo() {
   const shown = parameters.filter(parameter => parameter.name.includes(query.trim().toLowerCase()));
   const changed = watermark ? "" : "1 changed here";
   return <div className="stack">
+    <div><ProjectSettingsDialog /></div>
     <SettingsSplit>
       <SettingsSection title="PDF output" description="How exported guides look." meta={changed}>
         <SettingsRow title="Watermark" description="Stamp the student name on every page." badges={<Badge>PDF</Badge>}
