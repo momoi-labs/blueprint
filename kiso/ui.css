@@ -6628,6 +6628,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 .settings-row-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs); min-block-size: 1lh; }
 .settings-row-title { font-weight: var(--type-weight-semibold); }
 .settings-row-badges { display: inline-flex; align-items: center; gap: var(--spacing-xs); min-block-size: 1lh; }
+.settings-row-badges > [data-active="false"] { visibility: hidden; }
 .settings-row-description { margin: 0; color: var(--color-muted-foreground); font-size: var(--type-size-label); }
 .settings-row-note {
   margin: 0; color: var(--color-muted-foreground); font-family: var(--font-mono); font-size: var(--type-size-metadata);
@@ -6668,6 +6669,12 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   .settings-row-main { padding: var(--spacing-sm); }
   .settings-row:is([data-has-actions], [data-control-layout="stack"]) .settings-row-main { grid-template-columns: minmax(0, 1fr); }
   .settings-row:is([data-has-actions], [data-control-layout="stack"]) .settings-row-right { inline-size: 100%; justify-content: space-between; }
+  .settings-row[data-has-origin] .settings-row-main { row-gap: var(--spacing-2xs); }
+  .settings-row[data-has-origin] .settings-row-text { display: contents; }
+  .settings-row[data-has-origin] :is(.settings-row-title-line, .settings-row-origin) { grid-column: 1 / -1; }
+  .settings-row[data-has-origin]:not([data-has-actions], [data-control-layout="stack"]) :is(.settings-row-description, .settings-row-note) { grid-column: 1; }
+  .settings-row[data-has-origin]:not([data-has-actions], [data-control-layout="stack"]) .settings-row-right { grid-area: 2 / 2; }
+  .settings-row[data-has-origin]:is([data-has-actions], [data-control-layout="stack"]) .settings-row-right { margin-block-start: var(--spacing-xs); }
   .settings-row-body { margin: 0 var(--spacing-sm) var(--spacing-sm); padding: var(--spacing-sm); }
 }
 
@@ -6761,7 +6768,9 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   grid-template-columns: minmax(0, 1fr); gap: var(--spacing-xs);
   padding-block-end: var(--spacing-lg); border-block-end: 0;
 }
+[data-visual-style="aresta"] .settings-dialog .settings-section { row-gap: var(--spacing-md); }
 [data-visual-style="aresta"] .settings-dialog .settings-section-aside { position: static; }
+[data-visual-style="aresta"] .settings-dialog .settings-section-title { font-size: var(--type-size-h3); }
 [data-visual-style="aresta"] .settings-section-title { padding-inline: var(--spacing-xs); font-weight: var(--type-weight-bold); }
 [data-visual-style="aresta"] .settings-section-description,
 [data-visual-style="aresta"] .settings-section-note { padding-inline: var(--spacing-xs); }

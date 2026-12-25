@@ -190,13 +190,108 @@ test('The filter bar gives the search its own row on a phone', async () => {
   await withPage('view=settings', [1280, 800], async page => assert.equal((await bar(page)).wraps, false));
 });
 
-test('A very short viewport scrolls the whole dialog so every part stays reachable', async () => {
-  await Promise.all(['text', 'scroll', 'settings'].map(view => withPage(`view=${view}`, [320, 256], async page => {
-    const { dialog } = await layout(page);
-    assert(dialog.top >= 0 && dialog.bottom <= 256, JSON.stringify(dialog));
+const overflowing = page => page.getByRole('dialog').evaluate(dialog => [dialog, ...dialog.querySelectorAll('*')]
+  .filter(element => element.dataset.slot && /auto|scroll/.test(getComputedStyle(element).overflowY + getComputedStyle(element).overflowX))
+  .map(element => ({ slot: element.dataset.slot, x: element.scrollWidth - element.clientWidth, y: element.scrollHeight - element.clientHeight }))
+  .filter(({ x, y }) => x > 0 || y > 0));
+const landscape = [[812, 375], [667, 320]];
+
+test('A dialog that fits a phone on its side has no scroll', async () => {
+  await Promise.all(['text', 'scroll', 'form', 'text&title=only'].flatMap(view => [{}, { hasTouch: true, isMobile: engine !== 'firefox' }].map(options =>
+    withPage(`view=${view}&lines=1`, [812, 800], async page => {
+      for (const [width, height] of [...landscape, [320, 256]]) {
+        const label = `${view} ${width}x${height}`;
+        await page.setViewportSize({ width, height: 800 });
+        await settle(page);
+        const tall = await layout(page);
+        await page.setViewportSize({ width, height });
+        await settle(page);
+        assert.deepEqual(await overflowing(page), [], label);
+        near((await layout(page)).dialog.height, tall.dialog.height, `${label}: same height as on a tall screen`);
+      }
+    }, options))));
+});
+
+test('The settings dialog keeps its height and scrolls only the body on a phone on its side', async () => {
+  await Promise.all(landscape.map(([width, height]) => withPage('view=settings', [width, height], async page => {
+    const label = `${width}x${height}`;
+    const { dialog, body, margin, rem, clipped } = await layout(page);
+    near(dialog.height, Math.min(80 * rem, 0.85 * height, height - 2 * margin), `${label} height`);
+    near(dialog.width, Math.min(56 * rem, width - 2 * margin), `${label} width`);
+    assert.deepEqual((await overflowing(page)).map(({ slot, x }) => [slot, x]), [['dialog-body', 0]], label);
+    assert.equal(clipped, false, label);
+    assert(body.height >= 3 * rem, `${label}: body ${body.height}`);
+    await page.getByRole('searchbox', { name: 'Filter settings' }).fill('nothing');
+    await settle(page);
+    assert.deepEqual((await layout(page)).dialog, dialog);
+  })));
+});
+
+test('Every control stays in reach when the header and footer leave no room for the body', async () => {
+  await Promise.all(['text', 'scroll', 'form', 'settings'].flatMap(view => [[320, 256], [320, 200]].map(size => withPage(`view=${view}`, size, async page => {
+    const label = `${view} ${size.join('x')}`;
+    const { dialog, body, rem } = await layout(page);
+    assert(dialog.top >= 0 && dialog.bottom <= size[1], `${label}: ${JSON.stringify(dialog)}`);
+    assert(body.height >= 3 * rem - 0.5, `${label}: body ${body.height}`);
+    assert.deepEqual((await overflowing(page)).filter(({ slot, x }) => x > 0 || slot === 'dialog-content'), [], label);
+    const controls = page.getByRole('dialog').locator('button, input');
+    for (let index = 0; index < await controls.count(); index++) {
+      const reached = await controls.nth(index).evaluate(element => {
+        document.activeElement.blur();
+        element.focus();
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return element === hit || element.contains(hit);
+      });
+      assert(reached, `${label}: control ${index} is covered`);
+    }
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
+  }))));
+});
+
+test('Changing or restoring a setting keeps the row height on a phone', async () => {
+  await Promise.all([320, 360, 390].flatMap(width => [undefined, 'aresta'].map(style => withPage(`view=settings${style ? `&style=${style}` : ''}`, [width, 800], async page => {
+    const heights = () => page.locator('.settings-row').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+    const changed = await heights();
+    await page.getByRole('button', { name: 'Restore Access option 1' }).click();
+    await page.getByRole('button', { name: /^Restore/ }).first().waitFor({ state: 'detached' });
+    assert.equal(await page.getByText('Changed here').first().isVisible(), false);
+    assert.deepEqual(await heights(), changed, `${width} ${style}`);
+  }))));
+});
+
+test('The stacked title is larger than a row title at every width in aresta', async () => {
+  await Promise.all([390, 1280].map(width => withPage('view=settings&style=aresta', [width, 800], async page => {
+    const [title, row] = await page.locator('.settings-section').first().evaluate(section => ['.settings-section-title', '.settings-row-title'].map(part => parseFloat(getComputedStyle(section.querySelector(part)).fontSize)));
+    assert(title > row, `${width}: ${title} over ${row}`);
   })));
+});
+
+test('A control the browser cannot focus does not take the tab stop from the body', async () => {
+  const tabStop = page => page.getByTestId('body').getAttribute('tabindex');
+  const leave = page => page.getByRole('button', { name: 'Close', exact: true }).focus();
+  await withPage('view=text&button=is-hidden', [1280, 600], async page => {
+    assert.equal(await tabStop(page), '0', 'hidden button');
+    await leave(page);
+    await page.evaluate(() => document.querySelector('.is-hidden').classList.remove('is-hidden'));
+    await settle(page);
+    assert.equal(await tabStop(page), null, 'class change shows it');
+    await page.getByRole('button', { name: 'Copy' }).evaluate(button => { button.style.visibility = 'hidden'; });
+    await settle(page);
+    assert.equal(await tabStop(page), '0', 'style change hides it');
+  });
+  await withPage('view=text&button=follows', [1280, 600], async page => {
+    assert.equal(await tabStop(page), null, 'visible button');
+    await page.getByRole('dialog').evaluate(dialog => { dialog.dataset.quiet = ''; });
+    await settle(page);
+    assert.equal(await tabStop(page), '0', 'an attribute on the dialog hides it');
+  });
+  await withPage('view=text', [1280, 600], async page => {
+    await leave(page);
+    await page.evaluate(() => window.fixture.setButton('fades'));
+    await page.waitForFunction(() => !document.querySelector('[data-testid="body"]').hasAttribute('tabindex'));
+  }, { reducedMotion: 'no-preference' });
 });
 
 test('No axe violations in either theme', async () => {

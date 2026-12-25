@@ -61,8 +61,10 @@ scrollbar.
   labelled by the Dialog title, so the arrow keys, Page Down and End scroll
   it. It is then the first thing to take focus on opening when nothing before
   it can.
-- At a viewport height of 24rem or less, such as a high browser zoom, the
-  whole Dialog scrolls so the header and footer do not cover the content.
+- At a viewport height of 30rem or less, such as a phone on its side or a high
+  browser zoom, the body keeps at least 3rem. When the header and footer
+  leave less than that, the header scrolls on its own, then the footer, so
+  every control stays in reach. The Dialog surface never scrolls.
 
 [Drawer](drawer.md) and an expanded DashboardPanel use the same body, with
 the same cues and tab stop. An Alert Dialog with long content also needs a

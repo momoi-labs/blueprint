@@ -50,20 +50,15 @@ const valueLabel = (value: boolean | number) => typeof value === "number" ? Stri
 function ProjectSettingRow({ setting, value, onChange, onRestore }: {
   setting: ProjectSetting; value?: boolean | number; onChange: (value: boolean | number) => void; onRestore: () => void;
 }) {
-  const control = useRef<HTMLSpanElement>(null);
   const changed = value !== undefined;
   const current = value ?? setting.inherited;
-  const restore = () => {
-    onRestore();
-    control.current?.querySelector<HTMLElement>("button, input")?.focus();
-  };
-  return <SettingsRow title={setting.title} description={setting.description}
-    badges={changed && <Badge variant="warning">Changed here</Badge>}
+  return <SettingsRow data-setting={setting.id} title={setting.title} description={setting.description}
+    badges={<Badge variant="warning" data-active={changed}>Changed here</Badge>}
     origin={changed
       ? <><span>Workspace default: {valueLabel(setting.inherited)}</span>
-        <SettingsOriginAction onClick={restore} aria-label={`Restore ${setting.title}`}>Restore</SettingsOriginAction></>
+        <SettingsOriginAction onClick={onRestore} aria-label={`Restore ${setting.title}`}>Restore</SettingsOriginAction></>
       : "Workspace default"}
-    control={ids => <span ref={control} className="settings-row-control">
+    control={ids => <span className="settings-row-control">
       {typeof current === "number"
         ? <Input className="settings-demo-number" type="number" min={1} max={90} value={current} aria-labelledby={ids.titleId}
           aria-describedby={ids.descriptionId} onChange={event => event.target.valueAsNumber > 0 && onChange(event.target.valueAsNumber)} />
@@ -77,6 +72,7 @@ function ProjectSettingsDialog() {
   const [query, setQuery] = useState("");
   const [onlyChanged, setOnlyChanged] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const changedCount = Object.keys(values).length;
   const needle = query.trim().toLowerCase();
   const matches = (setting: ProjectSetting) => (!onlyChanged || setting.id in values)
@@ -84,8 +80,17 @@ function ProjectSettingsDialog() {
   const shown = projectSections.map(section => ({ ...section, settings: section.settings.filter(matches) }))
     .filter(section => section.settings.length > 0);
   const shownCount = shown.reduce((count, section) => count + section.settings.length, 0);
-  const setValue = (setting: ProjectSetting, value: boolean | number) => setValues(({ [setting.id]: _, ...rest }) =>
-    value === setting.inherited ? rest : { ...rest, [setting.id]: value });
+  const restore = (setting: ProjectSetting) => {
+    const ids = shown.flatMap(section => section.settings.map(({ id }) => id));
+    const position = ids.indexOf(setting.id);
+    const target = onlyChanged ? ids[position + 1] ?? ids[position - 1] : setting.id;
+    const control = target && body.current?.querySelector<HTMLElement>(`[data-setting="${target}"] .settings-row-control :is(button, input)`);
+    (control || search.current)?.focus();
+    setValues(({ [setting.id]: _, ...rest }) => rest);
+  };
+  const setValue = (setting: ProjectSetting, value: boolean | number) => typeof value === "boolean" && value === setting.inherited
+    ? restore(setting)
+    : setValues(previous => ({ ...previous, [setting.id]: value }));
   const clear = () => { setQuery(""); setOnlyChanged(false); search.current?.focus(); };
   return <Dialog>
     <DialogTrigger asChild><Button>Open project settings</Button></DialogTrigger>
@@ -101,7 +106,7 @@ function ProjectSettingsDialog() {
           </div>
         </SettingsFilterBar>
       </DialogHeader>
-      <DialogBody>
+      <DialogBody ref={body}>
         {shownCount === 0
           ? <EmptyState variant="no-results" size="sm">
             <EmptyStateTitle>No settings found</EmptyStateTitle>
@@ -111,7 +116,7 @@ function ProjectSettingsDialog() {
           : <SettingsSplit>
             {shown.map(section => <SettingsSection key={section.title} title={section.title} description={section.description} framed={false} reserveMeta={false}>
               {section.settings.map(setting => <ProjectSettingRow key={setting.id} setting={setting} value={values[setting.id]}
-                onChange={value => setValue(setting, value)} onRestore={() => setValue(setting, setting.inherited)} />)}
+                onChange={value => setValue(setting, value)} onRestore={() => restore(setting)} />)}
             </SettingsSection>)}
           </SettingsSplit>}
       </DialogBody>

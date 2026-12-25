@@ -112,7 +112,8 @@ and `mainMaxSize` (80) are the main pane percentages.
 - The Dialog keeps one size while the filter changes the rows. Only the body
   scrolls, so the filter and the footer stay in view.
 - In two columns, the section title stays in view while its rows scroll.
-- When the section title stacks above the rows, it grows to heading size.
+- When the section title stacks above the rows, it grows to heading size. The
+  `aresta` visual style stacks it at every width.
 - `SettingsFilterBar` in the header takes the search first. At a viewport
   width of 640px or less the search fills the first row and the other controls
   share the next one. A `.btn-group` stretches its buttons to the full row.
@@ -127,13 +128,32 @@ and `mainMaxSize` (80) are the main pane percentages.
 `origin` says where the value of a row comes from: "Workspace default" while
 the row follows its parent, or "Workspace default: 3 days" with a
 `SettingsOriginAction` once it has its own value. The line has the same height
-with and without the action, so the rows do not move. Long text wraps to a
-second line.
+with and without the action, so the rows do not move. At a container width of
+460px or less, the title and the origin line take the full width of the row,
+above and below the control. Text too long for that width wraps to a second
+line and moves the rows below, so keep it short.
+
+A badge that comes and goes, such as "Changed here", can wrap under the title
+and move the rows too. Keep it mounted and pass `data-active={changed}`:
+`false` hides it and keeps its space.
+
+```tsx
+<SettingsRow title="Guest link lifetime" control={days}
+  badges={<Badge variant="warning" data-active={changed}>Changed here</Badge>}
+  origin={changed ? <OriginWithRestore /> : "Workspace default"} />
+```
 
 The action leaves when the default comes back, and focus would leave with it.
-Move focus to the control of the row when the action runs. Give each action a
-name that says which setting it restores, such as "Restore Guest link
-lifetime".
+Move focus when the action runs:
+
+- to the control of the same row, when the row stays;
+- to the control of the next row, when a filter such as "Changed" removes the
+  row. Use the previous row when it was the last one;
+- to the filter, when no row is left.
+
+A Switch set back to the default under that filter removes its row as well, so
+move focus the same way. Give each action a name that says which setting it
+restores, such as "Restore Guest link lifetime".
 
 `note` is for a technical name or value, in a monospace font. Use `origin`
 for a sentence.
@@ -173,6 +193,8 @@ preview pane or badge, so `{cond && <Extra />}` never draws an empty box.
   does.
 - **Origin change**: the origin line keeps its height when its text changes or
   its action appears.
+- **Badge change**: a badge with `data-active={false}` is hidden and keeps its
+  space.
 - **Expanded table row**: the button has `aria-expanded` and `aria-controls`;
   the chevron turns 90 degrees. The detail row always exists, hidden when
   closed.
@@ -185,7 +207,7 @@ a Dialog, a pane or a page.
 | Container | Width | Change |
 | --- | --- | --- |
 | `kiso-settings` | `< 760px` | Section aside stacks above the card. |
-| `kiso-settings` | `<= 460px` | Tighter row padding; rows with actions or `controlLayout="stack"` stack, the control rail spans the width; `SettingsRowActions` buttons share a 2-column grid. |
+| `kiso-settings` | `<= 460px` | Tighter row padding; rows with actions or `controlLayout="stack"` stack, the control rail spans the width; `SettingsRowActions` buttons share a 2-column grid. In a row with `origin`, the title and the origin line span the row and the control sits beside the description. |
 | `kiso-settings-layout` | `< 720px` | Sidebar becomes a `Select`. |
 | `kiso-settings-layout` | `< 860px` | Table aside stacks under the rows and the splitter leaves the tab order. |
 

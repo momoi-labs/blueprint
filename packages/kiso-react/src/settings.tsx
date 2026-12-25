@@ -239,6 +239,7 @@ export function SettingsRow({
   const renderedControl = typeof control === "function" ? control(ids) : control;
   return (
     <div data-slot="settings-row" data-control-layout={controlLayout} data-has-actions={actions ? "true" : undefined}
+      data-has-origin={hasNode(origin) ? "true" : undefined}
       className={cn("settings-row", className)} {...props}>
       <div className="settings-row-main">
         <div className="settings-row-text">
