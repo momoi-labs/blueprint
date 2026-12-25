@@ -96,11 +96,18 @@ type BodyScroll = { above: boolean; below: boolean; tabStop: boolean; titleId?: 
 
 const restingBody: BodyScroll = { above: false, below: false, tabStop: false };
 
+const refreshEvents = ["focusout", "transitionend", "animationend"];
+
 const focusTargets = "a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
+
+function isRendered(element: HTMLElement) {
+  return element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible"
+    && element.checkVisibility?.() !== false;
+}
 
 function hasTabStop(body: HTMLElement) {
   return Array.from(body.querySelectorAll<HTMLElement>(focusTargets)).some(element =>
-    element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert]") && element.getClientRects().length > 0);
+    element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert]") && isRendered(element));
 }
 
 function readBodyScroll(body: HTMLElement, previous: BodyScroll): BodyScroll {
@@ -148,15 +155,15 @@ function useBodyScroll() {
     });
     measure();
     observeSizes();
-    content.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "inert", "tabindex"] });
+    content.observe(body.closest("[role='dialog'], [role='alertdialog']") ?? body, { childList: true, subtree: true, attributes: true });
     body.addEventListener("scroll", schedule, { passive: true });
-    body.addEventListener("focusout", schedule);
+    for (const type of refreshEvents) body.addEventListener(type, schedule);
     return () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
       content.disconnect();
       body.removeEventListener("scroll", schedule);
-      body.removeEventListener("focusout", schedule);
+      for (const type of refreshEvents) body.removeEventListener(type, schedule);
     };
   }, []);
 

@@ -13,13 +13,15 @@ const view = params.get('view') || 'text';
 
 const lines = count => Array.from({ length: count }, (_, index) => h('p', { key: index }, `Paragraph ${index + 1} of the terms for this project.`));
 const footer = h(DialogFooter, null, h(DialogClose, { asChild: true }, h(Button, null, 'Close')));
-const header = h(DialogHeader, null, h(DialogTitle, null, 'Terms'), h(DialogDescription, null, 'Read before you continue.'));
+const header = h(DialogHeader, null, h(DialogTitle, null, 'Terms'), params.get('title') !== 'only' && h(DialogDescription, null, 'Read before you continue.'));
 
 function TextDialog({ wrapper }) {
   const [count, setCount] = useState(Number(params.get('lines') ?? 60));
   const [link, setLink] = useState(false);
-  window.fixture = { setCount, setLink };
-  const parts = [header, h(DialogBody, { 'data-testid': 'body' }, link && h('a', { href: '#terms' }, 'Full terms'), ...lines(count)), footer]
+  const [button, setButton] = useState(params.get('button'));
+  window.fixture = { setCount, setLink, setButton };
+  const parts = [header, h(DialogBody, { 'data-testid': 'body' }, link && h('a', { href: '#terms' }, 'Full terms'),
+    button && h('div', { className: button }, h('button', { type: 'button' }, 'Copy')), ...lines(count)), footer]
     .map((part, index) => h(part.type, { key: index, ...part.props }));
   return h(Dialog, { defaultOpen: true }, h(DialogContent, null, wrapper ? h('form', { className: wrapper }, parts) : parts));
 }
@@ -45,7 +47,7 @@ function SettingsView() {
       h(SettingsSection, { key: group, title: group, description: 'What this group controls.', framed: false, reserveMeta: false },
         ...[1, 2, 3].map(index => h(SettingsRow, {
           key: index, 'data-testid': `${group}-${index}`, title: `${group} option ${index}`, description: 'One line about the option.',
-          badges: changed && h(Badge, { variant: 'warning' }, 'Changed here'),
+          badges: h(Badge, { variant: 'warning', 'data-active': changed }, 'Changed here'),
           origin: changed ? [h('span', { key: 'text' }, 'Workspace default: 3 days'),
             h(SettingsOriginAction, { key: 'restore', onClick: () => setChanged(false), 'aria-label': `Restore ${group} option ${index}` }, 'Restore')] : 'Workspace default',
           control: ids => index === 2 ? h(Input, { defaultValue: '7', 'aria-labelledby': ids.titleId }) : h(Switch, { 'aria-labelledby': ids.titleId }),

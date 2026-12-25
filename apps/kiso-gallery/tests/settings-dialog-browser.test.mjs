@@ -51,3 +51,44 @@ for (const width of [390, 1280]) {
     } finally { await page.close(); }
   });
 }
+
+test("Under Changed, focus moves to the next row and then to the filter", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(5000);
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  try {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Open project settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Project settings" });
+    await dialog.getByRole("button", { name: "Changed 3" }).click();
+    const focused = locator => locator.evaluate(element => element === document.activeElement);
+    const restore = async (name, left) => {
+      await dialog.getByRole("button", { name: `Restore ${name}` }).focus();
+      await page.keyboard.press("Enter");
+      await dialog.getByRole("button", { name: `Changed ${left}` }).waitFor();
+    };
+    await restore("Guest link lifetime", 2);
+    const extend = dialog.getByRole("switch", { name: "Extend a link" });
+    assert.equal(await focused(extend), true, "next row");
+    await page.keyboard.press("Space");
+    await dialog.getByRole("button", { name: "Changed 1" }).waitFor();
+    assert.equal(await focused(dialog.getByRole("switch", { name: "Require approval" })), true, "a Switch set back to the default");
+    await restore("Require approval", 0);
+    assert.equal(await focused(dialog.getByRole("searchbox", { name: "Filter settings" })), true, "no row left");
+  } finally { await page.close(); }
+});
+
+test("Under Changed, restoring the last row focuses the row before it", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(5000);
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  try {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Open project settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Project settings" });
+    await dialog.getByRole("button", { name: "Changed 3" }).click();
+    await dialog.getByRole("button", { name: "Restore Require approval" }).click();
+    await dialog.getByRole("button", { name: "Changed 2" }).waitFor();
+    assert.equal(await dialog.getByRole("switch", { name: "Extend a link" }).evaluate(element => element === document.activeElement), true);
+  } finally { await page.close(); }
+});

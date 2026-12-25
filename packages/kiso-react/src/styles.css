@@ -289,14 +289,15 @@
   border-block-end: 1px solid var(--color-border);
 }
 .kiso-react-dialog.settings-dialog .dialog-body {
-  flex: 1 1 auto;
+  flex-grow: 1;
   scrollbar-gutter: stable;
 }
 
-@media (max-height: 24rem) {
-  .kiso-react-dialog:not(.dashboard-panel-dialog):has(.dialog-body) { height: auto; overflow-y: auto; }
-  .kiso-react-dialog:not(.dashboard-panel-dialog):has(.dialog-body) > *,
-  .kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-body { flex: none; max-height: none; overflow: visible; }
+@media (max-height: 30rem) {
+  .kiso-react-dialog > .dialog-scroll:has(> .dialog-body) { max-height: none; }
+  .kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-body { flex-shrink: 1e12; min-height: 3rem; }
+  .kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-header { flex-shrink: 1e5; min-height: 2.25rem; overflow: hidden auto; }
+  .kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-footer { flex-shrink: 1; overflow: hidden auto; }
 }
 
 /* Shapes the CSS layer names in prose but not in a class. */
