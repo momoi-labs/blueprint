@@ -250,6 +250,77 @@ test('Every control stays in reach when the header and footer leave no room for 
   }))));
 });
 
+const nestings = [{}, ...['form', 'dialog-scroll'].flatMap(wrapper => ['', 'header', 'header,footer'].map(outside => ({ wrapper, outside })))];
+const heights = page => page.getByRole('dialog').evaluate(dialog => {
+  const read = part => { const element = dialog.querySelector(`.dialog-${part}`); return element && { height: element.getBoundingClientRect().height, cut: element.scrollHeight - element.clientHeight }; };
+  const last = dialog.querySelector('.dialog-footer') ?? dialog.querySelector('.dialog-body');
+  return { head: read('header'), body: read('body'), foot: read('footer'), over: last.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+});
+
+for (const css of ['', '&product']) {
+  test(`On a short screen the body gives way before the header, and the header before the footer${css && ', with product rules on the form'}`, async () => {
+    await Promise.all(['', '&sized', '&nofooter', '&sized&nofooter'].map(content => withPage(`view=user${content}${css}`, [390, 480], async page => {
+      for (const nesting of nestings) {
+        await page.evaluate(value => window.fixture.setNesting(value), nesting);
+        for (const [width, height] of [[390, 480], [667, 320], [568, 320], [320, 320], [320, 256], [320, 200]]) {
+          await page.setViewportSize({ width, height });
+          await settle(page);
+          const label = `${JSON.stringify(nesting)}${content} ${width}x${height}`;
+          const { head, body, foot, over, rem } = await heights(page);
+          assert(over <= 0.5, `${label}: content passes the dialog by ${over}`);
+          assert(body.height >= 3 * rem - 0.5, `${label}: body ${body.height}`);
+          if (body.height > 3 * rem + 0.5) assert(head.cut <= 1, `${label}: header hides ${head.cut}px while the body has ${body.height}`);
+          if (head.height > 2.25 * rem + 0.5) assert(!foot || foot.cut <= 1, `${label}: footer hides ${foot?.cut}px while the header has ${head.height}`);
+        }
+      }
+    })));
+  });
+}
+
+test('A form dialog on a short phone shows its whole header and footer', async () => {
+  await withPage('view=user&wrapper=form&product', [390, 480], async page => {
+    const { head, body, foot } = await heights(page);
+    const lines = await page.getByText('Create the account').evaluate(element => Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)));
+    assert.equal(lines, 2);
+    assert.deepEqual([head.cut <= 1, foot.cut <= 1, body.cut > 1], [true, true, true], JSON.stringify({ head, body, foot }));
+  });
+});
+
+test('Crossing into a short screen keeps focus, typed text and the scroll position', async () => {
+  await withPage('view=user&wrapper=form', [390, 500], async page => {
+    const notes = page.getByRole('textbox', { name: 'Notes' });
+    await notes.fill('555');
+    const before = await page.getByTestId('body').evaluate(body => body.scrollTop);
+    assert(before > 0);
+    await page.setViewportSize({ width: 390, height: 440 });
+    await settle(page);
+    assert.equal(await notes.evaluate(element => element === document.activeElement), true);
+    assert.equal(await notes.inputValue(), '555');
+    assert(await page.getByTestId('body').evaluate(body => body.scrollTop) >= before - 1);
+  });
+});
+
+test('Every control in the header shows its whole focus outline when the header scrolls', async () => {
+  await Promise.all([[320, 320], [320, 256], [320, 200], [568, 320], [667, 320]].map(size => withPage('view=settings', size, async page => {
+    const step = async key => {
+      await page.keyboard.press(key);
+      await settle(page);
+      const { name, cut } = await page.evaluate(() => {
+        const element = document.activeElement;
+        const style = getComputedStyle(element);
+        const ring = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        const box = element.getBoundingClientRect();
+        const header = element.closest('.dialog-header').getBoundingClientRect();
+        return { name: element.textContent || element.getAttribute('aria-label'), cut: Math.max(header.top - box.top, box.bottom - header.bottom) + ring };
+      });
+      assert(cut <= 0.5, `${size.join('x')} ${key} ${name}: ${cut}px cut`);
+      return name;
+    };
+    await page.getByRole('searchbox', { name: 'Filter settings' }).focus();
+    assert.deepEqual([await step('Tab'), await step('Tab'), await step('Shift+Tab'), await step('Shift+Tab')], ['All', 'Changed', 'All', 'Filter settings']);
+  })));
+});
+
 test('Changing or restoring a setting keeps the row height on a phone', async () => {
   await Promise.all([320, 360, 390].flatMap(width => [undefined, 'aresta'].map(style => withPage(`view=settings${style ? `&style=${style}` : ''}`, [width, 800], async page => {
     const heights = () => page.locator('.settings-row').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));

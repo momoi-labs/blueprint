@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Bell, Database, Server } from "lucide-react";
 import {
   Badge, Button, Dialog, DialogBody, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -84,9 +85,9 @@ function ProjectSettingsDialog() {
     const ids = shown.flatMap(section => section.settings.map(({ id }) => id));
     const position = ids.indexOf(setting.id);
     const target = onlyChanged ? ids[position + 1] ?? ids[position - 1] : setting.id;
+    flushSync(() => setValues(({ [setting.id]: _, ...rest }) => rest));
     const control = target && body.current?.querySelector<HTMLElement>(`[data-setting="${target}"] .settings-row-control :is(button, input)`);
     (control || search.current)?.focus();
-    setValues(({ [setting.id]: _, ...rest }) => rest);
   };
   const setValue = (setting: ProjectSetting, value: boolean | number) => typeof value === "boolean" && value === setting.inherited
     ? restore(setting)
