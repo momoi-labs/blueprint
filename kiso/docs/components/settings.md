@@ -144,7 +144,8 @@ and move the rows too. Keep it mounted and pass `data-active={changed}`:
 ```
 
 The action leaves when the default comes back, and focus would leave with it.
-Move focus when the action runs:
+Move focus after the change is on screen, for example after `flushSync`. A
+control focused before the rows move can end up out of view. Move it:
 
 - to the control of the same row, when the row stays;
 - to the control of the next row, when a filter such as "Changed" removes the

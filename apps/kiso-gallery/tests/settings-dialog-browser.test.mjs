@@ -92,3 +92,32 @@ test("Under Changed, restoring the last row focuses the row before it", async ()
     assert.equal(await dialog.getByRole("switch", { name: "Extend a link" }).evaluate(element => element === document.activeElement), true);
   } finally { await page.close(); }
 });
+
+test("Under Changed, the focused control is in view after each restore on a short screen", async () => {
+  await Promise.all([[812, 375], [667, 320], [390, 480], [320, 320]].map(async ([width, height]) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.setDefaultTimeout(5000);
+    await page.route("https://fonts.googleapis.com/**", route => route.abort());
+    try {
+      await page.goto(url);
+      await page.getByRole("button", { name: "Open project settings" }).click();
+      const dialog = page.getByRole("dialog", { name: "Project settings" });
+      await dialog.getByRole("button", { name: "Changed 3" }).click();
+      const focused = async part => {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        return page.evaluate(part => {
+          const element = document.activeElement;
+          const box = element.getBoundingClientRect();
+          const area = element.closest(part)?.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return { row: element.closest("[data-setting]")?.dataset.setting ?? element.getAttribute("aria-label"), inside: Boolean(area) && box.top >= area.top - 0.5 && box.bottom <= area.bottom + 0.5, uncovered: element === hit || element.contains(hit) };
+        }, part);
+      };
+      for (const [name, row, part] of [["Guest link lifetime", "extend", ".dialog-body"], ["Extend a link", "approval", ".dialog-body"], ["Require approval", "Filter settings", ".dialog-header"]]) {
+        await dialog.getByRole("button", { name: `Restore ${name}` }).focus();
+        await page.keyboard.press("Enter");
+        assert.deepEqual(await focused(part), { row, inside: true, uncovered: true }, `${width}x${height} after ${name}`);
+      }
+    } finally { await page.close(); }
+  }));
+});

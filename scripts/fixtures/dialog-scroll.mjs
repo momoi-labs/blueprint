@@ -2,7 +2,7 @@ import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Badge, Button, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-  Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, Input, Search, SettingsDialogContent,
+  Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, FormField, Input, Search, SettingsDialogContent,
   SettingsFilterBar, SettingsOriginAction, SettingsRow, SettingsRowActions, SettingsSection, SettingsSplit, Switch,
 } from '@momoi-labs/kiso-react';
 
@@ -55,8 +55,28 @@ function SettingsView() {
     h(DialogFooter, null, h(SettingsRowActions, { status: `${shown.length} groups` }, h(DialogClose, { asChild: true }, h(Button, { size: 'sm' }, 'Close'))))));
 }
 
+const productRules = `.kiso-react-dialog > .form { flex: 1 1 auto; min-block-size: 0; overflow: hidden; }
+.kiso-react-dialog > .form > .dialog-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; }
+.kiso-react-dialog:has(> .dialog-scroll) > :is(.dialog-header, .dialog-footer) { flex-shrink: 0; }`;
+
+function UserView() {
+  const [nesting, setNesting] = useState({ wrapper: params.get('wrapper'), outside: '' });
+  window.fixture = { setNesting };
+  const { wrapper, outside = '' } = nesting;
+  const head = h(DialogHeader, { key: 'head' }, h(DialogTitle, null, 'New user'),
+    h(DialogDescription, null, 'Create the account, then choose where the person teaches and how they sign in.'));
+  const body = h(DialogBody, { key: 'body', 'data-testid': 'body' }, ...['Name', 'Email', 'Role', 'Team', 'Phone', 'Notes'].map(label => h(FormField, { key: label, label })));
+  const foot = !params.has('nofooter') && h(DialogFooter, { key: 'foot' },
+    h(DialogClose, { asChild: true }, h(Button, { type: 'button' }, 'Close')), h(Button, { type: 'button', variant: 'primary' }, 'Next'));
+  const inside = [!outside.includes('header') && head, body, !outside.includes('footer') && foot];
+  const parts = !wrapper ? [head, body, foot]
+    : [outside.includes('header') && head, h('form', { key: 'form', className: wrapper }, inside), outside.includes('footer') && foot];
+  return h(Dialog, { key: wrapper + outside, defaultOpen: true }, params.has('product') && h('style', null, productRules),
+    h(params.has('sized') ? SettingsDialogContent : DialogContent, null, parts));
+}
+
 const views = {
   text: () => h(TextDialog), scroll: () => h(TextDialog, { wrapper: 'dialog-scroll' }), form: () => h(TextDialog, { wrapper: 'form' }),
-  drawer: DrawerView, settings: SettingsView,
+  drawer: DrawerView, settings: SettingsView, user: UserView,
 };
 createRoot(document.getElementById('root')).render(h('main', null, h('h1', null, 'Dialog scroll'), h(views[view])));
