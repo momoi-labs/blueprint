@@ -52,8 +52,9 @@ height than the viewport allows, only the body scrolls, and the Dialog stays
 inside the viewport with its corner marks. A Dialog that fits has no
 scrollbar.
 
-- The body can be a direct child of `DialogContent`, or sit with the header
-  and footer inside one wrapper, such as the `<form>` that submits the Dialog.
+- The body can be a direct child of `DialogContent`, or sit inside one wrapper,
+  such as the `<form>` that submits the Dialog. The header and the footer can
+  each be inside that wrapper or next to it.
 - The header edge gets a stronger line and a soft shadow while content is
   hidden above, and the footer edge while content is hidden below. The body
   carries `data-hidden-above` and `data-hidden-below` for the same states.
