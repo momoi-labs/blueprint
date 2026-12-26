@@ -62,16 +62,23 @@ const productRules = `.kiso-react-dialog > .form { flex: 1 1 auto; min-block-siz
 function UserView() {
   const [nesting, setNesting] = useState({ wrapper: params.get('wrapper'), outside: '' });
   window.fixture = { setNesting };
-  const { wrapper, outside = '' } = nesting;
+  const { wrapper, outside = '', hidden, shape } = nesting;
   const head = h(DialogHeader, { key: 'head' }, h(DialogTitle, null, 'New user'),
     h(DialogDescription, null, 'Create the account, then choose where the person teaches and how they sign in.'));
   const body = h(DialogBody, { key: 'body', 'data-testid': 'body' }, ...['Name', 'Email', 'Role', 'Team', 'Phone', 'Notes'].map(label => h(FormField, { key: label, label })));
   const foot = !params.has('nofooter') && h(DialogFooter, { key: 'foot' },
     h(DialogClose, { asChild: true }, h(Button, { type: 'button' }, 'Close')), h(Button, { type: 'button', variant: 'primary' }, 'Next'));
-  const inside = [!outside.includes('header') && head, body, !outside.includes('footer') && foot];
-  const parts = !wrapper ? [head, body, foot]
-    : [outside.includes('header') && head, h('form', { key: 'form', className: wrapper }, inside), outside.includes('footer') && foot];
-  return h(Dialog, { key: wrapper + outside, defaultOpen: true }, params.has('product') && h('style', null, productRules),
+  const note = key => h('p', { key }, 'All fields are required.');
+  const content = {
+    nested: [h(DialogBody, { key: 'outer' }, h(DialogBody, { ...body.props, key: 'body', style: { maxHeight: 80 } }))],
+    apart: [note('before'), body, note('after')],
+    both: [head, body, foot],
+    token: [h('input', { key: 'first', type: 'hidden' }), body, h('input', { key: 'last', type: 'hidden' })],
+  }[shape] ?? [body];
+  const inside = [!outside.includes('header') && head, ...content, !outside.includes('footer') && foot];
+  const parts = !wrapper ? [head, ...content, foot]
+    : [outside.includes('header') && head, h('form', { key: 'form', className: wrapper, hidden }, inside), outside.includes('footer') && foot];
+  return h(Dialog, { key: [wrapper, outside, shape].join(), defaultOpen: true }, params.has('product') && h('style', null, productRules),
     h(params.has('sized') ? SettingsDialogContent : DialogContent, null, parts));
 }
 

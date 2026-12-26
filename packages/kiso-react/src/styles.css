@@ -251,7 +251,7 @@
   min-width: 0;
   min-height: 0;
 }
-.kiso-react-dialog > :has(> .dialog-body) {
+.kiso-react-dialog > :has(> .dialog-body):where(:not([hidden])) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -262,21 +262,22 @@
 
 /* No position on the footer: it would become the containing block of the band
    its appearance paints against the panel. A flex item takes z-index without. */
-.dialog-header:has(+ .dialog-body[data-hidden-above]) {
+.dialog-header:has(+ .dialog-body[data-hidden-above], + :where(:not(.dialog-body)) > .dialog-body[data-hidden-above]:where(:nth-child(1 of :not([hidden], [type="hidden"])))) {
   z-index: 1;
   box-shadow: 0 1px 0 var(--color-border-strong), 0 8px 12px -8px var(--color-shadow-contact);
 }
-:is(.settings-dialog, .dashboard-panel-dialog) .dialog-header:has(+ .dialog-body[data-hidden-above]) {
+:is(.settings-dialog, .dashboard-panel-dialog) .dialog-header:has(+ .dialog-body[data-hidden-above], + :where(:not(.dialog-body)) > .dialog-body[data-hidden-above]:where(:nth-child(1 of :not([hidden], [type="hidden"])))) {
   border-block-end-color: var(--color-border-strong);
   box-shadow: 0 8px 12px -8px var(--color-shadow-contact);
 }
-.dialog-body[data-hidden-below] + .dialog-footer {
+.dialog-body[data-hidden-below] + .dialog-footer,
+:where(:not(.dialog-body)):has(> .dialog-body[data-hidden-below]:where(:nth-last-child(1 of :not([hidden], [type="hidden"])))) + .dialog-footer {
   z-index: 1;
   border-block-start-color: var(--color-border-strong);
   box-shadow: 0 -8px 12px -8px var(--color-shadow-contact);
 }
 @media (forced-colors: active) {
-  .dialog-header:has(+ .dialog-body[data-hidden-above]) { border-block-end: 1px solid CanvasText; }
+  .dialog-header:has(+ .dialog-body[data-hidden-above], + :where(:not(.dialog-body)) > .dialog-body[data-hidden-above]:where(:nth-child(1 of :not([hidden], [type="hidden"])))) { border-block-end: 1px solid CanvasText; }
 }
 
 .kiso-react-dialog.settings-dialog {
@@ -296,7 +297,7 @@
 /* Only siblings share a shrink order, so a wrapper gives up its box. The class
    is doubled because products set `flex` on the body of their own forms. */
 @media (max-height: 30rem) {
-  .kiso-react-dialog.kiso-react-dialog:not(.dashboard-panel-dialog) > :has(> .dialog-body) { display: contents; }
+  .kiso-react-dialog.kiso-react-dialog:not(.dashboard-panel-dialog) > :has(> .dialog-body):where(:not([hidden])) { display: contents; }
   .kiso-react-dialog.kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-body { flex-shrink: 1e12; min-height: 3rem; }
   .kiso-react-dialog.kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-header { flex-shrink: 1e5; min-height: 2.25rem; overflow: hidden auto; scroll-padding-block: var(--spacing-sm); }
   .kiso-react-dialog.kiso-react-dialog:not(.dashboard-panel-dialog) .dialog-footer { flex-shrink: 1; overflow: hidden auto; scroll-padding-block: var(--spacing-sm); }

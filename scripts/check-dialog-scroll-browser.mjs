@@ -277,6 +277,92 @@ for (const css of ['', '&product']) {
   });
 }
 
+test('A hidden wrapper stays hidden and leaves no cue', async () => {
+  await Promise.all(['', '&sized', '&product'].flatMap(content => [[390, 480], [390, 600]].map(size => withPage(`view=user${content}`, size, async page => {
+    const state = () => page.getByRole('dialog').evaluate(dialog => ({
+      display: getComputedStyle(dialog.querySelector('form')).display,
+      shown: [...dialog.querySelectorAll('form input')].filter(input => input.checkVisibility()).length,
+    }));
+    for (const outside of ['', 'header', 'header,footer']) {
+      const label = `${outside}${content} ${size.join('x')}`;
+      const nesting = { wrapper: 'dialog-scroll', outside };
+      await page.evaluate(value => window.fixture.setNesting(value), nesting);
+      await settle(page);
+      await scrollTo(page, 100);
+      assert.deepEqual(await state(), { display: size[1] <= 480 ? 'contents' : 'flex', shown: 6 }, label);
+      await page.evaluate(value => window.fixture.setNesting(value), { ...nesting, hidden: true });
+      await settle(page);
+      assert.deepEqual(await state(), { display: 'none', shown: 0 }, `${label} hidden`);
+      assert.equal(await page.getByRole('textbox').count(), 0, `${label} hidden`);
+      assert((await painted(page)).every(part => !part.shadow), `${label} hidden: cue`);
+    }
+  }))));
+});
+
+const painted = page => page.getByRole('dialog').evaluate(dialog => [...dialog.querySelectorAll('.dialog-header, .dialog-footer')].map(element => {
+  const style = getComputedStyle(element);
+  const header = element.matches('.dialog-header');
+  return {
+    part: header ? 'header' : 'footer', shadow: style.boxShadow !== 'none', paint: style.boxShadow, layer: style.zIndex,
+    edge: header ? [style.borderBottomWidth, style.borderBottomColor] : [style.borderTopWidth, style.borderTopColor],
+  };
+}));
+const shadows = async page => (await painted(page)).map(({ part, shadow }) => [part, shadow]);
+
+for (const content of ['', '&product', '&sized']) {
+  test(`The cues are the same wherever the wrapper starts and ends${content && `, with ${content.slice(1)}`}`, async () => {
+    await Promise.all([[390, 480], [390, 540], [1280, 500]].map(size => withPage(`view=user${content}`, size, async page => {
+      const read = async nesting => {
+        await page.evaluate(value => window.fixture.setNesting(value), nesting);
+        await settle(page);
+        const states = [];
+        for (const top of [0, 20, 1e6]) {
+          await scrollTo(page, top);
+          states.push({ hidden: await cues(page), parts: await painted(page) });
+        }
+        return states;
+      };
+      const direct = await read({});
+      assert.deepEqual(direct.map(({ hidden }) => hidden), [[false, true], [true, true], [true, false]], size.join('x'));
+      for (const { hidden, parts } of direct) assert.deepEqual(parts.map(({ shadow }) => shadow), hidden, size.join('x'));
+      for (const wrapper of ['form', 'dialog-scroll']) for (const outside of ['', 'header', 'footer', 'header,footer']) {
+        assert.deepEqual(await read({ wrapper, outside }), direct, `${wrapper} ${outside} ${size.join('x')}`);
+      }
+    })));
+  });
+}
+
+test('Only the header and footer that touch the scrolling body show a cue', async () => {
+  await Promise.all(['', '&sized'].flatMap(content => [[390, 480], [390, 600]].map(size => withPage(`view=user${content}`, size, async page => {
+    for (const wrapper of [undefined, 'form', 'dialog-scroll']) for (const shape of ['nested', 'apart', 'both', 'token']) {
+      if (!wrapper && ['both', 'token'].includes(shape)) continue;
+      const label = `${wrapper} ${shape}${content} ${size.join('x')}`;
+      await page.evaluate(value => window.fixture.setNesting(value), { wrapper, shape, outside: 'header,footer' });
+      await settle(page);
+      await scrollTo(page, 20);
+      assert.deepEqual(await cues(page), [true, true], label);
+      assert.deepEqual(await shadows(page), shape === 'both'
+        ? [['header', false], ['header', true], ['footer', true], ['footer', false]]
+        : [['header', shape === 'token'], ['footer', shape === 'token']], label);
+    }
+  }))));
+});
+
+test('In forced colors the header edge shows in every nesting', async () => {
+  await Promise.all([[390, 480], [390, 600]].map(size => withPage('view=user', size, async page => {
+    for (const nesting of [{}, ...['form', 'dialog-scroll'].flatMap(wrapper => ['', 'header', 'footer', 'header,footer'].map(outside => ({ wrapper, outside })))]) {
+      const label = `${JSON.stringify(nesting)} ${size.join('x')}`;
+      await page.evaluate(value => window.fixture.setNesting(value), nesting);
+      await settle(page);
+      const width = async () => (await painted(page))[0].edge[0];
+      await scrollTo(page, 0);
+      assert.equal(await width(), '0px', label);
+      await scrollTo(page, 100);
+      assert.equal(await width(), '1px', label);
+    }
+  }, { forcedColors: 'active' })));
+});
+
 test('A form dialog on a short phone shows its whole header and footer', async () => {
   await withPage('view=user&wrapper=form&product', [390, 480], async page => {
     const { head, body, foot } = await heights(page);
