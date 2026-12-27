@@ -25,8 +25,8 @@ export const siteHeaderShareOptions: Record<keyof SiteHeaderOptions, readonly st
 type SiteHeadingOptions = { size: "section" | "display"; align: "start" | "center" };
 export const siteHeadingShareOptions: Record<keyof SiteHeadingOptions, readonly string[]> = { size: ["section", "display"], align: ["start", "center"] };
 
-function OptionSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly T[]; onChange: (value: T) => void }) {
-  return <label className="field">{label}<select className="select" value={value} onChange={event => onChange(event.target.value as T)}>
+function OptionSelect<T extends string>({ label, value, options, disabled, onChange }: { label: string; value: T; options: readonly T[]; disabled?: boolean; onChange: (value: T) => void }) {
+  return <label className="field">{label}<select className="select" value={value} disabled={disabled} onChange={event => onChange(event.target.value as T)}>
     {options.map(option => <option key={option} value={option}>{option}</option>)}
   </select></label>;
 }
@@ -37,25 +37,24 @@ export function SiteSectionDemo() {
   const [options, setOptions] = useDemoOptions<SiteSectionOptions>("siteSection", { tone: "default", size: "md", variant: "band", glow: "none", layout: "split" });
   const { tone, size, variant, glow, layout } = options;
   const action = <Button variant="primary" asChild><a href="#components/site-section">Get started</a></Button>;
-  // A row puts the action beside the heading; the other layouts keep it in the heading.
   const heading = <SiteHeading align={layout === "center" ? "center" : "start"} eyebrow="Site section"
     title="Small pieces. Complete interfaces." description="Change the tone, size and layout in the options above."
-    actions={layout === "row" || layout === "grid" ? undefined : action} />;
+    actions={layout === "grid" ? undefined : action} />;
   const facts = ["Capture", "Console", "Report"].map(name => <div key={name} className="stack">
     <strong>{name}</strong><span className="muted">A short line about {name.toLowerCase()}.</span></div>);
   const body = {
     stack: heading,
     center: heading,
     split: <><div>{heading}</div><WindowFrame title="Example"><div className="stack" style={{ padding: "var(--spacing-lg)" }}>{facts}</div></WindowFrame></>,
-    row: <>{heading}{action}</>,
+    row: <><SiteHeading eyebrow="Site section" title="Small pieces." />{action}</>,
     grid: <>{heading}{facts}</>,
   }[layout];
   return <div className="stack">
     <DemoSettings title="SiteSection">
       <OptionSelect label="Tone" value={tone} options={siteSectionShareOptions.tone as SiteSectionOptions["tone"][]} onChange={tone => setOptions({ tone })} />
-      <OptionSelect label="Size" value={size} options={siteSectionShareOptions.size as SiteSectionOptions["size"][]} onChange={size => setOptions({ size })} />
+      <OptionSelect label="Size" value={size} disabled={variant === "inset"} options={siteSectionShareOptions.size as SiteSectionOptions["size"][]} onChange={size => setOptions({ size })} />
       <OptionSelect label="Variant" value={variant} options={siteSectionShareOptions.variant as SiteSectionOptions["variant"][]} onChange={variant => setOptions({ variant })} />
-      <OptionSelect label="Glow" value={glow} options={siteSectionShareOptions.glow as SiteSectionOptions["glow"][]} onChange={glow => setOptions({ glow })} />
+      <OptionSelect label="Glow" value={glow} disabled={tone === "accent"} options={siteSectionShareOptions.glow as SiteSectionOptions["glow"][]} onChange={glow => setOptions({ glow })} />
       <OptionSelect label="Body layout" value={layout} options={siteSectionShareOptions.layout as SiteSectionOptions["layout"][]} onChange={layout => setOptions({ layout })} />
     </DemoSettings>
     <SiteSection tone={tone} size={size} variant={variant} glow={glow === "none" ? undefined : glow}>
@@ -70,11 +69,11 @@ export function SiteSectionDemo() {
         </Tabs>
       </SiteSectionFoot>}
     </SiteSection>
-    <pre><code>{`<SiteSection${attr("tone", tone, "default")}${attr("size", size, "md")}${attr("variant", variant, "band")}${glow === "none" ? "" : ` glow="${glow}"`}>
+    <details className="catalog-code"><summary>Usage example</summary><pre><code>{`<SiteSection${attr("tone", tone, "default")}${attr("size", size, "md")}${attr("variant", variant, "band")}${glow === "none" ? "" : ` glow="${glow}"`}>
   <SiteSectionBody${attr("layout", layout, "stack")}${layout === "grid" ? " columns={3}" : ""}>
     <SiteHeading title="..." />
   </SiteSectionBody>
-</SiteSection>`}</code></pre>
+</SiteSection>`}</code></pre></details>
   </div>;
 }
 
@@ -83,7 +82,7 @@ export function SiteHeaderDemo() {
   const header = <SiteHeader key={overlay} sticky={sticky === "on"} overlay={overlay === "on"} fold={fold} brand={brand} links={links} actions={<Button variant="primary" size="sm">Install</Button>} />;
   return <div className="stack">
     <DemoSettings title="SiteHeader">
-      <OptionSelect label="Sticky" value={sticky} options={siteHeaderShareOptions.sticky as SiteHeaderOptions["sticky"][]} onChange={sticky => setOptions({ sticky })} />
+      <OptionSelect label="Sticky" value={sticky} disabled={overlay === "on"} options={siteHeaderShareOptions.sticky as SiteHeaderOptions["sticky"][]} onChange={sticky => setOptions({ sticky })} />
       <OptionSelect label="Overlay" value={overlay} options={siteHeaderShareOptions.overlay as SiteHeaderOptions["overlay"][]} onChange={overlay => setOptions({ overlay })} />
       <OptionSelect label="Fold" value={fold} options={siteHeaderShareOptions.fold as SiteHeaderOptions["fold"][]} onChange={fold => setOptions({ fold })} />
     </DemoSettings>

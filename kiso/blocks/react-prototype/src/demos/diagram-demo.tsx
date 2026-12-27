@@ -39,13 +39,13 @@ export function DiagramDemo() {
           onChange={value => setOptions({ shadowStyle: value as DiagramShadowStyle | undefined })} />
         <DemoChoice label="Node corners" kind="corner" inherit value={cornerStyle} options={corners} with={{ border: borderStyle }}
           onChange={(value) => setOptions({ cornerStyle: value as DiagramCornerStyle | undefined })} />
-        <DemoChoice label="Node corner size" inherit value={cornerSize} options={sizes}
+        <DemoChoice label="Node corner size" kind="size" inherit value={cornerSize} options={sizes} with={{ border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerSize: value as DiagramCornerSize | undefined })} />
         <DemoChoice label="Node corner marks" kind="marks" inherit value={cornerMarks} options={marks} with={{ border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerMarks: value as DiagramCornerMarks | undefined })} />
         <DemoChoice label="Background" inherit value={background} options={backgrounds}
           onChange={(value) => setOptions({ background: value as DiagramBackground | undefined })} />
-        <DemoChoice label="Strength" inherit value={strength} options={[["quiet", "Quiet"], ["visible", "Visible"]]}
+        <DemoChoice label="Strength" kind="strength" inherit value={strength} options={[["quiet", "Quiet"], ["visible", "Visible"]]} with={{ background }}
           onChange={(value) => setOptions({ strength: value as "quiet" | "visible" | undefined })} />
         <DemoChoice label="Crossings" value={crossings} options={crossingOptions}
           onChange={(value) => setOptions({ crossings: (value ?? "none") as DiagramCrossings })} />

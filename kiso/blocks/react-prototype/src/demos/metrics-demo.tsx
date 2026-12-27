@@ -109,7 +109,7 @@ function ChartOptionsDemo() {
       <Card><CardContent><Chart label="I/O wait (%)" layout="spark" headline={<>{percent(data[110]!.values.iowait!)} <small>at the spike</small></>}
         data={data} series={[series[2]!]} min={0} max={100} formatTime={time} formatValue={percent} syncId="chart-spark-demo" defaultPinned={data[110]!.timestamp} /></CardContent></Card>
     </div>
-    <pre><PanelShadow /><code>{code}</code></pre>
+    <details className="catalog-code"><summary>Usage example</summary><pre><PanelShadow /><code>{code}</code></pre></details>
   </div>
 }
 
