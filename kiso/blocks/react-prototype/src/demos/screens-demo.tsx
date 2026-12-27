@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@momoi-labs/kiso-react";
+import { DemoOptionBar } from "../demo-settings";
 
 export function LifecycleDemo() {
   return <div className="stack">
@@ -84,7 +85,7 @@ export function ConsoleShellDemo() {
 export function ListPageDemo() {
   const [state, setState] = useState<"loading" | "empty" | "ready">("ready");
   return <div className="stack">
-    <label className="field">State<select className="select" value={state} onChange={event => setState(event.target.value as typeof state)}><option value="ready">Ready</option><option value="empty">Empty</option><option value="loading">Loading</option></select></label>
+    <DemoOptionBar title="ListPage"><label className="field">State<select className="select" value={state} onChange={event => setState(event.target.value as typeof state)}><option value="ready">Ready</option><option value="empty">Empty</option><option value="loading">Loading</option></select></label></DemoOptionBar>
     <div className="page">
       <ListPage title="Clusters" action={createAction} state={state} empty={empty} count="2 of 2 clusters"><ClusterRows /></ListPage>
     </div>

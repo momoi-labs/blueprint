@@ -1,7 +1,7 @@
 import { ThemeSelector } from "@momoi-labs/kiso-react";
-import type { DemoProps } from "./demo-props";
+import type { GalleryLook } from "./demo-props";
 
-export function ThemeSelectorDemo({ theme, onThemeChange }: DemoProps) {
+export function ThemeSelectorDemo({ theme, onThemeChange }: GalleryLook) {
   return (
     <div className="gallery-theme-preview">
       <ThemeSelector theme={theme} onChange={onThemeChange} />

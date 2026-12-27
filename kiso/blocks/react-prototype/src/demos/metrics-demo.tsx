@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { DemoOptionBar } from "../demo-settings"
 import { usePaneLayout } from "../use-pane-layout"
 import { PanelShadow, BarGauge, Card, CardContent, Chart, ChartLegend, Checkbox, Label, DashboardGrid, DashboardPanel,
   Disclosure, Meter, Progress, Sparkline, Stat, StatValue, StatFoot, TimeRangeControl, type LiveTimeRange, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, type ChartProps, type ChartSeries, type ChartSummaryStat } from "@momoi-labs/kiso-react"
@@ -72,7 +73,7 @@ function ChartOptionsDemo() {
   syncId="chart-demo"
 />`
   return <div className="stack">
-    <div className="demo-row">
+    <DemoOptionBar title="Chart">
       <div className="field"><span id="chart-option-variant">Variant</span>
         <Select value={variant} onValueChange={value => { if (value === "line" || value === "stacked-area") setVariant(value) }}>
           <SelectTrigger aria-labelledby="chart-option-variant"><SelectValue /></SelectTrigger>
@@ -83,8 +84,7 @@ function ChartOptionsDemo() {
           <SelectTrigger aria-labelledby="chart-option-highlight"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="none">None</SelectItem>{series.map(item => <SelectItem key={item.key} value={item.key}>{item.key}</SelectItem>)}</SelectContent>
         </Select></div>
-    </div>
-    <fieldset className="field"><legend>Legend columns</legend>
+      <fieldset className="field"><legend>Legend columns</legend>
       <div className="demo-row">{summaryColumns.map(column => <span className="check-label" key={column}>
         <Checkbox id={`chart-option-summary-${column}`} checked={summary.includes(column)}
           disabled={summary.length === 1 && summary[0] === column}
@@ -92,6 +92,7 @@ function ChartOptionsDemo() {
         <Label htmlFor={`chart-option-summary-${column}`}>{column}</Label>
       </span>)}</div>
     </fieldset>
+    </DemoOptionBar>
     <p className="muted t-label">Layout and legend follow Appearance, under Charts. Split applies to line charts only.</p>
     <TimeRangeControl bounds={bounds} value={range} onValueChange={setRange} />
     <Card><CardContent><Chart label="CPU by state (%)" data={filtered} series={series}

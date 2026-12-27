@@ -26,6 +26,9 @@ export function TabsDemo() {
         <TabsTrigger value="waiting" keyHint="2">Waiting</TabsTrigger>
         <TabsTrigger value="blocking" keyHint="3">Blocking</TabsTrigger>
       </TabsList>
+      <TabsContent value="running"><p>4 queries are running.</p></TabsContent>
+      <TabsContent value="waiting"><p>1 query waits for a lock.</p></TabsContent>
+      <TabsContent value="blocking"><p>No query blocks another.</p></TabsContent>
     </Tabs>
     </div>
   );

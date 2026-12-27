@@ -1,7 +1,7 @@
 import { Database } from "lucide-react";
 import {
   Badge, Button, Card, CardContent, FeatureGrid, FeatureGridItem, FeatureList, FeatureListItem, PerspectiveStack,
-  SiteFooter, SiteHeader, SiteHeading, SiteSection, SiteSectionBody, SiteSectionFoot, Tabs, TabsList, TabsTrigger, WindowFrame,
+  SiteFooter, SiteHeader, SiteHeading, SiteSection, SiteSectionBody, SiteSectionFoot, Tabs, TabsContent, TabsList, TabsTrigger, WindowFrame,
 } from "@momoi-labs/kiso-react";
 import { DemoSettings, useDemoOptions } from "../demo-settings";
 
@@ -25,7 +25,6 @@ export const siteHeaderShareOptions: Record<keyof SiteHeaderOptions, readonly st
 type SiteHeadingOptions = { size: "section" | "display"; align: "start" | "center" };
 export const siteHeadingShareOptions: Record<keyof SiteHeadingOptions, readonly string[]> = { size: ["section", "display"], align: ["start", "center"] };
 
-/* A labelled select for one demo option, in the Appearance panel. */
 function OptionSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly T[]; onChange: (value: T) => void }) {
   return <label className="field">{label}<select className="select" value={value} onChange={event => onChange(event.target.value as T)}>
     {options.map(option => <option key={option} value={option}>{option}</option>)}
@@ -40,7 +39,7 @@ export function SiteSectionDemo() {
   const action = <Button variant="primary" asChild><a href="#components/site-section">Get started</a></Button>;
   // A row puts the action beside the heading; the other layouts keep it in the heading.
   const heading = <SiteHeading align={layout === "center" ? "center" : "start"} eyebrow="Site section"
-    title="Small pieces. Complete interfaces." description="Change the tone, size and layout in the Appearance panel."
+    title="Small pieces. Complete interfaces." description="Change the tone, size and layout in the options above."
     actions={layout === "row" || layout === "grid" ? undefined : action} />;
   const facts = ["Capture", "Console", "Report"].map(name => <div key={name} className="stack">
     <strong>{name}</strong><span className="muted">A short line about {name.toLowerCase()}.</span></div>);
@@ -52,7 +51,7 @@ export function SiteSectionDemo() {
     grid: <>{heading}{facts}</>,
   }[layout];
   return <div className="stack">
-    <DemoSettings title="SiteSection" manual>
+    <DemoSettings title="SiteSection">
       <OptionSelect label="Tone" value={tone} options={siteSectionShareOptions.tone as SiteSectionOptions["tone"][]} onChange={tone => setOptions({ tone })} />
       <OptionSelect label="Size" value={size} options={siteSectionShareOptions.size as SiteSectionOptions["size"][]} onChange={size => setOptions({ size })} />
       <OptionSelect label="Variant" value={variant} options={siteSectionShareOptions.variant as SiteSectionOptions["variant"][]} onChange={variant => setOptions({ variant })} />
@@ -64,7 +63,11 @@ export function SiteSectionDemo() {
       {variant === "band" && <SiteSectionFoot>
         <Tabs defaultValue="overview"><TabsList aria-label="Sections">
           <TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="docs">Docs</TabsTrigger><TabsTrigger value="pricing">Pricing</TabsTrigger>
-        </TabsList></Tabs>
+        </TabsList>
+          <TabsContent value="overview"><p>Capture on the server and analyze here.</p></TabsContent>
+          <TabsContent value="docs"><p>Install guide, commands and report format.</p></TabsContent>
+          <TabsContent value="pricing"><p>Free and open source.</p></TabsContent>
+        </Tabs>
       </SiteSectionFoot>}
     </SiteSection>
     <pre><code>{`<SiteSection${attr("tone", tone, "default")}${attr("size", size, "md")}${attr("variant", variant, "band")}${glow === "none" ? "" : ` glow="${glow}"`}>
@@ -77,9 +80,9 @@ export function SiteSectionDemo() {
 
 export function SiteHeaderDemo() {
   const [{ sticky, overlay, fold }, setOptions] = useDemoOptions<SiteHeaderOptions>("siteHeader", { sticky: "on", overlay: "off", fold: "menu" });
-  const header = <SiteHeader sticky={sticky === "on"} overlay={overlay === "on"} fold={fold} brand={brand} links={links} actions={<Button variant="primary" size="sm">Install</Button>} />;
+  const header = <SiteHeader key={overlay} sticky={sticky === "on"} overlay={overlay === "on"} fold={fold} brand={brand} links={links} actions={<Button variant="primary" size="sm">Install</Button>} />;
   return <div className="stack">
-    <DemoSettings title="SiteHeader" manual>
+    <DemoSettings title="SiteHeader">
       <OptionSelect label="Sticky" value={sticky} options={siteHeaderShareOptions.sticky as SiteHeaderOptions["sticky"][]} onChange={sticky => setOptions({ sticky })} />
       <OptionSelect label="Overlay" value={overlay} options={siteHeaderShareOptions.overlay as SiteHeaderOptions["overlay"][]} onChange={overlay => setOptions({ overlay })} />
       <OptionSelect label="Fold" value={fold} options={siteHeaderShareOptions.fold as SiteHeaderOptions["fold"][]} onChange={fold => setOptions({ fold })} />

@@ -48,15 +48,6 @@ html[data-border-style="offset"] :is(.kiso-react-dialog, .kiso-react-drawer, .ki
 .appearance-preview-text { stroke: var(--color-muted-foreground); }
 .appearance-scope-panel { fill: var(--color-muted); }
 .appearance-scope-accent { stroke: var(--color-link); stroke-width: 2; }
-.appearance-options-wide .appearance-option-body {
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  text-align: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-sm);
-  border-color: var(--color-sidebar-border);
-}
-.appearance-options-wide .appearance-background-sample { height: calc(2 * var(--spacing-2xl)); }
 .appearance-preset-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm); }
 .appearance-preset-bar > p { margin: 0; }
 .appearance-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--spacing-xs); }
@@ -112,7 +103,6 @@ html[data-border-style="offset"] :is(.kiso-react-dialog, .kiso-react-drawer, .ki
 }
 .appearance-background-sample[data-background-style="momoi"] { --canvas-size: 35px auto; --canvas-position: right var(--spacing-sm) bottom var(--spacing-sm); }
 .appearance-background-sample[data-background-style="momoi-repeat"] { --canvas-size: 48px 48px; }
-.appearance-options-wide .appearance-background-sample[data-background-style="momoi"] { --canvas-size: 64px auto; }
 .appearance-option:has(input:disabled) { opacity: .5; cursor: default; }
 
 /* The mobile settings drawer belongs to the gallery's selected paper. */
@@ -133,7 +123,7 @@ html[data-border-style="offset"] :is(.kiso-react-dialog, .kiso-react-drawer, .ki
 
 /* Tabs group the settings. The strip stays in view while a tab scrolls. */
 /* It takes the panel's own fill, which changes with the frame and background. */
-.appearance-controls-scroll, .appearance-tabs { background: inherit; }
+.appearance-tabs { background: inherit; }
 .appearance-tabs > [role="tablist"] { position: sticky; top: 0; z-index: 1; background: inherit; gap: var(--spacing-xs); }
 .appearance-tabs [role="tabpanel"] > :is(.appearance-section, .appearance-usage):first-child { border-top: 0; }
 

@@ -6,5 +6,3 @@ export type GalleryLook = {
   accent: string;
   onAccentChange: (accent: Accent) => void;
 };
-
-export type DemoProps = GalleryLook & { usage: boolean };

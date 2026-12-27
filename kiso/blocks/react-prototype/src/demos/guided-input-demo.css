@@ -17,3 +17,4 @@
   .guided-wide { display: none; }
   .guided-narrow { display: block; }
 }
+.steps-demo-narrow { display: grid; gap: var(--spacing-md); max-inline-size: 20rem; }
