@@ -1,26 +1,29 @@
 import { useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { AccentSelector, AppShell, AppShellMain, ThemeSelector } from "@momoi-labs/kiso-react";
-import { findComponent, searchCatalog } from "./catalog";
+import { findComponent } from "./catalog";
 import type { GalleryLook } from "./demos/demo-props";
 import { animateGalleryPanels } from "./gallery-motion";
 import { ComponentIndex } from "./pages/component-index";
 import { ComponentPage } from "./pages/component-page";
 import { PageFootnote } from "./pages/page-footnote";
 import { PageHeading } from "./pages/page-heading";
-import { readRoute, type GalleryPage } from "./routes";
+import { isComponentsPage, readRoute, type GalleryPage } from "./routes";
 import { BottomNavigation } from "./shell/bottom-navigation";
 import { BrandLink } from "./shell/brand-link";
+import { ComponentNavigation } from "./shell/component-navigation";
 import { NavigationDrawer } from "./shell/navigation-drawer";
 import { NavigationSidebar } from "./shell/navigation-sidebar";
 import { SectionNavigation, type PageLink } from "./shell/section-navigation";
 import { TopBar } from "./shell/top-bar";
 import { useCatalogFilter } from "./shell/use-catalog-filter";
 import { useDesktop } from "./shell/use-desktop";
+import { useDocumentTitle } from "./shell/use-document-title";
+import { useFilterShortcut } from "./shell/use-filter-shortcut";
 import { useHomeBarColumns } from "./shell/use-home-bar-columns";
 import { useRootLook } from "./shell/use-root-look";
-import { useRouteFocus } from "./shell/use-route-focus";
+import { focusHeading, useRouteFocus } from "./shell/use-route-focus";
 import { useNarrow } from "./use-narrow";
-import { usePaneLayout } from "./use-pane-layout";
 
 const pageClasses: Record<GalleryPage, string> = {
   home: "catalog-intro",
@@ -33,6 +36,7 @@ const pageClasses: Record<GalleryPage, string> = {
 };
 
 const drawerTitles: Partial<Record<GalleryPage, string>> = {
+  layouts: "Layouts",
   terminal: "TUI",
   generator: "Theme generator",
   accents: "Accents",
@@ -73,8 +77,6 @@ export function ComponentGallery({
   tools?: ReactNode;
   brand?: ReactNode;
 }) {
-  const paneLayout = usePaneLayout("kiso-gallery-pane-layout");
-  const [optionsLinkTarget, setOptionsLinkTarget] = useState<HTMLSpanElement | null>(null);
   // One open state for every section page. Home has no sidebar.
   const [navigationCollapsed, setNavigationCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,7 +86,8 @@ export function ComponentGallery({
   // move to a BottomNav; Browse opens the navigation drawer.
   const phone = useNarrow();
   const content = useRef<HTMLDivElement>(null);
-  const { search, group, searchFor, showAll, showGroup } = useCatalogFilter(content);
+  const focusFilter = useRef(false);
+  const { search, setSearch, searchFor, showAll } = useCatalogFilter(content);
 
   const sections = {
     home: intro !== undefined,
@@ -104,29 +107,53 @@ export function ComponentGallery({
   const homeBar = desktop && page === "home" && appShell === "inset" && !floating;
   const pageBar = desktop && (floating || homeBar);
   useHomeBarColumns(homeBar);
-  useRouteFocus(hash, content, () => setMenuOpen(false));
+  useRouteFocus(hash, route, content, () => setMenuOpen(false));
 
   const look = { theme, onThemeChange, accent, onAccentChange };
-  const entries = page === "index" ? searchCatalog(search, group) : [];
-  // A TUI page shares names with components, such as table; its hidden
-  // catalog draws nothing, so no demo opens its options.
-  const entry = page === "terminal" ? undefined : findComponent(selected);
+  const entry = page === "component" ? findComponent(selected) : undefined;
+  const componentsPage = isComponentsPage(page);
+
+  const named = (pages: readonly PageLink[], fallback: string) => pages.find(({ id }) => id === selected)?.label ?? fallback;
+  useDocumentTitle({
+    home: undefined,
+    index: "Components",
+    component: entry?.[1] ?? "Component not found",
+    layouts: named(examples, "Layouts"),
+    terminal: named(terminalPages, "TUI gallery"),
+    accents: "Accents",
+    generator: "Theme generator",
+  }[page]);
+
+  const toggleNavigation = () => animateGalleryPanels(".catalog-sidebar", () => setNavigationCollapsed(value => !value));
+  useFilterShortcut(componentsPage, () => {
+    if (desktop) {
+      if (navigationCollapsed) flushSync(() => setNavigationCollapsed(false));
+      document.querySelector<HTMLElement>(".catalog-sidebar [data-component-filter]")?.focus();
+    } else if (page === "index") {
+      content.current?.querySelector<HTMLElement>("[data-index-filter]")?.focus();
+    } else {
+      focusFilter.current = true;
+      setMenuOpen(true);
+    }
+  });
 
   const brandMark = brand ?? (<span>Kiso <span className="catalog-kanji" lang="ja">基礎</span></span>);
   const brandLink = <BrandLink home={sections.home} onShowAll={showAll}>{brandMark}</BrandLink>;
-  const navigation = (
-    <SectionNavigation route={route} group={group} examples={examples} terminalPages={terminalPages} onShowAll={showAll} onShowGroup={showGroup} />
-  );
+  const navigation = (collapsed: boolean) => componentsPage || page === "generator" || page === "home"
+    ? <ComponentNavigation current={entry} collapsed={collapsed} onExpand={toggleNavigation} />
+    : <SectionNavigation route={route} examples={examples} terminalPages={terminalPages} />;
   const drawer = (
     <NavigationDrawer
-      title={drawerTitles[page] ?? (page === "layouts" && examples.length > 0 ? "Layouts" : "Categories")}
+      title={drawerTitles[page] ?? "Components"}
       page={page}
       sections={sections}
       version={version}
       brandLink={brandLink}
+      content={content}
+      focusFilter={focusFilter}
       onClose={() => setMenuOpen(false)}
     >
-      {navigation}
+      {navigation(false)}
     </NavigationDrawer>
   );
   const topBar = (
@@ -159,33 +186,40 @@ export function ComponentGallery({
       className={`component-gallery${page === "home" ? " catalog-landing" : ""}`}
       data-catalog-layout={page === "home" ? "home" : "section"}
     >
+      <a
+        className="catalog-skip btn btn-secondary"
+        href={`#${hash}`}
+        onClick={(event) => {
+          event.preventDefault();
+          focusHeading(content.current);
+        }}
+      >
+        Skip to content
+      </a>
       {pageBar && topBar}
       {!phone && (
         <NavigationSidebar
           hidden={!desktop || page === "home" || page === "generator"}
           collapsed={navigationCollapsed}
-          onToggle={() => animateGalleryPanels(".catalog-sidebar", () => setNavigationCollapsed(value => !value))}
+          onToggle={toggleNavigation}
           floating={floating}
           brandLink={brandLink}
           brandMark={brandMark}
           footer={!settingsEnabled && <ThemeSelector theme={theme} onChange={onThemeChange} />}
         >
-          {navigation}
+          {navigation(navigationCollapsed)}
         </NavigationSidebar>
       )}
       <AppShellMain>
         {!pageBar && topBar}
         <div ref={content} className={`catalog-main ${pageClasses[page]}`}>
-          {page !== "home" && page !== "generator" && (
-            <PageHeading page={page} entry={entry} group={group} count={entries.length} optionsLinkRef={setOptionsLinkTarget} onShowAll={showAll} onShowGroup={showGroup} />
-          )}
+          {page !== "home" && page !== "generator" && page !== "component" && <PageHeading page={page} />}
           {intro !== undefined && <div hidden={page !== "home"}>{intro}</div>}
           {example !== undefined && <div hidden={page !== "layouts"}>{example}</div>}
           {terminal !== undefined && <div hidden={page !== "terminal"}>{terminal}</div>}
           {page === "generator" ? generator : page === "accents" && accents}
-          {page === "index"
-            ? <ComponentIndex entries={entries} look={look} paneLayout={paneLayout} onShowAll={showAll} />
-            : <ComponentPage entry={entry} hidden={page !== "component"} look={look} optionsLinkTarget={optionsLinkTarget} onShowAll={showAll} />}
+          {page === "index" && <ComponentIndex search={search} onSearch={setSearch} />}
+          {page === "component" && <ComponentPage entry={entry} section={route.section} look={look} onShowAll={showAll} />}
           <PageFootnote page={page} />
         </div>
       </AppShellMain>

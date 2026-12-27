@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { VisuallyHidden } from "radix-ui";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@momoi-labs/kiso-react";
 import type { GalleryPage, GallerySections } from "../routes";
 import { ReleaseLink } from "./release-link";
+import { focusHeading } from "./use-route-focus";
 
 const pageLinks = [
   ["terminal", "#tui", "TUI gallery"],
@@ -22,18 +23,38 @@ const pageLinks = [
   ["generator", "#theme", "Theme generator"],
 ] as const;
 
-export function NavigationDrawer({ title, page, sections, version, brandLink, onClose, children }: {
+export function NavigationDrawer({ title, page, sections, version, brandLink, content, focusFilter, onClose, children }: {
   title: string;
   page: GalleryPage;
   sections: GallerySections;
   version?: string;
   brandLink: ReactNode;
+  content: RefObject<HTMLElement | null>;
+  focusFilter: RefObject<boolean>;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const chosen = useRef(false);
   const morePages = pageLinks.filter(([id]) => sections[id] && page !== id);
   return (
-    <DrawerContent id="component-navigation-drawer" placement="side" className="app-shell-drawer catalog-sheet" aria-describedby={undefined}>
+    <DrawerContent id="component-navigation-drawer" placement="side" className="app-shell-drawer catalog-sheet" aria-describedby={undefined}
+      onOpenAutoFocus={(event) => {
+        chosen.current = false;
+        if (!focusFilter.current) return;
+        focusFilter.current = false;
+        const filter = (event.target as Element).querySelector<HTMLElement>("[data-component-filter]");
+        if (!filter) return;
+        event.preventDefault();
+        filter.focus();
+      }}
+      onCloseAutoFocus={(event) => {
+        if (!chosen.current) return;
+        event.preventDefault();
+        const active = document.activeElement;
+        if (active && active !== document.body) return;
+        focusHeading(content.current, { preventScroll: true });
+      }}
+    >
       <DrawerHeader>
         <VisuallyHidden.Root asChild><DrawerTitle>{title}</DrawerTitle></VisuallyHidden.Root>
         {brandLink}
@@ -41,7 +62,9 @@ export function NavigationDrawer({ title, page, sections, version, brandLink, on
       </DrawerHeader>
       <DrawerBody
         onClick={(event) => {
-          if ((event.target as Element).closest("a[href]")) onClose();
+          if (!(event.target as Element).closest("a[href]")) return;
+          chosen.current = true;
+          onClose();
         }}
       >
         {children}

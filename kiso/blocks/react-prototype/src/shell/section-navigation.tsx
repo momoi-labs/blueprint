@@ -1,6 +1,5 @@
-import { Compass, Globe, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, MessageSquare, Palette, SquareTerminal, Table2, TextCursorInput, ToggleLeft, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Palette, SquareTerminal } from "lucide-react";
 import {
-  Badge,
   Navigation,
   NavigationGroup,
   NavigationItem,
@@ -8,29 +7,14 @@ import {
   NavigationList,
   accents as accentList,
 } from "@momoi-labs/kiso-react";
-import { categories } from "../catalog";
 import type { GalleryRoute } from "../routes";
 
 export type PageLink = { id: string; label: string };
 
-// The sidebar's icons, which the collapsed rail keeps.
-const categoryIcons: Record<string, LucideIcon> = {
-  all: LayoutGrid, Navigation: Compass, Forms: TextCursorInput, Controls: ToggleLeft, Data: Table2,
-  Feedback: MessageSquare, Structure: LayoutTemplate, Site: Globe, Overlays: Layers,
-};
-
-function CategoryIcon({ category }: { category: string }) {
-  const Icon = categoryIcons[category] ?? LayoutGrid;
-  return <Icon className="icon" />;
-}
-
-export function SectionNavigation({ route: { page, selected }, group, examples, terminalPages, onShowAll, onShowGroup }: {
+export function SectionNavigation({ route: { page, selected }, examples, terminalPages }: {
   route: GalleryRoute;
-  group: string;
   examples: readonly PageLink[];
   terminalPages: readonly PageLink[];
-  onShowAll: () => void;
-  onShowGroup: (category: string) => void;
 }) {
   return page === "terminal" ? (
     <Navigation aria-label="Terminal components">
@@ -75,7 +59,7 @@ export function SectionNavigation({ route: { page, selected }, group, examples, 
         </NavigationList>
       </NavigationGroup>
     </Navigation>
-  ) : page === "layouts" && examples.length > 0 ? (
+  ) : (
     <Navigation aria-label="Example layouts">
       <NavigationGroup label="Layouts">
         <NavigationList>
@@ -89,32 +73,6 @@ export function SectionNavigation({ route: { page, selected }, group, examples, 
               >
                 <span className="sidebar-link-icon" aria-hidden="true"><LayoutDashboard className="icon" /></span>
                 <span className="sidebar-link-label grow truncate">{layout.label}</span>
-              </NavigationLink>
-            </NavigationItem>
-          ))}
-        </NavigationList>
-      </NavigationGroup>
-    </Navigation>
-  ) : (
-    <Navigation aria-label="Component categories">
-      <NavigationGroup label="Explore components">
-        <NavigationList>
-          {categories.map(({ id: category, label, count }) => (
-            <NavigationItem key={category}>
-              <NavigationLink
-                href="#components"
-                active={page === "index" && group === category}
-                className="sidebar-link-with-icon"
-                title={label}
-                onClick={(event) => {
-                  event.preventDefault();
-                  if (category === "all") onShowAll();
-                  else onShowGroup(category);
-                }}
-              >
-                <span className="sidebar-link-icon" aria-hidden="true"><CategoryIcon category={category} /></span>
-                <span className="sidebar-link-label grow truncate">{label}</span>
-                <span className="sidebar-link-trailing"><Badge variant="neutral">{count}</Badge></span>
               </NavigationLink>
             </NavigationItem>
           ))}

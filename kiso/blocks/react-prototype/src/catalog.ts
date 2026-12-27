@@ -182,94 +182,34 @@ export const catalog = [
   ],
 ] as const;
 
-export type CatalogId = (typeof catalog)[number][0];
-
-// Default panes span three columns, wide panes six, and full panes twelve.
-// Demos too wide to share the page with their open options. Their options
-// wait behind an "Options" link next to the description.
-
-export const catalogSize: Partial<Record<CatalogId, "wide" | "full">> = {
-  textarea: "wide",
-  steps: "full",
-  "radio-group": "wide",
-  "file-dropzone": "wide",
-  select: "wide",
-  combobox: "wide",
-  "detail-select": "wide",
-  "media-preview": "wide",
-  "chip-input": "wide",
-  "filter-input": "wide",
-  "time-range-control": "wide",
-  "form-field": "wide",
-  table: "wide",
-  chart: "wide",
-  "chart-legend": "wide",
-  "log-view": "wide",
-  "output-panel": "wide",
-  "test-runner": "wide",
-  "step-list": "wide",
-  "step-bar": "wide",
-  lifecycle: "wide",
-  alert: "wide",
-  "dashboard-grid": "wide",
-  "pane-grid": "full",
-  diagram: "full",
-  "page-header": "wide",
-  header: "wide",
-  "app-shell": "wide",
-  "console-shell": "wide",
-  "list-page": "wide",
-  "form-page": "wide",
-  "detail-page": "wide",
-  split: "wide",
-  breadcrumb: "wide",
-  "scope-switcher": "wide",
-  "site-section": "wide",
-  "site-header": "wide",
-  "site-heading": "wide",
-  "site-footer": "wide",
-  "feature-grid": "wide",
-  "window-frame": "wide",
-  slide: "full",
-  "presenter-view": "full",
-  tabs: "wide",
-  pagination: "wide",
-  "modal-dialog": "wide",
-  drawer: "wide",
-  "command-palette": "wide",
-};
-
-// Keyboard shortcuts a component adds, listed under its demo.
-export const shortcuts: Record<string, readonly (readonly [keys: string[], action: string])[]> = {
-  "dashboard-grid": [
-    [["V"], "Expand the focused panel, or the one under the pointer"],
-    [["Esc", "V"], "Close the expanded panel"],
-  ],
-};
-
-// Wide cards go first so the small ones fill the columns left over.
-function sizeRank(size: "wide" | "full" | undefined) {
-  return size === "full" ? 0 : size === "wide" ? 1 : 2;
-}
-
 export type CatalogEntry = (typeof catalog)[number];
 
-export const categories: readonly { id: string; label: string; count: number }[] = [
-  { id: "all", label: "All components", count: catalog.length },
-  ...Array.from(new Set(catalog.map((entry) => entry[2]))).map((category) => ({
-    id: category,
-    label: category,
-    count: catalog.filter((entry) => entry[2] === category).length,
-  })),
-];
+export type CatalogId = CatalogEntry[0];
+
+const groupOrder = ["Controls", "Forms", "Data", "Feedback", "Overlays", "Navigation", "Structure", "Site", "Presentation"] as const satisfies readonly CatalogEntry[2][];
+
+const byName = (a: CatalogEntry, b: CatalogEntry) => a[1].localeCompare(b[1], "en");
+
+export function groupEntries(entries: readonly CatalogEntry[]) {
+  return groupOrder
+    .map((name) => ({ name, entries: entries.filter((entry) => entry[2] === name).sort(byName) }))
+    .filter((group) => group.entries.length > 0);
+}
+
+export const groups = groupEntries(catalog);
+
+const ordered = groups.flatMap((group) => group.entries);
 
 export function findComponent(id: string): CatalogEntry | undefined {
   return catalog.find((entry) => entry[0] === id);
 }
 
-export function searchCatalog(search: string, category: string): CatalogEntry[] {
-  return catalog
-    .filter((entry) => entry[1].toLowerCase().includes(search.trim().toLowerCase()))
-    .filter((entry) => category === "all" || entry[2] === category)
-    .sort((a, b) => sizeRank(catalogSize[a[0]]) - sizeRank(catalogSize[b[0]]));
+export function findNeighbours(id: CatalogId) {
+  const index = ordered.findIndex((entry) => entry[0] === id);
+  return { previous: ordered[index - 1], next: ordered[index + 1] };
+}
+
+export function searchCatalog(search: string): CatalogEntry[] {
+  const query = search.trim().toLowerCase();
+  return ordered.filter(([, name, , description]) => `${name}\n${description}`.toLowerCase().includes(query));
 }

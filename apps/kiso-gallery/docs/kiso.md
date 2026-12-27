@@ -17,10 +17,17 @@
 ## Product components
 
 - `KisoBrand` renders the approved horizontal lockup with outlined text.
-- `GallerySettings` owns the side panel: the demo options of a component page
-  and the Look view that the header chip opens.
-- `LookSettings` owns the appearance controls in tabs. The Look view and
+- `GallerySettings` owns the Look panel that the header chip opens. It also keeps
+  the demo options, so Share carries them.
+- `LookSettings` owns the appearance controls in tabs. The Look panel and
   `ThemeGenerator` both render it.
+- `ComponentNavigation` lists the 91 components by group with a filter. The
+  sidebar and the phone drawer both render it.
+- `ComponentIndex` lists the name and purpose of each component, with its own
+  filter and count.
+- `ComponentPage` shows a component's demo with its options, its sample, the
+  rules read from its contract at build time, and links to its neighbours.
+- `DemoSettings` is the bar of options above a demo.
 - `ThemeGenerator` owns the large preview, Reset, Share and Export.
 - `ComponentOrbit` demonstrates connected switches, an input and an action.
 - `FoundationLab` compares light and dark tokens with a draggable light boundary.
@@ -61,7 +68,8 @@ stay, as the table contract asks.
 | --- | --- |
 | Gallery shell | Application shell |
 | Introduction and landing layout | Compact landing composition: split hero with a component card in perspective, three live examples in the inverse theme and accent CTA. Uses page layout as a width reference. No marketing pattern contract yet. |
-| Components | Interactive component catalog, no catalog pattern |
+| Components index | Name and purpose list by group with a filter and a count. No catalog pattern contract yet. |
+| Component page | Documentation page: demo, code, then the contract sections, with a section list beside it. The list wraps above the demo on a phone. No documentation pattern contract yet. |
 | Theme generator | Gallery page that fills the viewport: the standard page heading with Reset, Share and Export, then a settings card that scrolls by itself and a live preview card that fills the rest. Both cards wear the current look. Stacks below 900px. No tool pattern contract yet. |
 | Layout examples | One application, Tabi & Smoke, on ConsoleShell: login, dashboard, report and CRUD patterns with ListPage, FormPage and DetailPage. The landing page stays apart: the public page of the same shop, on the landing composition of the Introduction, and its sign in opens the login. |
 
