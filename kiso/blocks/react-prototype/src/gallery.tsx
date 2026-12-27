@@ -125,8 +125,11 @@ export function ComponentGallery({
   }[page]);
 
   const toggleNavigation = () => animateGalleryPanels(".catalog-sidebar", () => setNavigationCollapsed(value => !value));
-  useFilterShortcut(componentsPage, () => {
-    if (desktop) {
+  const listsComponents = componentsPage || page === "generator" || page === "home";
+  useFilterShortcut(componentsPage || (listsComponents && menuOpen), () => {
+    if (menuOpen) {
+      document.querySelector<HTMLElement>("#component-navigation-drawer [data-component-filter]")?.focus();
+    } else if (desktop) {
       if (navigationCollapsed) flushSync(() => setNavigationCollapsed(false));
       document.querySelector<HTMLElement>(".catalog-sidebar [data-component-filter]")?.focus();
     } else if (page === "index") {
@@ -139,7 +142,7 @@ export function ComponentGallery({
 
   const brandMark = brand ?? (<span>Kiso <span className="catalog-kanji" lang="ja">基礎</span></span>);
   const brandLink = <BrandLink home={sections.home} onShowAll={showAll}>{brandMark}</BrandLink>;
-  const navigation = (collapsed: boolean) => componentsPage || page === "generator" || page === "home"
+  const navigation = (collapsed: boolean) => listsComponents
     ? <ComponentNavigation current={entry} collapsed={collapsed} onExpand={toggleNavigation} />
     : <SectionNavigation route={route} examples={examples} terminalPages={terminalPages} />;
   const drawer = (

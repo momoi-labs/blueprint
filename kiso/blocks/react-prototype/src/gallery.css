@@ -806,6 +806,15 @@
 .catalog-skip { position: absolute; inset-block-start: var(--spacing-sm); inset-inline-start: var(--spacing-sm); z-index: 60; }
 .catalog-skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; }
 
+.catalog-sidebar .sidebar-body:has(> .component-filter),
+.catalog-sheet > [data-slot="dialog-body"]:has(> .component-filter) {
+  --component-filter-field: var(--size-control-md);
+  scroll-padding-block-start: calc(var(--spacing-lg) + var(--component-filter-field) + 2 * var(--spacing-sm));
+}
+@media (pointer: coarse) {
+  .catalog-sidebar .sidebar-body:has(> .component-filter),
+  .catalog-sheet > [data-slot="dialog-body"]:has(> .component-filter) { --component-filter-field: max(var(--size-control-md), var(--size-touch-min)); }
+}
 .component-filter {
   position: sticky;
   inset-block-start: calc(-1 * var(--spacing-lg));
@@ -818,6 +827,7 @@
 .component-filter-empty { display: grid; justify-items: start; gap: var(--spacing-sm); padding-inline: var(--spacing-sm); overflow-wrap: anywhere; }
 
 .component-index { display: grid; gap: var(--spacing-xl); max-width: 1100px; }
+.component-index > [data-slot="empty-state"] { min-width: 0; overflow-wrap: anywhere; }
 .component-index-filter { display: flex; align-items: center; gap: var(--spacing-md); }
 .component-index-filter > [data-slot="search"] { flex: 0 1 24rem; min-width: 0; }
 .component-index-filter > p { flex: none; }
