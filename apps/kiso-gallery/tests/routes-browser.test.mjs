@@ -238,6 +238,7 @@ test("an appearance code applies on every type of route", () => {
   return visit(async open => {
     for (const [hash, kind, landed = hash] of kinds) {
       const page = await open(hash);
+      await page.getByText("Appearance applied", { exact: true }).first().waitFor();
       await page.waitForFunction(expected => location.hash === expected, landed);
       assert.equal(new URL(page.url()).searchParams.has("appearance"), false, hash);
       assert.equal(new URL(page.url()).searchParams.has("visit"), true, hash);
@@ -245,7 +246,6 @@ test("an appearance code applies on every type of route", () => {
       assert.deepEqual(await page.evaluate(() => window.kisoAppearance.read()), look);
       const { theme, accent, borderStyle } = await page.evaluate(() => ({ ...document.documentElement.dataset }));
       assert.deepEqual({ theme, accent, borderStyle }, { theme: "dark", accent: "teal", borderStyle: "manga" });
-      await page.getByText("Appearance applied", { exact: true }).first().waitFor();
       await page.evaluate(() => localStorage.clear());
     }
   }, { search: `&appearance=${shareCode(look)}` });
