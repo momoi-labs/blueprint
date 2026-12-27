@@ -19,6 +19,7 @@ const borders: [DiagramBorderStyle, string][] = [
 ];
 const corners: [DiagramCornerStyle, string][] = [["square", "Square"], ["rounded", "Rounded"], ["asym", "Asymmetric"], ["pixel", "Pixel classic"]];
 const sizes: [DiagramCornerSize, string][] = [["off", "Off"], ["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
+const shadows: [DiagramShadowStyle, string][] = [["none", "None"], ["hard", "Hard"], ["soft", "Soft"]];
 const marks: [DiagramCornerMarks, string][] = [
   ["none", "None"], ["ticks", "Original ticks"], ["brackets", "Outer brackets"], ["arcs", "Curved brackets"], ["diagonal", "Diagonal ticks"],
 ];
@@ -44,7 +45,7 @@ export function DiagramDemo() {
       <DemoSettings title="Diagram">
         <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle, marks: cornerMarks, shadow: shadowStyle }}
           onChange={(value) => setOptions({ borderStyle: value as DiagramBorderStyle | undefined })} />
-        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]} with={{ shadow: shadowStyle }}
+        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={shadowStyle === "auto" ? [...shadows, ["auto", "Legacy elevation"]] : shadows} with={{ shadow: shadowStyle }}
           onChange={value => setOptions({ shadowStyle: value as DiagramShadowStyle | undefined })} />
         <DemoChoice label="Node corners" kind="corner" inherit value={cornerStyle} options={corners} with={{ border: borderStyle }}
           onChange={chooseCorner} />
@@ -233,7 +234,7 @@ const layoutOptions: [Layout, string][] = [["right", "Left to right"], ["down", 
 // The values a shared look may set, so the gallery can check a pasted one.
 const values = (options: readonly (readonly [string, string])[]) => options.map(([value]) => value);
 export const diagramShareOptions: Record<keyof DiagramOptions, readonly string[]> = {
-  shadowStyle: ["none", "hard", "soft", "auto"],
+  shadowStyle: [...values(shadows), "auto"],
   borderStyle: values(borders), cornerStyle: values(corners), cornerSize: values(sizes), cornerMarks: values(marks),
   background: values(backgrounds), strength: ["quiet", "visible"], crossings: values(crossingOptions), labels: values(labelOptions),
   edges: values(shapeOptions), arrow: values(arrowOptions), direction: values(layoutOptions),

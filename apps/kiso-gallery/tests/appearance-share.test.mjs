@@ -4,7 +4,9 @@ import { mkdir } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { preview } from "vite";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer, preview } from "vite";
 import { closeGenerator, openGenerator, tab } from "./settings-tabs.mjs";
 import { settingsText, shareCode, shareLink, shareText, readShare } from "../src/appearance-share.ts";
 // Load Playwright before any test is registered. An await between the tests
@@ -136,6 +138,43 @@ test("every demo with options keeps them where Share can read them", () => {
   const demos = readdirSync(folder, { recursive: true }).filter(file => file.endsWith(".tsx") && readFileSync(new URL(file, folder), "utf8").includes("<DemoSettings "));
   assert(demos.length >= 7);
   for (const file of demos) assert.match(readFileSync(new URL(file, folder), "utf8"), /useDemoOptions</, `${file} keeps options in local state`);
+});
+
+const scopes = [["diagram", "diagram"], ["alert", "alert"], ["toast", "toast"], ["table", "table"], ["pane-grid", "paneGrid"],
+  ["scope-switcher", "scopeSwitcher"], ["form-field", "inlineFields"], ["app-shell", "applicationShell"],
+  ["site-section", "siteSection"], ["site-header", "siteHeader"], ["site-heading", "siteHeading"]];
+const renamed = { alert: { content: { short: "simple", long: "detailed", rich: "full" } } };
+
+test("every demo value a share accepts is the chosen option of its control", async () => {
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const vite = await createServer({ root, configFile: false, logLevel: "error", appType: "custom", optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null, ws: false } });
+  globalThis.matchMedia = () => ({ matches: true });
+  try {
+    const { demoSchema } = await vite.ssrLoadModule("/apps/kiso-gallery/src/appearance-share-ui.tsx");
+    const { DemoOptionsContext } = await vite.ssrLoadModule("/kiso/blocks/react-prototype/src/demo-settings.tsx");
+    const { Demo } = await vite.ssrLoadModule("/kiso/blocks/react-prototype/src/demos/index.tsx");
+    const { Toasts } = await vite.ssrLoadModule("@momoi-labs/kiso-react");
+    const chosen = (id, demos) => {
+      const context = { options: demos, setOptions() {} };
+      const html = renderToStaticMarkup(createElement(Toasts, null, createElement(DemoOptionsContext.Provider, { value: context }, createElement(Demo, { id }))));
+      return [...html.matchAll(/<select[\s\S]*?<\/select>/g)].map(([select]) => /<option(?=[^>]* selected="")[^>]* value="([^"]*)"/.exec(select)?.[1]);
+    };
+    assert.deepEqual(scopes.map(([, scope]) => scope).sort(), Object.keys(demoSchema).sort());
+    const schema = { ...demoSchema, header: { variant: options.headerVariant, size: options.headerSize } };
+    const missing = [];
+    for (const [id, scope] of [...scopes, ["header", "header"]]) {
+      for (const [key, values] of Object.entries(schema[scope])) {
+        const drawn = values.map(value => chosen(id, { [scope]: { [key]: value } }));
+        const unmatched = drawn[0].map((_, control) => values.filter((value, index) => drawn[index][control] !== (renamed[scope]?.[key]?.[value] ?? value)));
+        const [fewest] = unmatched.sort((a, b) => a.length - b.length);
+        if (fewest.length) missing.push(`${scope}.${key}: ${fewest.join(", ")}`);
+      }
+    }
+    assert.deepEqual(missing, []);
+  } finally {
+    delete globalThis.matchMedia;
+    await vite.close();
+  }
 });
 
 const screenshots = process.env.SCREENSHOT_DIR;
@@ -343,9 +382,35 @@ test("Share copies the Diagram options and Paste sets them", async () => {
   } finally { await page.context().close(); }
 });
 
-for (const [route, scope] of [["diagram", "diagram"], ["alert", "alert"], ["toast", "toast"], ["table", "table"], ["pane-grid", "paneGrid"],
-  ["scope-switcher", "scopeSwitcher"], ["form-field", "inlineFields"], ["app-shell", "applicationShell"],
-  ["site-section", "siteSection"], ["site-header", "siteHeader"], ["site-heading", "siteHeading"]]) {
+for (const width of [1440, 390]) {
+  test(`a shared legacy Diagram shadow shows as chosen and Pane defaults clears it at ${width}px`, async () => {
+    const code = shareCode({ ...defaults, frameScope: "outer", shadowStyle: "soft" }, kit, { diagram: { shadowStyle: "auto" } });
+    const page = await open(`?appearance=${code}#components/diagram`, width);
+    try {
+      const shadow = page.getByRole("group", { name: "Diagram options" }).getByRole("combobox", { name: "Node shadow", exact: true });
+      const copied = async () => {
+        await (await openGenerator(page)).getByRole("button", { name: "Share", exact: true }).click();
+        await page.getByRole("menuitem", { name: "Copy settings" }).click();
+        await page.getByText("Settings copied", { exact: true }).last().waitFor();
+        const { diagram } = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+        await closeGenerator(page);
+        return diagram;
+      };
+      const drawn = page.locator(".catalog-preview .diagram-lanes").first();
+      assert.equal(await shadow.locator("option:checked").textContent(), "Legacy elevation");
+      assert.equal(await drawn.getAttribute("data-shadow-style"), "auto");
+      assert.deepEqual(await copied(), { shadowStyle: "auto" });
+      await shadow.focus();
+      await page.keyboard.press("Home");
+      await page.waitForFunction(() => !document.querySelector(".catalog-preview .diagram-lanes").hasAttribute("data-shadow-style"));
+      assert.deepEqual(await shadow.locator("option").allTextContents(), ["Pane defaults", "None", "Hard", "Soft"]);
+      assert.equal(await shadow.inputValue(), "inherit");
+      assert.equal(await copied(), undefined, "The copied settings no longer hold the override");
+    } finally { await page.context().close(); }
+  });
+}
+
+for (const [route, scope] of scopes) {
   test(`every ${route} option in the preview is shared and reset`, async () => {
     const page = await open(`#components/${route}`);
     try {
