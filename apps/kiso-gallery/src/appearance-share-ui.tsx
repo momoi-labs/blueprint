@@ -1,7 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, useToast, type ToastNotify } from "@momoi-labs/kiso-react";
 import { alertShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/alert-demo";
 import { diagramShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/diagram-demo";
-import { applicationShellShareOptions } from "../../../kiso/blocks/react-prototype/src/gallery";
+import { applicationShellShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/app-shell-demo";
 import { inlineFieldsShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/inline-fields-demo";
 import { paneGridShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/pane-grid-demo";
 import { scopeSwitcherShareOptions } from "../../../kiso/blocks/react-prototype/src/demos/scope-switcher-demo";
