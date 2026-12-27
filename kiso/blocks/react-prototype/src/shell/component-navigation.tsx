@@ -78,7 +78,7 @@ export function ComponentNavigation({ current, collapsed = false, onExpand }: {
   }, [id, collapsed, query === ""]);
 
   if (collapsed) {
-    return <GroupRail current={current} onChoose={(group) => { chosenGroup.current = group; onExpand?.(); }} />;
+    return <GroupRail current={current} onChoose={(group) => { chosenGroup.current = group; setQuery(""); onExpand?.(); }} />;
   }
 
   return <>
