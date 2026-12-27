@@ -383,7 +383,7 @@ test("Share copies the Diagram options and Paste sets them", async () => {
 });
 
 for (const width of [1440, 390]) {
-  test(`a shared legacy Diagram shadow shows as chosen and Pane defaults clears it at ${width}px`, async () => {
+  test(`a shared legacy Diagram shadow shows as chosen, and Pane defaults clears it and keeps focus at ${width}px`, async () => {
     const code = shareCode({ ...defaults, frameScope: "outer", shadowStyle: "soft" }, kit, { diagram: { shadowStyle: "auto" } });
     const page = await open(`?appearance=${code}#components/diagram`, width);
     try {
@@ -405,6 +405,11 @@ for (const width of [1440, 390]) {
       await page.waitForFunction(() => !document.querySelector(".catalog-preview .diagram-lanes").hasAttribute("data-shadow-style"));
       assert.deepEqual(await shadow.locator("option").allTextContents(), ["Pane defaults", "None", "Hard", "Soft"]);
       assert.equal(await shadow.inputValue(), "inherit");
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done, 0))));
+      assert(await shadow.evaluate(element => element === document.activeElement), "Node shadow keeps focus after Home");
+      await page.keyboard.press("Tab");
+      assert(await page.evaluate(() => document.activeElement !== document.body), "Tab reaches the next control");
+      assert(await shadow.isDisabled(), "Node shadow is disabled after Tab");
       assert.equal(await copied(), undefined, "The copied settings no longer hold the override");
     } finally { await page.context().close(); }
   });
