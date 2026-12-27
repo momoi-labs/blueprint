@@ -858,6 +858,7 @@
 .component-loading { height: calc(3 * var(--size-control-lg)); }
 .component-neighbours { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-md); padding-block-start: var(--spacing-xl); border-block-start: 1px solid var(--color-border); }
 .component-neighbours > .btn { min-width: 0; max-width: 100%; }
+.component-neighbours .truncate { line-height: var(--type-line-height-normal); }
 .component-next { margin-inline-start: auto; }
 @container catalog (min-width: 900px) {
   .component-page { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: calc(2 * var(--spacing-xl)); }
