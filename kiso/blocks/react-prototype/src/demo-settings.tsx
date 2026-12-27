@@ -10,7 +10,7 @@ export type DemoChoiceProps = {
   inherit?: boolean;
   disabled?: boolean;
   unavailable?: readonly string[];
-  with?: { border?: string; corner?: string; marks?: string; background?: string };
+  with?: { border?: string; corner?: string; marks?: string; shadow?: string; background?: string };
 };
 
 export const DemoPairingContext = createContext<(choice: DemoChoiceProps) => readonly string[]>(() => []);
@@ -58,7 +58,8 @@ const inherit = "inherit";
 export function DemoChoice(props: DemoChoiceProps) {
   const { label, value, options, onChange } = props;
   const unavailable = [...useContext(DemoPairingContext)(props), ...props.unavailable ?? []];
-  const disabled = props.disabled || options.every(([option]) => unavailable.includes(option));
+  const restorable = props.inherit && value !== undefined;
+  const disabled = props.disabled || !restorable && options.every(([option]) => unavailable.includes(option));
   return (
     <label className="field">{label}
       <select className="select" value={value ?? inherit} disabled={disabled} onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
