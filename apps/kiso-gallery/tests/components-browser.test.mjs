@@ -315,7 +315,10 @@ async function controlsOf(bar) {
 
 async function choose(page, control, value) {
   const kind = await control.evaluate(element => element.localName === "select" ? "select" : element.getAttribute("role"));
-  if (kind === "select") return control.selectOption(value);
+  if (kind === "select") {
+    assert(await control.evaluate((select, value) => !select.disabled && ![...select.options].find(option => option.value === value).disabled, value), `${value} can be chosen`);
+    return control.selectOption(value);
+  }
   if (kind === "combobox") {
     await control.click();
     return page.getByRole("option", { name: value, exact: true }).click();
@@ -497,14 +500,83 @@ for (const [id, look, canceled] of [
   ["diagram", { markScope: "outer" }, ["Node border: offset", "Node corner marks"]],
   ["diagram", { shadowScope: "first" }, ["Node shadow"]],
   ["diagram", { shadowScope: "outer" }, ["Node shadow"]],
-  ["diagram", { frameScope: "outer" }, ["rail", "dash", "bevel", "double", "base", "offset", "manga", "brush"].map(border => `Node border: ${border}`).concat("Node shadow")],
-  ["diagram", { frameScope: "outer", markScope: "outer" }, ["Node border", "Node shadow", "Node corner marks"]],
+  ["diagram", { shadowScope: "outer", shadowStyle: "auto" }, []],
+  ["diagram", { cornerMarks: "none", shadowStyle: "auto" }, []],
+  ["diagram", { frameScope: "outer" }, ["Node shadow"]],
+  ["diagram", { frameScope: "outer", markScope: "outer" }, ["Node border: offset", "Node shadow", "Node corner marks"]],
 ]) {
   test(`an option that the look cancels cannot be chosen, ${id} with ${JSON.stringify(look)}`, () => visit(async page => {
     await openComponent(page, id);
     const usual = id === "diagram" ? ["Node corner size", "Strength"] : [];
     assert.deepEqual((await unavailableOf(page)).filter(name => !usual.includes(name)), canceled);
   }, { look }));
+}
+
+const diagramOption = (page, name) => page.locator(".demo-control-bar").getByRole("combobox", { name, exact: true });
+async function drawsEach(page, name, values) {
+  const looks = [];
+  for (const value of values) {
+    await choose(page, diagramOption(page, name), value);
+    looks.push(await drawn(page, "diagram"));
+  }
+  for (const [index, look] of looks.entries()) {
+    for (const [after, other] of looks.slice(index + 1).entries()) {
+      assert(!await alike(page, look, other), `${name}: ${values[index]} and ${values[index + 1 + after]} differ`);
+    }
+  }
+}
+
+for (const width of [1280, 390]) {
+  test(`Diagram choices can be undone after the look cancels them at ${width}px`, () => visit(async page => {
+    await openComponent(page, "diagram");
+    const [border, marks, shadow] = ["Node border", "Node corner marks", "Node shadow"].map(name => diagramOption(page, name));
+    await choose(page, marks, "none");
+    await choose(page, border, "none");
+    await choose(page, shadow, "hard");
+    await page.locator(".look-chip").first().click();
+    const panel = page.locator("#gallery-settings");
+    await panel.getByRole("tab", { name: "Frame", exact: true }).click();
+    await panel.getByLabel("Apply frames to").getByRole("radio", { name: "Outer only" }).click();
+    await page.getByRole("button", { name: "Close look" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.frameScope === "outer");
+    await choose(page, shadow, "inherit");
+    assert(await shadow.isDisabled());
+    await choose(page, marks, "inherit");
+    await choose(page, border, "solid");
+    await choose(page, marks, "ticks");
+    await choose(page, border, "inherit");
+    await choose(page, marks, "inherit");
+    assert.deepEqual([await border.inputValue(), await marks.inputValue(), await shadow.inputValue()], ["inherit", "inherit", "inherit"]);
+  }, { width }));
+
+  test(`Diagram borders still show with frames on the outer panel only at ${width}px`, () => visit(async page => {
+    await openComponent(page, "diagram");
+    await drawsEach(page, "Node border", ["solid", "offset", "manga"]);
+  }, { width, look: { frameScope: "outer" } }));
+
+  test(`Diagram borders still show with frames and marks on the outer panel only at ${width}px`, () => visit(async page => {
+    await openComponent(page, "diagram");
+    await drawsEach(page, "Node border", ["solid", "manga"]);
+  }, { width, look: { frameScope: "outer", markScope: "outer", cornerStyle: "rounded" } }));
+
+  test(`the Diagram offset border shows under an old share without a shadow at ${width}px`, () => visit(async page => {
+    const { shadowStyle, ...look } = { ...classic, theme: "light", cornerMarks: "none" };
+    const code = Buffer.from(JSON.stringify({ v: 1, s: look })).toString("base64url");
+    await page.goto(`${url}?appearance=${code}#components/diagram`);
+    await settled(page);
+    await hide.toast(page);
+    assert.equal(await page.evaluate(() => window.kisoAppearance.read().shadowStyle), "auto");
+    await drawsEach(page, "Node border", ["solid", "offset"]);
+  }, { width }));
+
+  test(`the failed Basic node shows its marks while Node border is none at ${width}px`, () => visit(async page => {
+    await openComponent(page, "diagram");
+    await page.locator(".catalog-preview").getByRole("tab", { name: "Basic", exact: true }).click();
+    await choose(page, diagramOption(page, "Node border"), "none");
+    const values = ["none", "ticks", "brackets", "arcs"];
+    if (width === 1280) await drawsEach(page, "Node corner marks", values);
+    else for (const value of values) await choose(page, diagramOption(page, "Node corner marks"), value);
+  }, { width }));
 }
 
 test("a stored scrolling row leaves Pane heights usable while the grid is stacked", () => visit(async page => {
