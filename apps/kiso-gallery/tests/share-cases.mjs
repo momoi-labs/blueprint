@@ -1,4 +1,4 @@
-import { openGenerator, openOptions, tab } from "./settings-tabs.mjs";
+import { openGenerator, tab } from "./settings-tabs.mjs";
 
 const demoRoutes = {
   alert: "alert", applicationShell: "app-shell", diagram: "diagram", inlineFields: "form-field", paneGrid: "pane-grid",
@@ -72,9 +72,7 @@ async function readControls(page, id) {
   await page.evaluate(hash => { location.hash = hash; }, `#components/${id}`);
   const preview = page.locator(`.catalog-detail [id="${id}"] > .catalog-preview`);
   await preview.waitFor();
-  const inline = preview.locator(".demo-control-bar");
-  if (!await inline.count()) await openOptions(page);
-  const section = await inline.count() ? inline : page.locator("#gallery-settings .gallery-component-settings");
+  const section = preview.locator(".demo-control-bar");
   await section.locator("select, fieldset").first().waitFor();
   return section.evaluateAll(sections => Object.fromEntries(sections.flatMap(section => [
     ...[...section.querySelectorAll("select")].map(select => [

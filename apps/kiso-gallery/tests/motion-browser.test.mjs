@@ -39,12 +39,11 @@ async function settled(page) {
 }
 
 test('Both rails animate, accept interrupted toggles and retain demo values', async () => {
-  const page = await open();
+  const page = await open('animate', null, '#components/textarea');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
     const notes = page.getByRole('textbox', { name: 'Operator notes', exact: true });
-    await page.locator('[data-pane-id="textarea"]').scrollIntoViewIfNeeded();
     await notes.fill('Keep this draft');
     const selector = '.component-gallery .catalog-sidebar-toggle';
     for (let click = 0; click < 2; click++) {
@@ -60,13 +59,12 @@ test('Both rails animate, accept interrupted toggles and retain demo values', as
     assert.equal(await page.locator(selector).getAttribute('aria-expanded'), initial, 'Two rapid clicks return to the initial state');
     assert.equal(await notes.inputValue(), 'Keep this draft');
     await page.evaluate(() => { location.hash = '#components/table'; });
-    const options = page.locator('#gallery-settings');
-    await options.waitFor();
-    await options.getByRole('button', { name: 'Close options', exact: true }).click();
-    await options.waitFor({ state: 'hidden' });
+    const look = page.locator('#gallery-settings');
+    await page.locator('.look-chip').click();
+    await look.waitFor();
     await settled(page);
-    await page.locator('a[href="#gallery-settings"]').click();
-    await options.waitFor();
+    await look.getByRole('button', { name: 'Close look', exact: true }).click();
+    await look.waitFor({ state: 'hidden' });
     await settled(page);
     const animations = await page.evaluate(() => window.railAnimations.map(animation => ({ name: animation.id, duration: animation.effect.getTiming().duration })));
     for (const name of ['gallery-settings-in', 'gallery-settings-out', 'gallery-navigation-in', 'gallery-navigation-out']) {
@@ -90,7 +88,7 @@ test('The header and catalog accept pointer input during rail animations', async
             animation.currentTime = 80;
           }
         });
-        for (const target of ['.component-gallery .catalog-sidebar-toggle', '.catalog-open']) {
+        for (const target of ['.component-gallery .catalog-sidebar-toggle', '.component-index li > a']) {
           assert(await page.locator(target).first().evaluate(el => {
             const box = el.getBoundingClientRect();
             return el.contains(document.elementFromPoint(box.right - 4, box.top + box.height / 2));
@@ -112,11 +110,11 @@ for (const mode of ['reduce', 'unsupported']) test(`Rail toggles respond without
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.evaluate(() => { location.hash = '#components/table'; });
-    await page.locator('#gallery-settings').waitFor();
-    await page.locator('a[href="#gallery-settings"]').click();
+    await page.locator('.look-chip').click();
+    await page.getByRole('button', { name: 'Close look', exact: true }).focus();
     await page.keyboard.press('Escape');
     await page.locator('#gallery-settings').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.activeElement?.getAttribute('href') === '#gallery-settings');
+    await page.waitForFunction(() => document.activeElement?.matches('.look-chip'));
     await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
     await page.locator("#component-navigation[data-collapsed='true']").waitFor();
     await page.getByRole('button', { name: 'Expand navigation', exact: true }).click();
@@ -136,8 +134,15 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
     },
     {
       name: 'default',
+      hash: '#example',
+      pixel: false,
+      saved: { theme: 'light', accent: 'violet', headerVariant: 'default', appShell: 'default', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'rounded' },
+    },
+    {
+      name: 'component-list',
       hash: '#components',
       pixel: false,
+      list: true,
       saved: { theme: 'light', accent: 'violet', headerVariant: 'default', appShell: 'default', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'rounded' },
     },
     {
@@ -174,10 +179,10 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
   for (const preset of presets) {
     const page = await open('animate', preset.saved, preset.hash);
     try {
-      await page.locator('.component-gallery > .catalog-sidebar .sidebar-link-icon').first().waitFor();
+      await page.locator(`.component-gallery > .catalog-sidebar ${preset.list ? '.component-filter' : '.sidebar-link-icon'}`).first().waitFor();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const baseline = await measure(page);
-      assert(baseline.icons.length > 0, `${preset.name}: renders navigation icons`);
+      assert.equal(baseline.icons.length > 0, !preset.list, `${preset.name}: renders navigation icons, except in the component list`);
       if (preset.name === 'snes-floating') assert.notEqual(baseline.borderRadius, '0px', `${preset.name}: floating sidebar has rounded corners`);
 
       for (const phase of ['collapse', 'expand']) {
@@ -229,15 +234,14 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
         for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 1; }
       });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-      const reversedState = await page.evaluate(() => {
+      const reversedState = await page.evaluate(label => {
         const sidebar = document.querySelector('.component-gallery > .catalog-sidebar');
-        const label = sidebar.querySelector('.sidebar-link-with-icon .sidebar-link-label');
         return {
           motion: sidebar.dataset.panelMotion,
           expandedWidth: sidebar.style.getPropertyValue('--catalog-sidebar-expanded-body-width'),
-          labelOpacity: parseFloat(getComputedStyle(label).opacity),
+          labelOpacity: parseFloat(getComputedStyle(sidebar.querySelector(label)).opacity),
         };
-      });
+      }, preset.list ? '.nav-group > .t-caps' : '.sidebar-link-with-icon .sidebar-link-label');
       assert.equal(reversedState.motion, 'expanding', `${preset.name}: cancelled cleanup must not clear replacement data-panel-motion`);
       assert(parseFloat(reversedState.expandedWidth) > 0, `${preset.name}: cancelled cleanup must not clear replacement width var`);
       assert(reversedState.labelOpacity < 0.2, `${preset.name}: reversed expand starts from faded label opacity (${reversedState.labelOpacity})`);
@@ -273,7 +277,9 @@ test('Floating settings panel keeps its rounded and pixel surfaces while opening
     const page = await open('animate', preset.saved, '#components/table');
     try {
       const panel = page.locator('#gallery-settings');
+      await page.locator('.look-chip').click();
       await panel.waitFor();
+      await settled(page);
       const before = await panel.evaluate(el => {
         const style = getComputedStyle(el);
         const pseudo = getComputedStyle(el, '::before');
@@ -293,7 +299,7 @@ test('Floating settings panel keeps its rounded and pixel surfaces while opening
       }
 
       await page.evaluate(() => {
-        document.querySelector('#gallery-settings button[aria-label="Close options"]').click();
+        document.querySelector('#gallery-settings button[aria-label="Close look"]').click();
         for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 80; }
       });
       const clone = await page.evaluate(() => {
@@ -326,7 +332,7 @@ test('Floating settings panel keeps its rounded and pixel surfaces while opening
       assert.equal(await page.locator('body > [inert]').count(), 0);
 
       await page.evaluate(() => {
-        document.querySelector('a[href="#gallery-settings"]').click();
+        document.querySelector('.look-chip').click();
         for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 80; }
       });
       const opening = await panel.evaluate(el => {

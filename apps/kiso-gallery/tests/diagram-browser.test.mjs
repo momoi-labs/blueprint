@@ -48,8 +48,8 @@ test("edge heads paint above node shadows and below group titles", () => withGal
 }));
 
 test("Diagram options reach Basic, Groups and Interactive", () => withGallery(async page => {
-  const options = page.locator("#gallery-settings .gallery-component-settings");
-  const pick = (label, name) => options.getByRole("group", { name: label, exact: true }).getByRole("radio", { name, exact: true }).check({ force: true });
+  const options = page.getByRole("group", { name: "Diagram options", exact: true });
+  const pick = (label, name) => options.getByRole("combobox", { name: label, exact: true }).selectOption({ label: name });
   await pick("Node shadow", "Soft");
   await pick("Node corners", "Rounded");
   await pick("Node border", "Offset outline");
@@ -81,23 +81,17 @@ test("Diagram options reach Basic, Groups and Interactive", () => withGallery(as
 }));
 
 for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
-  test(`Usage stays inside the preview with highlighted, copyable code at ${width}px ${theme}`, () => withGallery(async page => {
-    const settings = page.locator("#gallery-settings");
-    if (await settings.isVisible()) {
-      await page.getByRole("button", { name: "Close options", exact: true }).click();
-      await settings.waitFor({ state: "hidden" });
-    }
-    const usage = page.locator(".catalog-preview > .catalog-code");
-    await usage.locator("summary").click();
-    const block = usage.locator(".code-block");
+  test(`Code stays inside its section with highlighted, copyable code at ${width}px ${theme}`, () => withGallery(async page => {
+    const section = page.getByRole("region", { name: "Code", exact: true });
+    const block = section.locator(".code-block");
     await block.waitFor();
     assert(await block.locator(".code-keyword").count() > 0);
     assert(await block.locator(".code-string").count() > 0);
     const colors = await block.evaluate(el => ["code-keyword", "code-string"].map(role => getComputedStyle(el.querySelector(`.${role}`)).color));
     assert.notEqual(colors[0], colors[1], "Syntax roles have different colors");
     const bounds = await block.boundingBox();
-    const frame = await page.locator(".catalog-preview").boundingBox();
-    assert(bounds.x >= frame.x && bounds.x + bounds.width <= frame.x + frame.width + 1 && bounds.y + bounds.height <= frame.y + frame.height + 1, "Code stays inside the preview frame");
+    const frame = await section.boundingBox();
+    assert(bounds.x >= frame.x && bounds.x + bounds.width <= frame.x + frame.width + 1 && bounds.y + bounds.height <= frame.y + frame.height + 1, "Code stays inside its section");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Long code scrolls locally, not the page");
     const source = await block.locator("pre code").evaluate(code => code.textContent.slice(0, -1));
     await block.getByRole("button", { name: "Copy example", exact: true }).click();

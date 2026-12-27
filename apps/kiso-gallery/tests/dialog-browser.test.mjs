@@ -39,13 +39,13 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
         assert(Math.abs(first.y - second.y) < 0.5, `Trigger tops: ${first.y} vs ${second.y}`);
       };
       await aligned();
-      const feedback = await page.getByRole("status").elementHandle();
+      const feedback = await page.locator(".catalog-preview").getByRole("status").elementHandle();
       await edit.click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Updated project");
       await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
-      assert.equal(await page.getByRole("status").textContent(), "Example changes saved.");
+      assert.equal(await page.locator(".catalog-preview").getByRole("status").textContent(), "Example changes saved.");
       assert(await feedback.evaluate(element => element.isConnected), "The feedback live region stays mounted");
       await page.waitForFunction(() => document.activeElement?.textContent === "Edit project");
       await aligned();

@@ -37,10 +37,3 @@ export async function closeGenerator(page) {
   await page.evaluate(() => { location.hash = window.kisoTestBack || "#intro"; });
   await page.locator(".gen-workspace").waitFor({ state: "detached", timeout: 30_000 });
 }
-
-export async function openOptions(page) {
-  const panel = page.locator("#gallery-settings");
-  if (!await panel.isVisible()) await page.locator('a[href="#gallery-settings"]').first().click();
-  await panel.waitFor();
-  return panel;
-}
