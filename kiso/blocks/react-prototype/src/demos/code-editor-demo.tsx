@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CodeEditor, FormField } from "@momoi-labs/kiso-react";
-import { shell } from "./code-highlight";
+import { shell } from "../code-highlight";
 
 const startup = `#!/bin/sh
 set -eu

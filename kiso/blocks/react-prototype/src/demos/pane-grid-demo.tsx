@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { PanelShadow, Badge, Button, GridPane, Label, PaneGrid, Switch, type PaneGridLayout, type PaneGridOverflow } from "@momoi-labs/kiso-react";
 
-import { DemoSettings, useDemoOptions } from "./demo-settings";
+import { DemoSettings, useDemoOptions } from "../demo-settings";
 
 /* Illustrated options, in the gallery panel's own tile language: a radio per
    choice with a small drawing of the result. The standalone prototype shows

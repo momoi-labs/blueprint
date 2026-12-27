@@ -3,7 +3,7 @@ import {
   Badge, Button, Card, CardContent, CardHeader, CodeBlock, FeatureGrid, FeatureGridItem, FeatureList, FeatureListItem,
   PresenterView, Slide, Stat, StatFoot, StatLabel, StatValue, Steps, WindowFrame, type SlideLayout, type SlideProps,
 } from "@momoi-labs/kiso-react";
-import slideDoc from "../../../docs/components/slide.md?raw";
+import slideDoc from "../../../../docs/components/slide.md?raw";
 import { syntaxSamples } from "./syntax-samples";
 
 const deck = "P01 · Functions and procedures";

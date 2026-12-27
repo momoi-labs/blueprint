@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { DetailSelect, TerminalIcon, type ChartStyle } from "@momoi-labs/kiso-react"
-import { chartStyleOptions } from "./chart-style-options"
+import { chartStyleOptions } from "../chart-style-options"
 
 const definitions = [
   { value: "image", label: "Container image", icon: <TerminalIcon />,

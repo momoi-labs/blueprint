@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@momoi-labs/kiso-react";
 
-import { DemoSettings, useDemoOptions } from "./demo-settings";
+import { DemoSettings, useDemoOptions } from "../demo-settings";
 
 export const inlineFieldsShareOptions = { controlSize: ["sm", "md", "lg", "xl"] };
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DemoSettings, useDemoOptions } from "./demo-settings";
+import { DemoSettings, useDemoOptions } from "../demo-settings";
 import { Header, ScopeDestination, ScopeSegment, ScopeSwitcher, type ScopeOption } from "@momoi-labs/kiso-react";
 
 const orgs: ScopeOption[] = [{ value: "acme", label: "Acme" }, { value: "umbrella", label: "Umbrella Corporation" }];

@@ -5,7 +5,7 @@ import {
   DiagramNodeGroup, DiagramSection, StatusBadge,
   type DiagramShadowStyle, type DiagramArrow, type DiagramBackground, type DiagramBorderStyle, type DiagramCrossings, type DiagramEdgeShape, type DiagramLabels, type DiagramCornerMarks, type DiagramCornerSize, type DiagramCornerStyle,
 } from "@momoi-labs/kiso-react";
-import { DemoChoice, DemoSettings, DemoSettingsHint, useDemoOptions } from "./demo-settings";
+import { DemoChoice, DemoSettings, DemoSettingsHint, useDemoOptions } from "../demo-settings";
 
 const backgrounds: [DiagramBackground, string][] = [
   ["construction", "Construction lines"], ["solid", "Solid"], ["dots", "Dot grid"], ["grid", "Fine grid"],

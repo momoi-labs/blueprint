@@ -1,35 +1,35 @@
 import { usePaneLayout } from "./use-pane-layout";
 import { BookOpen, Boxes, ChevronDown, Compass, FileText, Globe, Layers, LayoutDashboard, LayoutGrid, LayoutTemplate, ListTree, MessageSquare, PanelLeft, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Search as SearchIcon, SquareArrowOutUpRight, SquareTerminal, Table2, TextCursorInput, ToggleLeft, UserRound, X, Palette, type LucideIcon } from "lucide-react";
 import { VisuallyHidden } from "radix-ui";
-import { StepsDemo, RadioGroupDemo, FileDropzoneDemo } from "./guided-input-demo";
-import { AlertDemo } from "./alert-demo";
-import { ToastDemo } from "./toast-demo";
-import { CodeBlockDemo } from "./code-block-demo";
+import { StepsDemo, RadioGroupDemo, FileDropzoneDemo } from "./demos/guided-input-demo";
+import { AlertDemo } from "./demos/alert-demo";
+import { ToastDemo } from "./demos/toast-demo";
+import { CodeBlockDemo } from "./demos/code-block-demo";
 import { tsx } from "./code-highlight";
-import { CodeEditorDemo } from "./code-editor-demo";
-import { MarkdownEditorDemo } from "./markdown-editor-demo";
-import { SettingsDemo } from "./settings-demo";
-import { OutputPanelDemo, TestRunnerDemo } from "./code-output-demo";
+import { CodeEditorDemo } from "./demos/code-editor-demo";
+import { MarkdownEditorDemo } from "./demos/markdown-editor-demo";
+import { SettingsDemo } from "./demos/settings-demo";
+import { OutputPanelDemo, TestRunnerDemo } from "./demos/code-output-demo";
 import { DemoSettings, DemoSettingsContext, useDemoOptions } from "./demo-settings";
 import { animateGalleryPanels } from "./gallery-motion";
 import { useNarrow } from "./use-narrow";
-import { InlineFieldsDemo } from "./inline-fields-demo";
-import { TableDemo } from "./table-demo";
-import { PaneGridDemo } from "./pane-grid-demo";
+import { InlineFieldsDemo } from "./demos/inline-fields-demo";
+import { TableDemo } from "./demos/table-demo";
+import { PaneGridDemo } from "./demos/pane-grid-demo";
 // Catalogue previews. Every entry renders the published component, so the
 // gallery cannot drift from what @momoi-labs/kiso-react ships.
-import { FilterInputDemo } from "./filter-input-demo";
-import { ScopeSwitcherDemo } from "./scope-switcher-demo";
-import { DetailSelectDemo } from "./detail-select-demo";
-import { ComboboxDemo } from "./combobox-demo";
-import { MediaPreviewDemo } from "./media-preview-demo";
-import { FormDemo, FormActionsDemo } from "./forms-demo";
-import { MetricsDemo } from "./metrics-demo";
-import { DiagramDemo } from "./diagram-demo";
-import { StepBarDemo, StepListDemo } from "./steps-demo";
-import { ConsoleShellDemo, DetailPageDemo, FormPageDemo, LifecycleDemo, ListPageDemo, StatusBadgeDemo } from "./screens-demo";
-import { FeatureGridDemo, FeatureListDemo, PerspectiveStackDemo, SiteFooterDemo, SiteHeaderDemo, SiteHeadingDemo, SiteSectionDemo, WindowFrameDemo } from "./site-demo";
-import { PresenterViewDemo, SlideDemo } from "./slide-demo";
+import { FilterInputDemo } from "./demos/filter-input-demo";
+import { ScopeSwitcherDemo } from "./demos/scope-switcher-demo";
+import { DetailSelectDemo } from "./demos/detail-select-demo";
+import { ComboboxDemo } from "./demos/combobox-demo";
+import { MediaPreviewDemo } from "./demos/media-preview-demo";
+import { FormDemo, FormActionsDemo } from "./demos/forms-demo";
+import { MetricsDemo } from "./demos/metrics-demo";
+import { DiagramDemo } from "./demos/diagram-demo";
+import { StepBarDemo, StepListDemo } from "./demos/steps-demo";
+import { ConsoleShellDemo, DetailPageDemo, FormPageDemo, LifecycleDemo, ListPageDemo, StatusBadgeDemo } from "./demos/screens-demo";
+import { FeatureGridDemo, FeatureListDemo, PerspectiveStackDemo, SiteFooterDemo, SiteHeaderDemo, SiteHeadingDemo, SiteSectionDemo, WindowFrameDemo } from "./demos/site-demo";
+import { PresenterViewDemo, SlideDemo } from "./demos/slide-demo";
 import { Fragment, memo, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AccentSelector,

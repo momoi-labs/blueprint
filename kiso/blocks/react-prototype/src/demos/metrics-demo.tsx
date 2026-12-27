@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { usePaneLayout } from "./use-pane-layout"
+import { usePaneLayout } from "../use-pane-layout"
 import { PanelShadow, BarGauge, Card, CardContent, Chart, ChartLegend, Checkbox, Label, DashboardGrid, DashboardPanel,
   Disclosure, Meter, Progress, Sparkline, Stat, StatValue, StatFoot, TimeRangeControl, type LiveTimeRange, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, type ChartProps, type ChartSeries, type ChartSummaryStat } from "@momoi-labs/kiso-react"
 

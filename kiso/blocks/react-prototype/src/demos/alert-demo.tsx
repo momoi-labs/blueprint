@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { Alert, AlertCode, AlertContent, AlertDetails, AlertEvidence, AlertHelp, AlertLabel, AlertLine, AlertMessage, AlertNote, Button, CodeBlock, type AlertTape } from "@momoi-labs/kiso-react";
-import { tsx } from "./code-highlight";
-import { useDemoOptions } from "./demo-settings";
+import { tsx } from "../code-highlight";
+import { useDemoOptions } from "../demo-settings";
 
 type AlertOptions = {
   appearance: "tinted" | "rail" | "loud";
