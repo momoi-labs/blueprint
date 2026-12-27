@@ -93,7 +93,7 @@ function ChartOptionsDemo() {
       </span>)}</div>
     </fieldset>
     </DemoOptionBar>
-    <p className="muted t-label">Layout and legend follow Appearance, under Charts. Split applies to line charts only.</p>
+    <p className="muted t-label">Layout and legend follow the Look panel: Canvas tab, Charts section. Split applies to line charts only.</p>
     <TimeRangeControl bounds={bounds} value={range} onValueChange={setRange} />
     <Card><CardContent><Chart label="CPU by state (%)" data={filtered} series={series}
       variant={variant} highlightSeries={highlight}
