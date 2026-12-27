@@ -277,6 +277,7 @@ export default defineConfig({
   plugins: [react(), componentContracts(), llmsFull(), bucketCssSelectors(), splitEntryDispatch()],
   define: { "import.meta.env.VITE_KISO_VERSION": JSON.stringify(kiso.version) },
   build: {
+    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
     rolldownOptions: {
       input: {
         index: "index.html",
