@@ -323,7 +323,7 @@ try {
   run(process.execPath, ['verify.mjs']);
   await writeFile(path.join(fixture, 'index.html'), appearanceHTML.replace('<!-- Your panel content -->',
     '<div id="root"></div><script type="module" src="/main.tsx"></script>'));
-  const gallerySource = await readFile(path.join(root, 'kiso/blocks/react-prototype/src/gallery.tsx'), 'utf8');
+  const gallerySource = await readFile(path.join(root, 'kiso/blocks/react-prototype/src/snippets.ts'), 'utf8');
   const diagramUsage = runInNewContext(gallerySource.match(/^  diagram: ('[^\n]+'),$/m)[1]);
   await writeFile(path.join(fixture, 'main.tsx'), `
     import { createRoot } from 'react-dom/client';

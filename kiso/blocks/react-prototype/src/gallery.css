@@ -721,7 +721,8 @@
     box-shadow: none;
   }
   /* A contained page: the bar background spans the page, and its row follows
-     the home content column, measured in gallery.tsx. */
+     the home content column, measured in
+     shell/use-home-bar-columns.ts. */
   :root[data-page-width="contained"][data-app-shell="inset"]:not([data-header-variant="floating"]) .component-gallery > .catalog-header[data-catalog-bar="page"] {
     padding-inline: var(--catalog-col-start, var(--catalog-brand-inset)) var(--catalog-col-end, var(--spacing-md));
   }
