@@ -86,7 +86,7 @@ for (const entries of chunk(components, 13)) {
       const demo = page.locator(`[id="${id}"] > .catalog-preview > *`);
       const drawn = await demo.evaluateAll(elements => elements.filter(element => {
         const { width, height } = element.getBoundingClientRect();
-        return element.checkVisibility() && width > 0 && height > 0;
+        return element.checkVisibility({ visibilityProperty: true }) && width > 0 && height > 0;
       }).length);
       assert(drawn > 0, `${id} draws its demo`);
     }
