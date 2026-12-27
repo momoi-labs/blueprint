@@ -166,6 +166,12 @@ swatches. For the accent and dark or light in one dialog, use
 
 See [terminal interfaces](../terminal-interfaces.md).
 
+## When to use
+
+- In appearance settings, when the application lets people change its accent.
+- Beside [ThemeSelector](theme-selector.md), which owns light and dark.
+- With a subset of the accents, when the application supports fewer.
+
 ## When NOT to use
 
 - A free colour picker. Kiso has seventeen accents; a product colour that is not

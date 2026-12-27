@@ -122,6 +122,14 @@ Use when options should remain visible. Use Select for long lists, Checkbox
 for independent choices and Tabs for panels. Behavior maps to the existing
 Radix RadioGroup dependency. ThemeSelector keeps its own preference API.
 
+## When NOT to use
+
+- Do not use for a long list of options; use [Select](select.md) or
+  [Combobox](combobox.md).
+- Do not use for independent choices; use [Checkbox](checkbox.md).
+- Do not use for a single on/off setting; use [Switch](switch.md).
+- Do not use to switch between panels; use [Tabs](tabs.md).
+
 ## Appearance
 
 With frame scope `all`, tiles use the same full border contour, corners and

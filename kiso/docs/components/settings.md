@@ -222,6 +222,24 @@ a Dialog, a pane or a page.
 - `SettingsOriginAction` is a `<button type="button">`. On a coarse pointer its
   target grows to 44px without changing the line.
 
+## When to use
+
+- For a page where people read and change several settings of a product or
+  one of its resources.
+- `split` for a few sections read from top to bottom, `sidebar` when the
+  sections need a menu, `table` for a long list of parameters that people
+  filter.
+- When a setting needs a title, a description and its control in one row.
+
+## When NOT to use
+
+- Do not use for a task with one submit action, such as creating a resource;
+  use [Form](form.md).
+- Do not use for one labelled field; use [FormField](form-field.md).
+- Do not use for facts nobody edits; use [KV](kv.md).
+- Do not use for records that people sort, select or page; use
+  [Table](table.md).
+
 ## Tokens
 
 Settings uses Kiso color, spacing, type and radius tokens only, plus the Card

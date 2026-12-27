@@ -87,6 +87,23 @@ DOM order is content followed by actions. Sticky placement must not obscure
 focused controls or their errors; verify keyboard use and zoom in the actual
 scroll container. Do not announce the whole form as a live region.
 
+## When to use
+
+- For fields that people send together with an explicit action, such as sign
+  in, create, save or search.
+- When a failed submission must keep the entries and show which field to fix.
+- In a page, a panel or a Dialog, with [FormActions](form-actions.md) at the
+  end.
+
+## When NOT to use
+
+- Do not use for a preference that applies at once; use [Switch](switch.md)
+  or [Settings](settings.md).
+- Do not use for a filter that applies without a submit action; use
+  [Search](search.md) or [FilterInput](filter-input.md).
+- Do not use for a decision without fields; use a
+  [Modal / Dialog](modal-dialog.md).
+
 ## Terminal
 
 In a terminal, a form is `tui-kiso` `Form`, made of `Field`s: text,

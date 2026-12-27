@@ -165,6 +165,13 @@ with `--color-card-foreground` and `--color-border`. Warning uses
 `--color-warning-surface` and `--color-warning-border`; danger uses
 `--color-danger-surface` and `--color-danger-border`.
 
+## When to use
+
+- At the end of every [Form](form.md) that has an explicit submit action.
+- When unsaved changes, progress or a failed submission need a message beside
+  the buttons.
+- With `sticky`, when a long form would otherwise hide its actions.
+
 ## When not to use
 
 Do not add submission actions to immediate preferences or automatic filters.

@@ -73,6 +73,25 @@ Use an [ImagePreview or AudioPreview](media-preview.md) as the illustration to
 show what a media item looks or sounds like. Use [DetailOption](detail-option.md)
 for the same layout in a list the product owns.
 
+## When to use
+
+- For one choice where people need an illustration or an explanation to
+  decide.
+- When an option's description needs links, diagrams or other rich content.
+- When the explained options would take too much room if they stayed on the
+  page.
+
+## When NOT to use
+
+- Do not use when short labels give enough information; use
+  [Select](select.md).
+- Do not use for a long list that people search by typing; use
+  [Combobox](combobox.md).
+- Do not use when a few options should stay visible; use
+  [RadioGroup](radio-group.md) with `variant="tiles"`.
+- Do not use for several values; use [Checkbox](checkbox.md) or
+  [ChipInput](chip-input.md).
+
 ## Tokens and appearance
 
 The trigger uses Select's control tokens. The panel uses `--color-popover`,

@@ -132,6 +132,23 @@ English.
 }} />
 ```
 
+## When to use
+
+- For one or more metric series read across a collection window.
+- When people compare values at the same instant or read them against an axis.
+- When a gap in collection must stay visible as a gap.
+- `stacked-area` when nonnegative parts add up to a meaningful total.
+
+## When NOT to use
+
+- Do not use for a small, single-series trend; use
+  [Sparkline](sparkline.md).
+- Do not use for one current value; use [Stat](stat.md), or
+  [Meter](meter.md) when it has a known limit.
+- Do not use to compare current values between items; use
+  [BarGauge](bar-gauge.md).
+- Do not combine series with different units; give each unit its own Chart.
+
 ## Print
 
 A Chart measures its width when it draws and does not redraw for print.

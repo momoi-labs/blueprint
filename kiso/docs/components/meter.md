@@ -32,6 +32,21 @@ value while indeterminate. Neither adds a tab stop or announces every update.
 Keep the label and value visible for touch and assistive technology.
 No information depends on animation or color.
 
+## When to use
+
+- Meter for one current measurement against a known limit, such as 64
+  connections out of 100.
+- Progress for work that is running, with or without a known completion.
+
+## When NOT to use
+
+- Do not use Meter for the completion of a task; use Progress.
+- Do not use for a measurement without a known limit; use [Stat](stat.md).
+- Do not use for several measurements that share a limit; use
+  [BarGauge](bar-gauge.md).
+- Do not use for a measurement over time; use [Chart](chart.md) or
+  [Sparkline](sparkline.md).
+
 ## Tokens and implementation
 
 The 6px track combines `--spacing-xs` and `--spacing-2xs`, with `--radius-xs`, and `--color-secondary`.

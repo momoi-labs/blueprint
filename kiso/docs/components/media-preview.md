@@ -53,6 +53,22 @@ preview of the highlighted option without changing the selection. Use
 `isPlayPreviewKey` and `toggleAudioPreview` to implement it, and tell people
 about the key near the list. DetailSelect supports it already.
 
+## When to use
+
+- For a thumbnail or a short sound inside a list or an option, when its name
+  alone does not identify it.
+- As the `illustration` of a [DetailSelect](detail-select.md) option or a
+  [DetailOption](detail-option.md).
+
+## When NOT to use
+
+- Do not use when people need to seek, change the volume or read a
+  transcript; use a full media player.
+- Do not use when the whole picture matters; ImagePreview crops to its box, so
+  use a native `img`.
+- Do not use to play a sound without a press. Previews never start by
+  themselves.
+
 ## Terminal
 
 `tui-kiso` has no MediaPreview. Images need a terminal graphics protocol that

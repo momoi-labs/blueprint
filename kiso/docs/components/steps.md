@@ -107,6 +107,14 @@ Use for a finite input flow. Use Pagination for dataset pages and StepList or
 StepBar for a run's progress. There is no Radix primitive for Steps; keep
 native list, link and button semantics.
 
+## When NOT to use
+
+- Do not use for the pages of a dataset; use [Pagination](pagination.md).
+- Do not use for the progress of a run that the system drives; use
+  [StepList](step-list.md) or [StepBar](step-bar.md).
+- Do not use for peer sections that people open in any order; use
+  [Tabs](tabs.md).
+
 ## Appearance
 
 With frame scope `all`, markers follow the shared control corners and sizes,
