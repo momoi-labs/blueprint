@@ -3,7 +3,6 @@ import { before, after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { chromium } from "playwright";
-import { openOptions } from "./settings-tabs.mjs";
 
 let server, browser, url;
 before(async () => {
@@ -17,7 +16,7 @@ after(async () => {
 });
 
 for (const width of [390, 1440]) {
-  test(`SiteSection takes its options from the panel at ${width}px`, async () => {
+  test(`SiteSection takes its options at ${width}px`, async () => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -25,11 +24,9 @@ for (const width of [390, 1440]) {
       await page.goto(`${url}#components/site-section`);
       const section = page.locator("main .site-section").first();
       await section.waitFor();
-      const panel = page.locator("#gallery-settings");
-      await openOptions(page);
-      const options = panel.locator(".gallery-component-settings");
-      await options.getByLabel("Tone").selectOption("accent");
-      await options.getByLabel("Body layout").selectOption("grid");
+      const options = page.getByRole("group", { name: "SiteSection options", exact: true });
+      await options.getByRole("combobox", { name: "Tone", exact: true }).selectOption("accent");
+      await options.getByRole("combobox", { name: "Body layout", exact: true }).selectOption("grid");
       assert.equal(await section.getAttribute("data-tone"), "accent");
       assert.equal(await section.locator(".site-section-body").getAttribute("data-layout"), "grid");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "No sideways scroll");

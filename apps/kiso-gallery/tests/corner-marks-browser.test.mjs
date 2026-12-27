@@ -423,89 +423,60 @@ test("Drawing sheet keeps corner and gutter ticks the same size at fractional sc
   }
 });
 
+async function openPaneGrid(view, flow, center) {
+  const { page } = view;
+  await page.goto(`${url}#components/pane-grid`);
+  await page.locator(".demo-control-bar label", { hasText: "Pane heights" }).locator("select").selectOption(flow);
+  await page.locator(`[data-flow="${flow}"] [data-pane-id]`).first().waitFor();
+  await page.locator(`[data-pane-id="${center}"]`).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => document.querySelector('[data-pane-id="backups"]')?.style.getPropertyValue("--mark-edge-bottom") === "1");
+  return page.evaluate(() => {
+    const panes = Object.fromEntries([...document.querySelectorAll("[data-pane-id]")].map(el => [el.dataset.paneId, el.getBoundingClientRect().toJSON()]));
+    const style = getComputedStyle(document.querySelector('[data-pane-id="backups"]'));
+    return { ...panes, gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")), tick: parseFloat(style.getPropertyValue("--corner-mark-tick")) };
+  });
+}
+
 test("Drawing sheet closes exposed corners on short PaneGrid rows and leaves the inside clear", async () => {
   const scale = 1.6;
   const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
-  const { page } = view;
   try {
-    await page.goto(`${url}#components/pane-grid`);
-    const routes = page.locator('[data-pane-id="routes"]');
-    await routes.evaluate(el => el.scrollIntoView({ block: "center" }));
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(() => document.querySelector('[data-pane-id="routes"]')?.style.getPropertyValue("--mark-edge-bottom") === "1");
-    const { listener, start, variables, health, routes: last, gap, tick } = await routes.evaluate(el => {
-      const pane = id => el.parentElement.querySelector(`[data-pane-id="${id}"]`).getBoundingClientRect().toJSON();
-      const style = getComputedStyle(el);
-      return {
-        listener: pane("listener"), start: pane("start"), variables: pane("variables"), health: pane("health"), routes: pane("routes"),
-        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
-        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
-      };
-    });
-    assert.ok(last.right < variables.right - gap && listener.right < start.right - gap);
+    const { listener, start, variables, health, routes, deploys, backups: last, gap, tick } = await openPaneGrid(view, "rows", "variables");
+    assert.ok(last.right < variables.right - gap && listener.right < start.right - gap && routes.right < last.right - gap);
     const shapes = await sheetShapes(view, scale);
     const far = gap / 2 + tick / 2 - Math.round(scale) / scale;
     for (const pane of [last, variables]) checkTick(shapes, scale, pane.right + far, pane.bottom + far, tick, tick);
-    for (const pane of [listener, start]) checkTick(shapes, scale, pane.right + far, pane.top - gap / 2 - tick / 2, tick, tick);
-    checkTick(shapes, scale, (health.right + last.left) / 2, last.bottom + far, 1, tick);
-    const inside = shapes.filter(s => s.left > health.left && s.right < variables.right && s.top > variables.bottom && s.bottom < last.top);
-    assert.deepEqual(inside, [], "No marks in the gap above Health and Routes");
+    for (const pane of [listener, start, last]) checkTick(shapes, scale, pane.right + far, pane.top - gap / 2 - tick / 2, tick, tick);
+    checkTick(shapes, scale, (deploys.right + last.left) / 2, last.bottom + far, 1, tick);
+    const between = (top, bottom, right) => shapes.filter(s => s.left > health.left && s.right < right && s.top > top && s.bottom < bottom);
+    assert.deepEqual(between(variables.bottom, routes.top, variables.right), [], "No marks in the gap above Health and Routes");
+    assert.deepEqual(between(routes.bottom, last.top, last.right), [], "No marks in the gap above Deploys and Backups");
   } finally { await view.close(); }
 });
 
-test("The gallery paints one tick in each gap beside Breadcrumb", async () => {
+test("A masonry grid paints one tick in each gap beside a stacked pane", async () => {
   const scale = 1.6;
   const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
-  const { page } = view;
   try {
-    await page.goto(`${url}#components`);
-    await page.locator('.catalog-sidebar [title="Navigation"]').click();
-    await page.getByRole("heading", { name: "Navigation", level: 1 }).waitFor();
-    await page.locator('[data-pane-id="breadcrumb"] .breadcrumb').waitFor();
-    await page.waitForFunction(() => document.querySelector('[data-pane-id="tabs"]')?.style.getPropertyValue("--mark-edge-left") === "1");
-    const { steps, breadcrumb, tabs, gap, tick } = await page.evaluate(() => {
-      const pane = id => document.querySelector(`[data-pane-id="${id}"]`);
-      const rect = id => pane(id).getBoundingClientRect().toJSON();
-      const style = getComputedStyle(pane("breadcrumb"));
-      return {
-        steps: rect("steps"), breadcrumb: rect("breadcrumb"), tabs: rect("tabs"),
-        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
-        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
-      };
-    });
+    const { packages, health, deploys, gap, tick } = await openPaneGrid(view, "masonry", "health");
     const shapes = await sheetShapes(view, scale);
-    const x = breadcrumb.left - gap / 2 - tick / 2;
-    checkTick(shapes, scale, x, (steps.bottom + breadcrumb.top) / 2, tick, 1);
-    checkTick(shapes, scale, x, (breadcrumb.bottom + tabs.top) / 2, tick, 1);
+    const x = health.left - gap / 2 - tick / 2;
+    checkTick(shapes, scale, x, (packages.bottom + health.top) / 2, tick, 1);
+    checkTick(shapes, scale, x, (health.bottom + deploys.top) / 2, tick, 1);
   } finally { await view.close(); }
 });
 
-test("A tall masonry panel leaves room for one tick on each side of PresenterView", async () => {
+test("A tall masonry pane leaves room for one tick on each side of the row above it", async () => {
   const scale = 1.6;
   const view = await open(scale, { ...sheetTicks, visualStyle: "default" });
-  const { page } = view;
   try {
-    await page.goto(`${url}#components`);
-    await page.locator('.catalog-sidebar [title="Presentation"]').click();
-    await page.getByRole("heading", { name: "Presentation", level: 1 }).waitFor();
-    const presenter = page.locator('[data-pane-id="presenter-view"]');
-    await presenter.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(() => document.querySelector('[data-pane-id="slide"]')?.style.getPropertyValue("--mark-edge-top") === "1");
-    const { slide, panel, gap, tick } = await presenter.evaluate(el => {
-      const style = getComputedStyle(el);
-      return {
-        slide: document.querySelector('[data-pane-id="slide"]').getBoundingClientRect().toJSON(),
-        panel: el.getBoundingClientRect().toJSON(),
-        gap: parseFloat(style.getPropertyValue("--presentation-grid-gap")),
-        tick: parseFloat(style.getPropertyValue("--corner-mark-tick")),
-      };
-    });
-    assert.ok(Math.abs(panel.top - slide.bottom - gap) <= 1, `Expected a ${gap}px gap, got ${panel.top - slide.bottom}px`);
+    const { start, packages, variables, gap, tick } = await openPaneGrid(view, "masonry", "packages");
+    assert.ok(Math.abs(packages.top - start.bottom - gap) <= 1, `Expected a ${gap}px gap, got ${packages.top - start.bottom}px`);
     const shapes = await sheetShapes(view, scale);
-    const y = (slide.bottom + panel.top) / 2;
-    checkTick(shapes, scale, panel.left - gap / 2 - tick / 2, y, tick, 1);
-    checkTick(shapes, scale, panel.right + gap / 2 + tick / 2 - Math.round(scale) / scale, y, tick, 1);
+    const y = (start.bottom + packages.top) / 2;
+    checkTick(shapes, scale, packages.left - gap / 2 - tick / 2, y, tick, 1);
+    checkTick(shapes, scale, variables.right + gap / 2 + tick / 2 - Math.round(scale) / scale, y, tick, 1);
   } finally { await view.close(); }
 });
 

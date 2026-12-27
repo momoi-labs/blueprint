@@ -339,7 +339,7 @@ test("v3 project demos restore across reload, cross-tab storage, drift recovery,
   };
   const code = Buffer.from(JSON.stringify(v3WithDemos)).toString("base64url");
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
-  const isCurved = async page => page.locator("#gallery-settings .gallery-component-settings").getByRole("group", { name: "Edge shape", exact: true }).getByRole("radio", { name: "Curve", exact: true }).isChecked();
+  const isCurved = async page => (await page.getByRole("group", { name: "Diagram options", exact: true }).getByRole("combobox", { name: "Edge shape", exact: true }).inputValue()) === "curve";
   try {
     const first = await context.newPage();
     first.setDefaultTimeout(10_000);
@@ -389,11 +389,9 @@ test("v3 project demos restore across reload, cross-tab storage, drift recovery,
 
     await second.waitForFunction(() => document.documentElement.dataset.accent === "teal" && document.querySelector(".diagram")?.getAttribute("data-direction") === "right");
 
-    await second.locator("#gallery-settings").getByRole("radio", { name: "This page", exact: true }).click();
-    const demoPanel = second.locator("#gallery-settings .gallery-component-settings");
-    const curveRadio = demoPanel.getByRole("group", { name: "Edge shape", exact: true }).getByRole("radio", { name: "Curve", exact: true });
-    const downRadio = demoPanel.getByRole("group", { name: "Layout", exact: true }).getByRole("radio", { name: "Top to bottom", exact: true });
-    await Promise.all([curveRadio.check({ force: true }), downRadio.check({ force: true })]);
+    const demoOptions = second.getByRole("group", { name: "Diagram options", exact: true });
+    await demoOptions.getByRole("combobox", { name: "Edge shape", exact: true }).selectOption({ label: "Curve" });
+    await demoOptions.getByRole("combobox", { name: "Layout", exact: true }).selectOption({ label: "Top to bottom" });
     await second.waitForFunction(() => {
       const saved = JSON.parse(localStorage.getItem("kiso-gallery-project-config") || "null");
       return saved?.demos?.diagram?.edges === "curve" && saved?.demos?.diagram?.direction === "down";

@@ -10,7 +10,6 @@ import { test } from "./shard.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 
-const groups = [...new Set(components.map(entry => entry.category))];
 let server, browser, url;
 
 before(async () => {
@@ -48,22 +47,22 @@ const read = page => page.evaluate(() => {
   const main = document.querySelector(".catalog-main");
   const shown = element => element.checkVisibility({ visibilityProperty: true });
   const text = element => element?.textContent.trim() ?? null;
-  const catalog = main.querySelector(":scope > [aria-label='Components']");
+  const heading = [...main.querySelectorAll(".catalog-heading")].find(shown);
   const top = document.querySelector(".catalog-header [aria-label='Preview pages']");
   const side = document.querySelector("#component-navigation");
   return {
     hash: location.hash,
     kind: main.className.replace("catalog-main ", ""),
-    title: text(main.querySelector(":scope > .catalog-heading h1")),
-    description: text(main.querySelector(":scope > .catalog-heading [data-slot='page-header-description']")),
-    breadcrumb: [...main.querySelectorAll(":scope > .catalog-heading [aria-label='Component location'] :is(a, [aria-current='page'])")].map(text),
+    title: text(heading?.querySelector("h1")),
+    description: text(heading?.querySelector("[data-slot='page-header-description']")),
+    breadcrumb: [...heading?.querySelectorAll("[aria-label='Component location'] :is(a, [aria-current='page'])") ?? []].map(text),
     top: top ? [...top.querySelectorAll("[aria-current='page']")].map(link => link.getAttribute("href")) : [],
     side: side && shown(side) ? {
       label: side.querySelector("nav").getAttribute("aria-label"),
       count: side.querySelectorAll("nav a").length,
-      current: [...side.querySelectorAll("nav [aria-current='page']")].map(link => link.querySelector(".sidebar-link-label").textContent),
+      current: [...side.querySelectorAll("nav [aria-current='page']")].map(text),
     } : null,
-    entries: [...catalog.querySelectorAll(".catalog-pane, .catalog-section")].filter(shown).map(entry => entry.id || entry.querySelector(".catalog-open").getAttribute("href").replace("#components/", "")),
+    entries: [...main.querySelectorAll(".component-index li > a, .catalog-section:has(> .catalog-preview)")].filter(shown).map(entry => entry.id || entry.getAttribute("href").replace("#components/", "")),
     empty: [...main.querySelectorAll(":scope > .empty-state, :scope > [data-slot='empty-state']")].map(text),
   };
 });
@@ -72,19 +71,19 @@ const chunk = (items, size) => Array.from({ length: Math.ceil(items.length / siz
 
 for (const entries of chunk(components, 13)) {
   test(`component links open their page, ${entries[0].id} to ${entries.at(-1).id}`, () => visit(async open => {
-    for (const { id, name, category, description } of entries) {
+    for (const { id, name, description } of entries) {
       const page = await open(`#components/${id}`);
       const seen = await read(page);
       assert.equal(seen.hash, `#components/${id}`);
       assert.equal(seen.kind, "catalog-detail", id);
       assert.equal(seen.title, name);
       assert(seen.description.startsWith(description), `${id}: ${seen.description}`);
-      assert.deepEqual(seen.breadcrumb, ["Components", category, name]);
+      assert.deepEqual(seen.breadcrumb, ["Components", name]);
       assert.deepEqual(seen.top, ["#components"]);
-      assert.deepEqual(seen.side, { label: "Component categories", count: groups.length + 1, current: [] });
+      assert.deepEqual(seen.side, { label: "All components", count: components.length, current: [name] });
       assert.deepEqual(seen.entries, [id]);
       assert.deepEqual(seen.empty, []);
-      const demo = page.locator(`[id="${id}"] > .catalog-preview > :not(.catalog-code, .catalog-shortcuts)`);
+      const demo = page.locator(`[id="${id}"] > .catalog-preview > *`);
       const drawn = await demo.evaluateAll(elements => elements.filter(element => {
         const { width, height } = element.getBoundingClientRect();
         return element.checkVisibility() && width > 0 && height > 0;
@@ -97,8 +96,8 @@ for (const entries of chunk(components, 13)) {
 test("the index link opens every component", () => visit(async open => {
   const seen = await read(await open("#components"));
   assert.equal(seen.kind, "catalog-browse");
-  assert.equal(seen.title, "Component gallery");
-  assert.deepEqual(seen.side, { label: "Component categories", count: groups.length + 1, current: ["All components"] });
+  assert.equal(seen.title, "Components");
+  assert.deepEqual(seen.side, { label: "All components", count: components.length, current: [] });
   assert.deepEqual([...seen.entries].sort(), components.map(entry => entry.id).sort());
 }));
 

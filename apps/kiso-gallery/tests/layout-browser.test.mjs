@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { before, after } from "node:test";
+import { components } from "./gallery-routes.mjs";
 import { test } from "./shard.mjs";
 import { field, tab } from "./settings-tabs.mjs";
 import { fileURLToPath } from "node:url";
@@ -16,10 +17,10 @@ before(async () => {
   browser = await chromium.launch();
   const page = await open(1440);
   await page.goto(`${url}#components`);
-  await page.locator(".catalog-pane").first().waitFor({ timeout: 30_000 });
-  titles = await page.locator(".catalog-pane").evaluateAll(elements => Object.fromEntries(elements.map(el => [`components/${el.dataset.paneId}`, el.querySelector(".grid-pane-title").textContent.trim()])));
+  await page.locator(".component-index li > a").first().waitFor({ timeout: 30_000 });
+  titles = await page.locator(".component-index li > a").evaluateAll(links => Object.fromEntries(links.map(link => [link.hash.slice(1), link.querySelector(".component-name").textContent.trim()])));
   routes = Object.keys(titles);
-  assert(routes.length > 0, "Discover the entire rendered catalog, not a fixed subset");
+  assert.deepEqual(routes.toSorted(), components.map(({ id }) => `components/${id}`).toSorted(), "Discover the entire rendered catalog, not a fixed subset");
   await page.close();
 });
 after(async () => {
@@ -36,15 +37,15 @@ async function open(width, frame = "default", theme = "dark", hasTouch = false, 
   await page.addInitScript(({ frame, theme, saved }) => { if (window === window.top) localStorage.setItem("kiso-gallery-appearance", JSON.stringify({ appShell: frame, theme, ...saved })); }, { frame, theme, saved });
   return page;
 }
-async function options(page, open) {
+async function look(page, open) {
   const panel = page.locator("#gallery-settings");
   if (await panel.isVisible() !== open) {
-    if (open) await page.locator('a[href="#gallery-settings"]').click();
-    else await panel.getByRole("button", { name: "Close options", exact: true }).click();
+    if (open) await page.locator(".look-chip").click();
+    else await panel.getByRole("button", { name: "Close look", exact: true }).click();
   }
   await panel.waitFor({ state: open ? "visible" : "hidden" });
 }
-const optionsLinkFocused = page => page.waitForFunction(() => document.activeElement?.getAttribute("href") === "#gallery-settings");
+const lookChipFocused = page => page.waitForFunction(() => document.activeElement?.classList.contains("look-chip"));
 async function layoutIssues(page, selector) {
   return page.locator(selector).evaluateAll(roots => {
     const issues = [];
@@ -135,45 +136,47 @@ for (const [index, width] of widths.entries()) test(`Every catalog detail and la
   assert.deepEqual(failures, [], JSON.stringify(failures, null, 2));
 });
 
-for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog uses available space and all card actions stay reachable in ${frame}`, async () => {
+for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog uses available space and every component link stays reachable in ${frame}`, async () => {
   const page = await open(1920, frame);
+  const drawn = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   try {
     await page.goto(`${url}#components`);
     for (const width of [1920, 1200, 1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      {
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        await assertOptionsPanel(page);
-        for (const collapsed of width >= 1200 ? [false, true] : [false]) {
-          if (width >= 1200) {
-            const button = page.getByRole("button", { name: collapsed ? "Collapse navigation" : "Expand navigation", exact: true });
-            if (await button.isVisible()) await button.click();
-          }
-          // ResizeObserver must finish the card heights before checking overlap.
-          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          // PaneGrid picks its columns from its own width: 12, then 6 up to 1024px, then 1 up to 640px.
-          const grid = await page.locator(".catalog-pane-grid > .pane-grid-body").evaluate(el => ({ width: el.clientWidth, columns: Number(el.dataset.columns) }));
-          assert.equal(grid.columns, grid.width > 1024 ? 12 : grid.width > 640 ? 6 : 1);
-          const overlap = await page.locator(".catalog-pane-grid > .pane-grid-body > .catalog-pane").evaluateAll(cards => {
-            const boxes = cards.map(el => ({ name: el.dataset.paneId, box: el.getBoundingClientRect() }));
-            return boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b => a.box.left < b.box.right - 1 && a.box.right > b.box.left + 1 && a.box.top < b.box.bottom - 1 && a.box.bottom > b.box.top + 1).map(b => [a.name, b.name]));
-          });
-          assert.deepEqual(overlap, [], "Masonry cards must not overlap after rail changes");
-          assert.deepEqual(await layoutIssues(page, ".catalog-preview"), [], `${width}px, collapsed=${collapsed}`);
+      await drawn();
+      await assertOptionsPanel(page);
+      for (const collapsed of width >= 1200 ? [false, true] : [false]) {
+        if (width >= 1200) {
+          const button = page.getByRole("button", { name: collapsed ? "Collapse navigation" : "Expand navigation", exact: true });
+          if (await button.isVisible()) await button.click();
         }
+        await drawn();
+        const list = await page.locator(".component-index").evaluate(index => {
+          const boxes = [...index.querySelectorAll("li > a")].map(link => ({ name: link.hash, box: link.getBoundingClientRect() }));
+          const overlap = boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b => a.box.left < b.box.right - 1 && a.box.right > b.box.left + 1 && a.box.top < b.box.bottom - 1 && a.box.bottom > b.box.top + 1).map(b => [a.name, b.name]));
+          const bounds = index.getBoundingClientRect();
+          return { count: boxes.length, overlap, unused: Math.max(...boxes.map(({ box }) => bounds.right - box.right)) };
+        });
+        assert.equal(list.count, routes.length);
+        assert.deepEqual(list.overlap, [], "Component links must not overlap after rail changes");
+        assert(list.unused <= 1, `${width}px, collapsed=${collapsed}: the rows leave ${list.unused}px unused`);
+        assert.deepEqual(await layoutIssues(page, ".component-index"), [], `${width}px, collapsed=${collapsed}`);
       }
     }
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const unreachable = await page.locator(".catalog-open").evaluateAll(links => {
-      const bad = [];
-      for (const el of links) {
-        el.scrollIntoView({ block: "center" });
-        const box = el.getBoundingClientRect();
-        if (!el.contains(document.elementFromPoint(box.right - 4, box.y + box.height / 2))) bad.push(el.textContent?.trim());
-      }
-      return bad;
-    });
-    assert.deepEqual(unreachable, [], `Card actions must receive pointer input: ${unreachable.join(", ")}`);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await drawn();
+      const unreachable = await page.locator(".component-index li > a").evaluateAll(links => {
+        const bad = [];
+        for (const el of links) {
+          el.scrollIntoView({ block: "center" });
+          const box = el.getBoundingClientRect();
+          if (!el.contains(document.elementFromPoint(box.right - 4, box.y + box.height / 2))) bad.push(el.textContent?.trim());
+        }
+        return bad;
+      });
+      assert.deepEqual(unreachable, [], `Component links must receive pointer input at ${width}px: ${unreachable.join(", ")}`);
+    }
   } finally { await page.close(); }
 });
 
@@ -181,23 +184,24 @@ test("Resizing between panel and drawer retains values, focus and page scrolling
   const page = await open(1440, "inset");
   try {
     await page.goto(`${url}#components/table`);
-    await options(page, true);
-    await page.getByRole("combobox", { name: /^Density/ }).selectOption("spacious");
-    await page.getByRole("button", { name: /work_mem/ }).click();
+    const density = page.locator(".catalog-preview .demo-control-bar label", { hasText: "Density" }).locator("select");
+    await density.selectOption("spacious");
+    await page.getByRole("button", { name: /work_mem/ }).first().click();
+    await look(page, true);
     for (const width of [1199, 1200, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await options(page, true);
-      assert.equal(await page.getByRole("combobox", { name: /^Density/ }).inputValue(), "spacious");
+      await look(page, true);
+      assert.equal(await density.inputValue(), "spacious");
       if (width < 1200) {
-        const dialog = page.getByRole("dialog", { name: "Demo options", exact: true });
+        const dialog = page.getByRole("dialog", { name: "Look", exact: true });
         await dialog.waitFor();
         assert(await dialog.evaluate(el => el.contains(document.activeElement)), "Drawer receives focus after resizing");
       }
-      await options(page, false);
-      await optionsLinkFocused(page);
-      assert.equal(await page.getByRole("button", { name: /work_mem/ }).getAttribute("aria-expanded"), "true");
+      await look(page, false);
+      await lookChipFocused(page);
+      assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
       assert.notEqual(await page.locator("body").evaluate(el => getComputedStyle(el).overflow), "hidden");
-      await options(page, true);
+      await look(page, true);
     }
   } finally { await page.close(); }
 });
@@ -267,17 +271,16 @@ test("The workspace remains usable at an equivalent 200% layout zoom", async () 
   try {
     await page.route("https://fonts.googleapis.com/**", route => route.abort());
     await page.goto(`${url}#components/table`);
-    await options(page, true);
-    await page.getByRole("combobox", { name: /^Density/ }).selectOption("spacious");
-    await options(page, false);
+    const density = page.locator(".catalog-preview .demo-control-bar label", { hasText: "Density" }).locator("select");
+    await density.selectOption("spacious");
     await assertOptionsPanel(page);
-    await page.getByRole("button", { name: /work_mem/ }).click();
-    assert.equal(await page.getByRole("button", { name: /work_mem/ }).getAttribute("aria-expanded"), "true");
+    await page.getByRole("button", { name: /work_mem/ }).first().click();
+    assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
     assert.deepEqual(await layoutIssues(page, ".catalog-preview"), []);
-    await options(page, true);
-    assert.equal(await page.getByRole("combobox", { name: /^Density/ }).inputValue(), "spacious");
+    await look(page, true);
+    assert.equal(await density.inputValue(), "spacious");
     await page.keyboard.press("Escape");
-    await optionsLinkFocused(page);
+    await lookChipFocused(page);
   } finally { await page.close(); }
 });
 
@@ -324,23 +327,23 @@ for (const width of [390, 320]) test(`The phone chrome is compact and touchable 
     for (const route of ["components", "components/button"]) {
       await page.goto(`${url}#${route}`);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await page.locator("h1").first().waitFor();
+      await page.locator("h1:visible").first().waitFor();
       const header = await page.locator(".catalog-header").boundingBox();
       const trailRoom = await page.evaluate(() => {
         const css = getComputedStyle(document.documentElement);
         return parseFloat(css.getPropertyValue("--size-touch-min")) + parseFloat(css.getPropertyValue("--spacing-sm"));
       });
-      assert((await page.locator("h1").first().boundingBox()).y <= header.y + header.height + trailRoom,
+      assert((await page.locator("h1:visible").first().boundingBox()).y <= header.y + header.height + trailRoom,
         `${route}: the heading follows the header with room for one touchable breadcrumb row`);
       assert.deepEqual(await small(), [], `${route}: chrome targets`);
     }
     await page.getByRole("button", { name: "Browse", exact: true }).click();
-    await page.getByRole("navigation", { name: "Component categories" }).waitFor();
+    await page.getByRole("navigation", { name: "All components" }).waitFor();
     assert.deepEqual(await small(), [], "Browse sheet targets");
     await page.keyboard.press("Escape");
     await page.goto(`${url}#components/table`);
-    await options(page, true);
-    assert.deepEqual(await small(), [], "Options drawer targets");
+    await look(page, true);
+    assert.deepEqual(await small(), [], "Look drawer targets");
   } finally { await page.close(); }
 });
 
@@ -413,7 +416,7 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     const main = page.locator(".component-gallery > main");
     const before = await main.boundingBox();
     await trigger.click();
-    const drawer = page.getByRole("dialog", { name: "Categories", exact: true });
+    const drawer = page.getByRole("dialog", { name: "Components", exact: true });
     await drawer.waitFor();
     const drawerStyle = el => {
       const s = getComputedStyle(el);
@@ -428,19 +431,19 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     await drawer.waitFor({ state: "hidden" });
     await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
     await trigger.click();
-    await page.getByRole("dialog", { name: "Categories", exact: true }).getByRole("link", { name: /^Forms/ }).click();
+    await page.getByRole("dialog", { name: "Components", exact: true }).getByRole("link", { name: "Form", exact: true }).click();
     await drawer.waitFor({ state: "hidden" });
-    assert(page.url().endsWith("#components"), "Choosing a category navigates and closes the drawer");
+    assert(page.url().endsWith("#components/form"), "Choosing a component navigates and closes the drawer");
     await page.goto(`${url}#components/table`);
-    await options(page, true);
-    const demoOptions = page.getByRole("dialog", { name: "Demo options", exact: true });
-    await demoOptions.waitFor();
-    assert.deepEqual(await demoOptions.evaluate(drawerStyle), navigationStyle, "Both drawers share width, paper and header spacing");
-    const bounds = await demoOptions.boundingBox();
-    assert(Math.abs(bounds.x + bounds.width - width) < 1, "Demo options open at the right edge");
+    await look(page, true);
+    const lookDrawer = page.getByRole("dialog", { name: "Look", exact: true });
+    await lookDrawer.waitFor();
+    assert.deepEqual(await lookDrawer.evaluate(drawerStyle), navigationStyle, "Both drawers share width, paper and header spacing");
+    const bounds = await lookDrawer.boundingBox();
+    assert(Math.abs(bounds.x + bounds.width - width) < 1, "The look opens at the right edge");
     await page.keyboard.press("Escape");
-    await demoOptions.waitFor({ state: "hidden" });
-    await optionsLinkFocused(page);
+    await lookDrawer.waitFor({ state: "hidden" });
+    await lookChipFocused(page);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });
@@ -860,7 +863,7 @@ test("Sidebar icons keep their position when collapsing and expanding", async ()
   const runGallery = async (headerVariant) => {
     const page = await open(1440, "default", "light");
     try {
-      await page.goto(`${url}#components`);
+      await page.goto(`${url}#example`);
       await page.locator(".catalog-sidebar .sidebar-link-icon").first().waitFor();
       for (const appShell of ["default", "inset"]) {
         for (const backgroundStyle of ["solid", "construction"]) {
@@ -931,7 +934,7 @@ test("Background canvas stays visible across narrow and tall scrolling pages", a
       const cdp = await page.context().newCDPSession(page);
       try {
         await page.goto(`${url}#components`);
-        await page.locator(".catalog-pane").first().waitFor({ timeout: 30_000 });
+        await page.locator(".component-index").waitFor({ timeout: 30_000 });
         await settle(page);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${saved.backgroundStyle}/${frame}/${width}: horizontal overflow`);
         if (saved.backgroundPlacement === "inside") {

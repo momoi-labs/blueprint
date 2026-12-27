@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { preview } from "vite";
-import { closeGenerator, openGenerator, openOptions, tab } from "./settings-tabs.mjs";
+import { closeGenerator, openGenerator, tab } from "./settings-tabs.mjs";
 import { settingsText, shareCode, shareLink, shareText, readShare } from "../src/appearance-share.ts";
 // Load Playwright before any test is registered. An await between the tests
 // and the hooks below lets the runner start the tests first, and the after
@@ -131,11 +131,11 @@ test("a bad demo option is skipped and the rest applies", () => {
   assert.deepEqual(result.skipped, ["diagram.edges (invalid value)", "diagram.glow (unknown setting)", "sparkle (unknown setting)"]);
 });
 
-test("every demo with options in the panel keeps them where Share can read them", () => {
+test("every demo with options keeps them where Share can read them", () => {
   const folder = new URL("../../../kiso/blocks/react-prototype/src/", import.meta.url);
   const demos = readdirSync(folder, { recursive: true }).filter(file => file.endsWith(".tsx") && readFileSync(new URL(file, folder), "utf8").includes("<DemoSettings "));
   assert(demos.length >= 7);
-  for (const file of demos) assert.match(readFileSync(new URL(file, folder), "utf8"), /useDemoOptions</, `${file} keeps panel options in local state`);
+  for (const file of demos) assert.match(readFileSync(new URL(file, folder), "utf8"), /useDemoOptions</, `${file} keeps options in local state`);
 });
 
 const screenshots = process.env.SCREENSHOT_DIR;
@@ -270,7 +270,7 @@ for (const [width, colorScheme] of [[1440, "light"], [1440, "dark"], [390, "ligh
   test(`all shadow scopes survive clipboard and a clean URL at ${width}px ${colorScheme}`, async () => {
     const page = await open("#components/diagram", width, colorScheme);
     try {
-      await (await openOptions(page)).getByRole("group", { name: "Node shadow", exact: true }).locator('input[value="soft"]').check({ force: true });
+      await page.getByRole("group", { name: "Diagram options" }).getByRole("combobox", { name: "Node shadow", exact: true }).selectOption("soft");
       const panel = await openGenerator(page);
       const choose = (label, value) => panel.getByRole("radiogroup", { name: label, exact: true }).getByRole("radio", { name: new RegExp(`^${value}$`, "i") }).check();
       await tab(panel, "Frame");
@@ -321,8 +321,8 @@ for (const [width, colorScheme] of [[1440, "light"], [1440, "dark"], [390, "ligh
 test("Share copies the Diagram options and Paste sets them", async () => {
   const page = await open("#components/diagram");
   try {
-    const options = page.locator("#gallery-settings .gallery-component-settings");
-    const pick = (label, name) => options.getByRole("group", { name: label, exact: true }).getByRole("radio", { name, exact: true }).check({ force: true });
+    const options = page.getByRole("group", { name: "Diagram options" });
+    const pick = (label, name) => options.getByRole("combobox", { name: label, exact: true }).selectOption({ label: name });
     await pick("Node corners", "Rounded");
     await pick("Node shadow", "Hard");
     await pick("Edge shape", "Curve");
@@ -337,33 +337,26 @@ test("Share copies the Diagram options and Paste sets them", async () => {
     await page.getByRole("menuitem", { name: "Paste settings" }).click();
     await page.getByText("Appearance applied", { exact: true }).waitFor();
     await closeGenerator(page);
-    assert(await options.getByRole("group", { name: "Edge shape", exact: true }).getByRole("radio", { name: "Straight", exact: true }).isChecked());
-    assert(await options.getByRole("group", { name: "Arrowhead", exact: true }).getByRole("radio", { name: "Dot", exact: true }).isChecked());
+    assert.equal(await options.getByRole("combobox", { name: "Edge shape", exact: true }).inputValue(), "straight");
+    assert.equal(await options.getByRole("combobox", { name: "Arrowhead", exact: true }).inputValue(), "dot");
     assert.equal(await page.locator(".diagram").first().getAttribute("data-direction"), "right", "A pasted look replaces the earlier options");
   } finally { await page.context().close(); }
 });
 
-// Every option a demo puts in the panel must travel with Share and clear on
-// Reset. Changing each control and counting the copied keys catches a demo
-// that keeps an option to itself.
-for (const [route, scope, inline] of [["diagram", "diagram"], ["alert", "alert", true], ["toast", "toast", true], ["table", "table"], ["pane-grid", "paneGrid"],
+for (const [route, scope] of [["diagram", "diagram"], ["alert", "alert"], ["toast", "toast"], ["table", "table"], ["pane-grid", "paneGrid"],
   ["scope-switcher", "scopeSwitcher"], ["form-field", "inlineFields"], ["app-shell", "applicationShell"],
   ["site-section", "siteSection"], ["site-header", "siteHeader"], ["site-heading", "siteHeading"]]) {
-  test(`every ${route} option in the ${inline ? "preview" : "panel"} is shared and reset`, async () => {
+  test(`every ${route} option in the preview is shared and reset`, async () => {
     const page = await open(`#components/${route}`);
     try {
-      const panel = page.locator("#gallery-settings");
-      if (!inline) {
-        await openOptions(page);
-        await panel.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-      }
-      const section = inline ? page.locator(".catalog-preview .demo-control-bar") : panel.locator(".gallery-component-settings");
+      const section = page.locator(".catalog-preview .demo-control-bar");
       await section.locator("select, fieldset").first().waitFor();
       let controls = 0;
       for (const select of await section.locator("select").all()) {
         if (await select.isDisabled()) continue;
-        const values = await select.locator("option").evaluateAll(options => options.map(option => option.value));
-        await select.selectOption(inline ? values.at(-1) : values.find(value => value !== "inherit" && value !== values[0]) ?? values[1]);
+        const current = await select.inputValue();
+        const values = await select.locator("option:not(:disabled)").evaluateAll(options => options.map(option => option.value));
+        await select.selectOption(values.filter(value => value !== "inherit" && value !== current).at(-1));
         controls++;
       }
       for (const group of await section.getByRole("group").all()) {
@@ -385,11 +378,10 @@ for (const [route, scope, inline] of [["diagram", "diagram"], ["alert", "alert",
   });
 }
 
-test("catalog cards keep their inline options with Share and Reset", async () => {
-  const page = await open("#components");
+test("the Table page keeps its inline options with Share and Reset", async () => {
+  const page = await open("#components/table");
   try {
-    await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
-    const density = page.locator(".catalog-pane", { has: page.getByRole("table", { name: "Memory comparison" }) }).getByLabel("Density");
+    const density = page.getByRole("group", { name: "Table options" }).getByRole("combobox", { name: "Density", exact: true });
     await density.selectOption("compact");
     const menu = (await openGenerator(page)).getByRole("button", { name: "Share", exact: true });
     await menu.click();
@@ -398,16 +390,14 @@ test("catalog cards keep their inline options with Share and Reset", async () =>
     assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).table, { density: "compact" });
     await page.locator(".catalog-heading").getByRole("button", { name: "Reset", exact: true }).click();
     await closeGenerator(page);
-    await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
-    assert.equal(await density.inputValue(), "comfortable", "Reset clears a catalog card's option");
+    assert.equal(await density.inputValue(), "comfortable", "Reset clears the page's option");
     await page.evaluate(() => navigator.clipboard.writeText('{"v":1,"s":{},"table":{"density":"spacious"}}'));
     await openGenerator(page);
     await menu.click();
     await page.getByRole("menuitem", { name: "Paste settings" }).click();
     await page.getByText("Appearance applied", { exact: true }).waitFor();
     await closeGenerator(page);
-    await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
-    assert.equal(await density.inputValue(), "spacious", "A pasted look sets a catalog card's option");
+    assert.equal(await density.inputValue(), "spacious", "A pasted look sets the page's option");
   } finally { await page.context().close(); }
 });
 

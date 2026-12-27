@@ -242,7 +242,7 @@ async function openLookPanel(page) {
 async function closeLookPanel(page) {
   const panel = page.locator('#gallery-settings');
   if (!await panel.isVisible()) return;
-  const closeBtn = panel.getByRole('button', { name: /^Close (look|options)$/ });
+  const closeBtn = panel.getByRole('button', { name: 'Close look', exact: true });
   if (await closeBtn.isVisible()) await closeBtn.click();
   else await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'hidden' });
@@ -251,30 +251,31 @@ async function closeLookPanel(page) {
 test('Border choices update existing panels and guided controls', async () => {
   const batches = [['dash', 'double', 'rail'], ['base', 'offset', 'none'], ['manga', 'brush', 'solid']];
   await Promise.all(batches.map(async (styles, batchIdx) => {
-    const page = await open('components');
+    const page = await open('components/pane-grid');
+    const show = async (id, selector) => {
+      await page.evaluate(hash => { location.hash = hash; }, `#components/${id}`);
+      await page.locator(`[id="${id}"] > .catalog-preview ${selector}`).first().waitFor();
+      return page.locator(`[id="${id}"] > .catalog-preview ${selector}`).evaluateAll(elements => elements.map(el => {
+        const s = getComputedStyle(el), ink = getComputedStyle(el, '::before');
+        return { border: s.borderTopStyle, width: s.borderTopWidth, clip: s.clipPath, contour: ink.clipPath, layer: ink.content, shadow: ink.boxShadow };
+      }));
+    };
     try {
-      for (const id of ['file-dropzone', 'radio-group', 'textarea']) await page.locator(`[data-pane-id="${id}"]`).scrollIntoViewIfNeeded();
-      await page.locator('.file-dropzone').first().waitFor();
-      await page.locator('[data-pane-id="textarea"] textarea').waitFor();
       const panel = await openLookPanel(page);
       await (await field(panel, 'Corner type')).locator('input[value="square"]').check();
       for (const style of styles) {
         await (await field(panel, 'Border style')).locator(`input[value="${style}"]`).check();
         await page.waitForFunction(s => document.documentElement.dataset.borderStyle === s, style);
-        const actual = await page.evaluate(() => {
-          const frame = selector => {
-            const el = document.querySelector(selector), s = getComputedStyle(el), ink = getComputedStyle(el, '::before');
-            return { border: s.borderTopStyle, contour: ink.clipPath, layer: ink.content, shadow: ink.boxShadow };
-          };
-          return { selected: document.documentElement.dataset.borderStyle, saved: window.kisoAppearance.read().borderStyle,
-            cards: [...document.querySelectorAll('.catalog-pane')].map(el => frame(`[data-pane-id="${el.dataset.paneId}"]`)),
-            file: frame('.file-dropzone'), radio: frame('.radio-group[data-variant="tiles"] > .radio-item'),
-            field: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).borderTopWidth,
-            fieldContour: getComputedStyle(document.querySelector('[data-pane-id="textarea"] textarea')).clipPath };
-        });
+        const actual = {
+          ...await page.evaluate(() => ({ selected: document.documentElement.dataset.borderStyle, saved: window.kisoAppearance.read().borderStyle })),
+          cards: [...await show('pane-grid', '[data-pane-id]'), ...await show('dashboard-grid', '[data-slot="dashboard-panel"]')],
+          file: (await show('file-dropzone', '.file-dropzone'))[0],
+          radio: (await show('radio-group', '.radio-group[data-variant="tiles"] > .radio-item'))[0],
+          field: (await show('textarea', 'textarea'))[0],
+        };
         assert.equal(actual.selected, style);
         assert.equal(actual.saved, style);
-        assert(actual.cards.length > 10, 'The check includes existing catalog components');
+        assert(actual.cards.length > 10, 'The check includes existing catalog panels');
         for (const card of actual.cards) {
           assert.equal(card.border, style === 'none' ? 'none' : style === 'dash' ? 'dashed' : 'solid', `${style}: catalog panels change`);
           if (['manga', 'brush'].includes(style)) assert(card.contour.startsWith('polygon('), `${style}: full panel contour`);
@@ -283,8 +284,8 @@ test('Border choices update existing panels and guided controls', async () => {
           assert.equal(control.border, style === 'dash' ? 'dashed' : 'solid', `${style}: large control border`);
           assert.equal(control.contour, actual.cards[0].contour, `${style}: shared decoration`);
         }
-        assert.equal(actual.field, ['manga', 'brush'].includes(style) ? '3px' : '1px', `${style}: existing fields follow the border style`);
-        assert.equal(actual.fieldContour.startsWith('polygon('), ['manga', 'brush'].includes(style), `${style}: fields take the irregular contour only with Manga and Brush`);
+        assert.equal(actual.field.width, ['manga', 'brush'].includes(style) ? '3px' : '1px', `${style}: existing fields follow the border style`);
+        assert.equal(actual.field.clip.startsWith('polygon('), ['manga', 'brush'].includes(style), `${style}: fields take the irregular contour only with Manga and Brush`);
       }
       if (batchIdx === 2) {
         await page.reload();
@@ -424,19 +425,20 @@ for (const frame of ["Default", "Inset"]) test(`Both rails release space indepen
   try {
     await (await field(await settings(page), "Application frame")).getByRole("radio", { name: frame, exact: true }).check();
     await close(page);
-    const panel = page.locator("#gallery-settings");
-    await panel.waitFor();
+    const panel = await openLookPanel(page);
+    await page.locator(".component-gallery .gallery-settings-panel:not([data-panel-motion])").waitFor();
     const main = page.locator('.component-gallery > [data-slot="app-shell-main"]');
     const width = async () => (await main.boundingBox()).width;
     const start = await width();
-    const section = panel.getByRole("region", { name: "Table options", exact: true });
+    const section = page.getByRole("group", { name: "Table options", exact: true });
     await section.getByRole("combobox", { name: /^Density/ }).selectOption("spacious");
     await section.getByRole("combobox", { name: /^Frame/ }).selectOption("none");
     await section.getByRole("combobox", { name: /^Header/ }).selectOption("plain");
-    await page.getByRole("button", { name: /work_mem/ }).click();
-    assert.equal(await page.getByRole("button", { name: /work_mem/ }).getAttribute("aria-expanded"), "true");
-    assert.equal(await page.getByRole("table").getAttribute("data-density"), "spacious");
-    assert.equal(await page.getByRole("table").getAttribute("data-header"), "plain");
+    await page.getByRole("button", { name: /work_mem/ }).first().click();
+    const table = page.getByRole("table", { name: "Memory comparison", exact: true });
+    assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
+    assert.equal(await table.getAttribute("data-density"), "spacious");
+    assert.equal(await table.getAttribute("data-header"), "plain");
     const initialPanelBox = await panel.boundingBox();
     const sidebarWidth = () => page.locator(".component-gallery .catalog-sidebar").evaluate(el => el.getBoundingClientRect().width);
     const sidebarOpen = await sidebarWidth();
@@ -446,16 +448,17 @@ for (const frame of ["Default", "Inset"]) test(`Both rails release space indepen
     const released = sidebarOpen - await sidebarWidth();
     assert(released > 150 && await width() >= start + released - 1);
     assert.equal((await panel.boundingBox()).width, initialPanelBox.width);
-    await panel.getByRole("button", { name: "Close options", exact: true }).click();
+    await panel.getByRole("button", { name: "Close look", exact: true }).click();
     await panel.waitFor({ state: "hidden" });
     assert(await width() > start + released + 250);
     assert.equal((await page.locator(".catalog-detail").boundingBox()).width, await main.evaluate(el => el.clientWidth));
-    await page.waitForFunction(() => document.activeElement?.getAttribute("href") === "#gallery-settings");
+    await page.waitForFunction(() => document.activeElement?.matches(".look-chip"));
     if (screenshots) await page.screenshot({ path: `${screenshots}/gallery-rails-closed-${frame}.png` });
-    await page.locator('a[href="#gallery-settings"]').click();
+    await page.locator(".look-chip").click();
     await panel.waitFor();
+    await page.locator(".component-gallery .gallery-settings-panel:not([data-panel-motion])").waitFor();
     assert.equal(await section.getByRole("combobox", { name: /^Density/ }).inputValue(), "spacious");
-    assert.equal(await page.getByRole("button", { name: /work_mem/ }).getAttribute("aria-expanded"), "true");
+    assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
     await page.getByRole("button", { name: "Expand navigation", exact: true }).click();
     await page.getByRole("button", { name: "Collapse navigation", exact: true }).waitFor();
     await page.locator(".component-gallery .catalog-sidebar:not([data-panel-motion])").waitFor();
@@ -515,31 +518,29 @@ for (const width of [390, 1440]) test(`Rounded is one type with independent size
   } finally { await page.close(); }
 });
 
-test("Component options replace each other and open on arrival without resetting global appearance", async () => {
+test("Component options replace each other above the demo without resetting global appearance", async () => {
   const page = await open("components/table");
   try {
-    let panel = await settings(page);
-    await pickTheme(panel, "Light");
+    const panel = page.locator("#gallery-settings");
+    await pickTheme(await settings(page), "Light");
     for (const [route, title, control, value] of [["app-shell", "ApplicationShell options", /^Sidebar toggle placement/, "header"], ["form-field", "Inline fields options", /^Control size/, "lg"]]) {
       await close(page);
       await page.goto(`${url}#components/${route}`);
-      panel = page.locator("#gallery-settings");
-      await panel.waitFor();
-      const options = panel.getByRole("region", { name: title, exact: true });
-      assert(await options.isVisible());
-      const sectionBox = await options.boundingBox();
-      const scrollBox = await panel.getByRole("region", { name: "Demo options list" }).boundingBox();
-      assert(sectionBox.y >= scrollBox.y && sectionBox.y + sectionBox.height <= scrollBox.y + scrollBox.height + 1, "Current component controls scroll into view");
-      assert.equal(await panel.locator(".gallery-component-settings > section").count(), 1);
+      const options = page.getByRole("group", { name: title, exact: true });
+      await options.waitFor();
+      const optionsBox = await options.boundingBox();
+      assert(optionsBox.y >= 0 && optionsBox.y + optionsBox.height <= page.viewportSize().height, "Current component controls are in view on arrival");
+      assert.equal(await page.locator(".demo-control-bar").count(), 1);
+      assert.equal(await panel.isVisible(), false, "The Look panel stays closed");
       await options.getByRole("combobox", { name: control }).selectOption(value);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
-      assert.equal(await page.locator(".catalog-preview .demo-settings-inline").count(), 0);
     }
     await page.goto(`${url}#components/alert`);
     await page.getByRole("group", { name: "Alert options", exact: true }).waitFor();
-    assert.equal(await panel.locator(".gallery-component-settings > section").count(), 0);
+    assert.equal(await page.locator(".demo-control-bar").count(), 1);
     await page.goto(`${url}#intro`);
-    await panel.waitFor({ state: "hidden" });
+    await page.locator(".demo-control-bar").waitFor({ state: "detached" });
+    assert.equal(await panel.isVisible(), false);
     assert.equal(await page.getByRole("link", { name: "Appearance", exact: true }).count(), 0);
     await page.goto(`${url}#example`);
     assert.equal(await page.locator(".gallery-settings-trigger").count(), 0);
@@ -789,12 +790,22 @@ for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 
     const failures = [], errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
-      const inspect = () => page.locator('.catalog-pane-grid > .pane-grid-body > .catalog-pane').evaluateAll(sections => sections.map(section => {
-        const preview = section.querySelector('.catalog-preview');
-        const box = section.getBoundingClientRect();
-        const paintRight = preview.getBoundingClientRect().right + preview.scrollWidth - preview.clientWidth;
-        return { id: section.dataset.paneId, width: box.width, height: box.height, overflow: Math.max(0, paintRight - box.right) };
-      }));
+      const ids = await page.locator('.component-index li > a').evaluateAll(links => links.map(link => link.hash.split('/')[1]));
+      const inspect = () => page.evaluate(async ids => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        const samples = [];
+        for (const id of ids) {
+          location.hash = `#components/${id}`;
+          let preview;
+          for (let wait = 0; !(preview = document.querySelector(`[id="${id}"] > .catalog-preview`)) && wait < 300; wait++) await frame();
+          await frame();
+          await frame();
+          const box = preview.parentElement.getBoundingClientRect();
+          const paintRight = preview.getBoundingClientRect().right + preview.scrollWidth - preview.clientWidth;
+          samples.push({ id, width: box.width, height: box.height, overflow: Math.max(0, paintRight - box.right), documentOverflow: document.documentElement.scrollWidth > innerWidth });
+        }
+        return samples;
+      }, ids);
       const initial = await inspect();
       assert.equal(initial.length, 91, 'The sweep covers every current catalog sample');
       const baseline = Object.fromEntries(initial.map(item => [item.id, item.overflow]));
@@ -816,9 +827,8 @@ for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const state = `${preset}/${scope}`;
           for (const item of await inspect()) {
-            if (item.width <= 0 || item.height <= 0 || item.overflow > Math.max(1, baseline[item.id])) failures.push({ state, ...item, baseline: baseline[item.id] });
+            if (item.width <= 0 || item.height <= 0 || item.overflow > Math.max(1, baseline[item.id]) || item.documentOverflow) failures.push({ state, ...item, baseline: baseline[item.id] });
           }
-          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) failures.push({ state, documentOverflow: true });
           await openLookPanel(page);
         }
       }
@@ -898,9 +908,8 @@ for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames 
 for (const theme of ['light', 'dark']) test(`Native select options stay readable and usable through frame changes in ${theme}`, async () => {
   const frameGroups = [['solid', 'pixel'], ['manga', 'brush']];
   const mins = await Promise.all(frameGroups.map(async (frames, gIdx) => {
-    const page = await open('components', 1440, theme);
+    const page = await open('components/table', 1440, theme);
     try {
-      await page.locator('[data-pane-id="table"]').scrollIntoViewIfNeeded();
       const select = page.getByRole('combobox', { name: 'Header', exact: true });
       const table = page.getByRole('table', { name: 'Memory comparison', exact: true });
       let minimum = Infinity;
@@ -964,7 +973,7 @@ for (const width of [390, 1440]) test(`Navigation stays reachable on Intro and a
     const phone = width < 700;
     const expanded = 'Collapse navigation';
     const collapsed = phone ? 'Browse' : 'Expand navigation';
-    const nav = page.getByRole('navigation', { name: 'Component categories', exact: true });
+    const nav = page.getByRole('navigation', { name: 'All components', exact: true });
     // A desktop Intro is the home and has no sidebar; a phone opens the drawer.
     if (phone) {
       await page.getByRole('button', { name: collapsed, exact: true }).click();
