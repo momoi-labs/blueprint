@@ -46,7 +46,7 @@ async function visit(run, { width = 1280, search = "" } = {}) {
 
 const read = page => page.evaluate(() => {
   const main = document.querySelector(".catalog-main");
-  const shown = element => element.checkVisibility();
+  const shown = element => element.checkVisibility({ visibilityProperty: true });
   const text = element => element?.textContent.trim() ?? null;
   const catalog = main.querySelector(":scope > [aria-label='Components']");
   const top = document.querySelector(".catalog-header [aria-label='Preview pages']");
