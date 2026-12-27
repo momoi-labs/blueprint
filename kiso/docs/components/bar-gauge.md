@@ -23,6 +23,19 @@ its own name and value text. Labels and numbers remain visible. There is no
 hover requirement, animation, or keyboard interaction. Wrap long labels and
 keep values aligned. Color does not encode the identity of a row.
 
+## When to use
+
+- To compare current measurements that share one unit and one maximum.
+- When the reader needs both the exact value and its size against the others.
+
+## When NOT to use
+
+- Do not use when the task requires history; use [Chart](chart.md).
+- Do not use for one measurement; use [Meter](meter.md).
+- Do not use for values in different units or with different limits; use a
+  [Meter](meter.md) for each.
+- Do not use for records with several fields; use [Table](table.md).
+
 ## Tokens and implementation
 
 Use Meter's track and fill tokens, `--spacing-md` between rows, and

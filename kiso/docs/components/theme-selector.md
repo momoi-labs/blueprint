@@ -136,6 +136,12 @@ puts the theme before back. Dark is the default; see
 [terminal interfaces](../terminal-interfaces.md#color). For a single row of
 accents without the mode, use [Accent selector](accent-selector.md).
 
+## When to use
+
+- In settings, for the choice between following the system, light and dark.
+- `compact` in a settings row, `cards` in appearance settings where comparing
+  the themes helps the choice.
+
 ## When NOT to use
 
 - A single "dark mode" Switch. A boolean cannot express "follow the system",

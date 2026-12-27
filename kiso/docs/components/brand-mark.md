@@ -29,6 +29,19 @@ consumer passes a different value. Keep the product name visible beside it.
 Do not put interactive or focusable content inside the mark. If the brand
 navigates, wrap the mark and product name together in a Link.
 
+## When to use
+
+- Beside the product name in a sidebar, a header or a login page.
+- With one letter, or one inline SVG when the product has a glyph.
+
+## When NOT to use
+
+- Do not use without the product name beside it. The mark is hidden from
+  assistive technology.
+- Do not use for a person, a status or a count; use [Badge](badge.md) or
+  [Dot](dot.md) for status.
+- Do not use as a button; use [IconButton](icon-button.md).
+
 ## Token consumption
 
 The existing `.brand-mark` CSS remains unchanged. Grid placement centers the

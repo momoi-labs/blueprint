@@ -22,6 +22,21 @@ summary in DOM order. Keep heading levels appropriate to the surrounding page.
 On a coarse pointer, the summary is at least the minimum touch target height.
 Do not animate the content or add redundant expanded-state ARIA.
 
+## When to use
+
+- For related detail that most readers can skip, such as advanced options or
+  raw output.
+- When several sections may stay open at the same time.
+
+## When NOT to use
+
+- Do not hide content that people need to finish the task or to understand an
+  error; show it, or use [Alert](alert.md).
+- Do not use for peer views where only one shows at a time; use
+  [Tabs](tabs.md).
+- Do not use between table rows; expand a row as [Table](table.md) describes.
+- Do not use for a list of actions; use [DropdownMenu](dropdown-menu.md).
+
 ## Print
 
 Paper cannot be opened, so a closed Disclosure prints its content in

@@ -109,6 +109,21 @@ focus follow [PaneGrid](pane-grid.md#accessibility); [Expand](#expand) adds
 order, so reading, focus and visual order agree. Give the grid an
 `aria-label` or a `title`, and each panel a meaningful title.
 
+## When to use
+
+- For metric panels that people read together, such as Charts, Stats and
+  Meters.
+- When people move and resize panels and the product keeps their layout.
+- When a panel gains from opening in a larger view.
+
+## When NOT to use
+
+- Do not use for panes that do not hold metrics; use
+  [PaneGrid](pane-grid.md).
+- Do not use for two panes that share one workspace; use [Split](split.md).
+- Do not use for a list of records; use [Table](table.md).
+- Do not use for one Chart or one Stat; place it on the page.
+
 ## Tokens and composition
 
 Gaps use `--presentation-grid-gap`. It resolves to `--spacing-lg` in the

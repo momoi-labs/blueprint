@@ -49,6 +49,24 @@ labels become buttons with pressed state from `highlightSeries`. Selection
 emphasizes a series without hiding values. The table scrolls horizontally inside its frame at narrow
 widths. Numbered labels, highlighting, and the exact sample table supplement color.
 
+## When to use
+
+- With a [Chart](chart.md), to identify each series and read its summary
+  without hovering.
+- `table` to compare statistics between series, `inline` when only the
+  current values matter, `sidebar` to read the inspected sample beside the
+  plot.
+- With percentiles, for latency, cost and other spiky measures.
+
+## When NOT to use
+
+- Do not use as a replacement for the exact samples; Chart keeps its own
+  table of them.
+- Do not use for current measurements without a Chart; use
+  [BarGauge](bar-gauge.md).
+- Do not use for records or for columns that are not series statistics; use
+  [Table](table.md).
+
 ## Tokens and implementation
 
 Text uses `--color-foreground` and `--color-muted-foreground`. Borders use

@@ -249,6 +249,22 @@ timestamps, and visible dates appear when the interval crosses a day. In
 live mode, the accessible name carries what the tooltip's timeline shows;
 nothing lives only in the tooltip.
 
+## When to use
+
+- When several panels show the same interval and change together.
+- `artifact` for a collected run with fixed bounds, `live` for a console that
+  polls and can be paused.
+- When people need both quick presets and exact start and end times.
+
+## When NOT to use
+
+- Do not use to choose how often data refreshes; it sets the interval that is
+  shown.
+- Do not use for one date in a record, such as an expiry; use
+  [Input](input.md).
+- Do not use for a single bounded number; use [Slider](slider.md) or
+  [Stepper](stepper.md).
+
 ## Tokens and implementation
 
 Use existing Button, Input, Popover, Tooltip, and Separator tokens. Use

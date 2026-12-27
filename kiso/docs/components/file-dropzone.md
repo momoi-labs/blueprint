@@ -54,6 +54,22 @@ ARIA references. Invalid input exposes `aria-invalid`. Do not hide the native
 input with `display: none`, and do not nest other interactive controls in the
 target. Use separate actions for removal and submission.
 
+## When to use
+
+- For choosing one or more local files that the application then reads or
+  uploads.
+- When people may drag a file in as well as open the native picker.
+- When the accepted types are known, so a wrong file is rejected with a reason.
+
+## When NOT to use
+
+- Do not use for text or code that people type or paste; use
+  [Textarea](textarea.md) or [CodeEditor](code-editor.md).
+- Do not use for the path of a file on a server; use [Input](input.md).
+- Do not use to choose a directory; directory traversal is not supported.
+- Do not use as the list of chosen files or as upload progress. Show both
+  outside the target, with [Progress](meter.md) for the transfer.
+
 ## Terminal
 
 A terminal has no drop target, so `tui-kiso` has no FileDropzone. Use an

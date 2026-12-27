@@ -135,6 +135,23 @@ Compose the existing chip, input, button, and menu surfaces. Consume
 Use the existing spacing, radius, font, and shadow tokens. No new palette or
 spacing scale is introduced.
 
+## When to use
+
+- For a search over known fields that needs comparisons, lists of values or
+  missing values.
+- When conditions combine with `AND`, `OR` and groups.
+- When people edit one part of a condition and keep the rest.
+
+## When NOT to use
+
+- Do not use for a plain text query; use [Search](search.md).
+- Do not use for a list of values with settings, such as dependencies; use
+  [ChipInput](chip-input.md).
+- Do not use for one choice from a known set; use [Select](select.md) or
+  [Combobox](combobox.md).
+- Do not use for arbitrary SQL or a query language. The grammar has no
+  functions, `NOT` groups or comparisons between fields.
+
 ## Terminal
 
 In a terminal, FilterInput is `tui-kiso` `FilterInput`: a text filter
