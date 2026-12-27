@@ -5,7 +5,7 @@ import {
   DiagramNodeGroup, DiagramSection, StatusBadge,
   type DiagramShadowStyle, type DiagramArrow, type DiagramBackground, type DiagramBorderStyle, type DiagramCrossings, type DiagramEdgeShape, type DiagramLabels, type DiagramCornerMarks, type DiagramCornerSize, type DiagramCornerStyle,
 } from "@momoi-labs/kiso-react";
-import { DemoChoice, DemoSettings, DemoSettingsHint, useDemoOptions } from "../demo-settings";
+import { DemoChoice, DemoSettings, useDemoOptions } from "../demo-settings";
 
 const backgrounds: [DiagramBackground, string][] = [
   ["construction", "Construction lines"], ["solid", "Solid"], ["dots", "Dot grid"], ["grid", "Fine grid"],
@@ -27,7 +27,7 @@ export function DiagramDemo() {
   // Keys are Diagram props, so a copied look reads as the props to set.
   const [options, setOptions] = useDemoOptions<DiagramOptions>("diagram", { crossings: "none", labels: "auto", edges: "orthogonal", direction: "right" });
   const { background, strength, borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle, crossings, labels, edges: shape, arrow, direction: layout } = options;
-  const [example, setExample] = useState("basic");
+  const [example, setExample] = useState("groups");
   const frame = { borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle };
   const edges = { crossings, labels, edges: shape, arrow };
   return (
@@ -35,30 +35,29 @@ export function DiagramDemo() {
       <DemoSettings title="Diagram">
         <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle }}
           onChange={(value) => setOptions({ borderStyle: value as DiagramBorderStyle | undefined })} />
-        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]}
+        <DemoChoice label="Node shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]}
           onChange={value => setOptions({ shadowStyle: value as DiagramShadowStyle | undefined })} />
         <DemoChoice label="Node corners" kind="corner" inherit value={cornerStyle} options={corners} with={{ border: borderStyle }}
           onChange={(value) => setOptions({ cornerStyle: value as DiagramCornerStyle | undefined })} />
-        <DemoChoice label="Node corner size" kind="cornerSize" inherit value={cornerSize} options={sizes}
+        <DemoChoice label="Node corner size" inherit value={cornerSize} options={sizes}
           onChange={(value) => setOptions({ cornerSize: value as DiagramCornerSize | undefined })} />
         <DemoChoice label="Node corner marks" kind="marks" inherit value={cornerMarks} options={marks} with={{ border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerMarks: value as DiagramCornerMarks | undefined })} />
-        <DemoChoice label="Background" kind="background" inherit value={background} options={backgrounds} with={{ strength }}
+        <DemoChoice label="Background" inherit value={background} options={backgrounds}
           onChange={(value) => setOptions({ background: value as DiagramBackground | undefined })} />
-        <DemoChoice label="Strength" kind="strength" inherit value={strength} options={[["quiet", "Quiet"], ["visible", "Visible"]]} with={{ background }}
+        <DemoChoice label="Strength" inherit value={strength} options={[["quiet", "Quiet"], ["visible", "Visible"]]}
           onChange={(value) => setOptions({ strength: value as "quiet" | "visible" | undefined })} />
-        <DemoChoice label="Crossings" kind="custom" value={crossings} options={crossingOptions} previews={crossingPreviews}
+        <DemoChoice label="Crossings" value={crossings} options={crossingOptions}
           onChange={(value) => setOptions({ crossings: (value ?? "none") as DiagramCrossings })} />
-        <DemoChoice label="Edge labels" kind="custom" value={labels} options={labelOptions} previews={labelPreviews}
+        <DemoChoice label="Edge labels" value={labels} options={labelOptions}
           onChange={(value) => setOptions({ labels: (value ?? "auto") as DiagramLabels })} />
-        <DemoChoice label="Edge shape" kind="custom" value={shape} options={shapeOptions} previews={shapePreviews}
+        <DemoChoice label="Edge shape" value={shape} options={shapeOptions}
           onChange={(value) => setOptions({ edges: (value ?? "orthogonal") as DiagramEdgeShape })} />
-        <DemoChoice label="Arrowhead" kind="custom" inherit value={arrow} options={arrowOptions} previews={arrowPreviews}
+        <DemoChoice label="Arrowhead" inherit value={arrow} options={arrowOptions}
           onChange={(value) => setOptions({ arrow: value as DiagramArrow | undefined })} />
-        <DemoChoice label="Layout" kind="custom" value={layout} options={layoutOptions} previews={layoutPreviews}
+        <DemoChoice label="Layout" value={layout} options={layoutOptions}
           onChange={(value) => setOptions({ direction: (value ?? "right") as Layout })} />
       </DemoSettings>
-      <DemoSettingsHint title="Diagram" />
       {/* One store, Varejo, in three examples that build on each other: its
           service, the database cluster behind it, and the service summary a
           reader works with. One at a time, so the page stays short. */}
@@ -198,41 +197,12 @@ type ExampleProps = {
   edges: { crossings: DiagramCrossings; labels: DiagramLabels; edges: DiagramEdgeShape; arrow?: DiagramArrow };
 };
 
-// Small drawings of each edge option, for the gallery's Appearance panel.
 const crossingOptions: [DiagramCrossings, string][] = [["none", "None"], ["hop", "Hop"], ["gap", "Gap"]];
 const labelOptions: [DiagramLabels, string][] = [["auto", "Auto"], ["horizontal", "Horizontal"], ["vertical", "Vertical"]];
-const sketch = (children: ReactNode) => (
-  <svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">{children}</svg>
-);
-const crossingPreviews: Record<DiagramCrossings, ReactNode> = {
-  none: sketch(<><path d="M 4 16 H 44" opacity=".5" /><path d="M 24 3 V 29" /></>),
-  hop: sketch(<><path d="M 4 16 H 44" opacity=".5" /><path d="M 24 3 V 12 A 4 4 0 0 1 24 20 V 29" /></>),
-  gap: sketch(<><path d="M 4 16 H 19 M 29 16 H 44" opacity=".5" /><path d="M 24 3 V 29" /></>),
-};
-const labelPreviews: Record<DiagramLabels, ReactNode> = {
-  auto: sketch(<><path d="M 14 3 V 9 M 14 23 V 29" /><path d="M 14 11 V 21" strokeWidth="3" opacity=".6" /><path d="M 28 16 H 44" /><path d="M 30 10 H 42" strokeWidth="3" opacity=".6" /></>),
-  horizontal: sketch(<><path d="M 14 3 V 12 M 14 20 V 29" /><path d="M 7 16 H 21" strokeWidth="3" opacity=".6" /><path d="M 28 16 H 44" /><path d="M 30 10 H 42" strokeWidth="3" opacity=".6" /></>),
-  vertical: sketch(<><path d="M 14 3 V 9 M 14 23 V 29" /><path d="M 14 11 V 21" strokeWidth="3" opacity=".6" /><path d="M 34 3 V 9 M 34 23 V 29" /><path d="M 34 11 V 21" strokeWidth="3" opacity=".6" /></>),
-};
 
 const shapeOptions: [DiagramEdgeShape, string][] = [["orthogonal", "Orthogonal"], ["curve", "Curve"], ["straight", "Straight"], ["sketch", "Sketch"]];
-const shapePreviews: Record<DiagramEdgeShape, ReactNode> = {
-  orthogonal: sketch(<path d="M 4 6 H 18 Q 24 6 24 12 V 20 Q 24 26 30 26 H 44" />),
-  curve: sketch(<path d="M 4 6 C 28 6 20 26 44 26" />),
-  straight: sketch(<path d="M 4 6 L 44 26" />),
-  sketch: sketch(<path d="M 4 6.5 C 9 5.4 14 6.8 18.5 6 Q 24 6.2 23.6 12 C 24.6 15 23.4 18 24.3 20.5 Q 24 26 30 26.3 C 35 25.4 39 26.8 44 26" />),
-};
 // Unset follows the shape: a triangle, or the sketched head on a sketch.
 const arrowOptions: [DiagramArrow, string][] = [["triangle", "Triangle"], ["chevron", "Chevron"], ["stealth", "Stealth"], ["dot", "Dot"], ["sketch", "Sketched"], ["none", "None"]];
-const head = (children: ReactNode) => sketch(<><path d="M 4 16 H 40" />{children}</>);
-const arrowPreviews: Record<DiagramArrow, ReactNode> = {
-  triangle: head(<path d="M 36 11 L 45 16 L 36 21 z" fill="currentColor" stroke="none" />),
-  chevron: head(<path d="M 37 11 L 45 16 L 37 21" strokeLinejoin="round" />),
-  stealth: head(<path d="M 35 11 L 45 16 L 35 21 L 38 16 z" fill="currentColor" stroke="none" />),
-  dot: head(<circle cx="41" cy="16" r="3.5" fill="currentColor" stroke="none" />),
-  sketch: head(<path d="M 36 11.5 Q 40 13 45 16.4 M 37 21 Q 40.5 18 45.4 15.6" />),
-  none: sketch(<path d="M 4 16 H 44" />),
-};
 
 // Every example in each layout. Stages are columns left to right, rows top
 // to bottom, and bands on shared columns in a grid. The cluster's sites and
@@ -258,11 +228,6 @@ export const diagramShareOptions: Record<keyof DiagramOptions, readonly string[]
   borderStyle: values(borders), cornerStyle: values(corners), cornerSize: values(sizes), cornerMarks: values(marks),
   background: values(backgrounds), strength: ["quiet", "visible"], crossings: values(crossingOptions), labels: values(labelOptions),
   edges: values(shapeOptions), arrow: values(arrowOptions), direction: values(layoutOptions),
-};
-const layoutPreviews: Record<Layout, ReactNode> = {
-  right: sketch(<><rect x="3" y="12" width="10" height="8" rx="1" /><rect x="35" y="4" width="10" height="8" rx="1" /><rect x="35" y="20" width="10" height="8" rx="1" /><path d="M 13 16 H 24 M 24 8 V 24 M 24 8 H 35 M 24 24 H 35" opacity=".6" /></>),
-  down: sketch(<><rect x="18" y="3" width="12" height="7" rx="1" /><rect x="6" y="22" width="12" height="7" rx="1" /><rect x="30" y="22" width="12" height="7" rx="1" /><path d="M 24 10 V 16 M 12 16 H 36 M 12 16 V 22 M 36 16 V 22" opacity=".6" /></>),
-  grid: sketch(<><rect x="2" y="2" width="44" height="13" rx="2" opacity=".5" /><rect x="2" y="17" width="44" height="13" rx="2" opacity=".5" /><rect x="7" y="5" width="10" height="7" rx="1" /><rect x="31" y="5" width="10" height="7" rx="1" /><rect x="7" y="20" width="10" height="7" rx="1" /><path d="M 17 8.5 H 31 M 12 12 V 20" opacity=".8" /></>),
 };
 
 const edgeKey = <>

@@ -1,7 +1,7 @@
 import { ApplicationShell, BrandMark, TerminalIcon, ThemeSelector } from "@momoi-labs/kiso-react";
-import type { DemoProps } from "./demo-props";
+import type { GalleryLook } from "./demo-props";
 
-export function SidebarDemo({ theme, onThemeChange }: DemoProps) {
+export function SidebarDemo({ theme, onThemeChange }: GalleryLook) {
   return (
     <ApplicationShell
       collapsible

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Form, FormActions, FormField } from "@momoi-labs/kiso-react";
+import { DemoOptionBar } from "../demo-settings";
 
 type Status = "idle" | "saving" | "error" | "success";
 
@@ -55,13 +56,14 @@ export function FormActionsDemo() {
     idle: undefined, dirty: "Unsaved changes.",
     saving: "Saving changes. Please wait.", error: "Changes could not be saved. Try again.", success: "Changes saved.",
   };
-  return <Card><Form onSubmit={event => { event.preventDefault(); setState("success"); }} aria-label="FormActions preview">
-    <div className="form-body"><div className="field"><label htmlFor={id}>Preview state</label>
+  return <div className="stack">
+    <DemoOptionBar title="FormActions"><div className="field"><label htmlFor={id}>Preview state</label>
       <select className="select" id={id} value={state} onChange={event => setState(event.target.value)}>
         <option value="idle">No message</option><option value="dirty">Unsaved changes</option>
         <option value="saving">Saving</option><option value="error">Error</option><option value="success">Saved</option>
       </select>
-    </div></div>
+    </div></DemoOptionBar>
+    <Card><Form onSubmit={event => { event.preventDefault(); setState("success"); }} aria-label="FormActions preview">
     <FormActions tone={state === "error" ? "danger" : state === "dirty" ? "warning" : "neutral"} message={messages[state]}>
       {(state === "dirty" || state === "error") && <Button variant="ghost" onClick={() => setState("idle")}>Discard changes</Button>}
       <Button type="submit" variant="primary" disabled={state === "saving" || state === "success"}
@@ -69,5 +71,6 @@ export function FormActionsDemo() {
         {state === "saving" ? "Saving..." : "Save changes"}
       </Button>
     </FormActions>
-  </Form></Card>;
+    </Form></Card>
+  </div>;
 }

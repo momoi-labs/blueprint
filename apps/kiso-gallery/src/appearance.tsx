@@ -111,14 +111,14 @@ export function PresetPicker({ id, value, onChange, current }: {
 
 export const PresetComparison = createContext<{ toggle: ReactNode; controls?: ReactNode } | null>(null);
 
-export function VisualSelector<T extends string>({ label, value, options, onChange, preview, disabled = false, disabledOptions = [], layout = "compact" }: {
+export function VisualSelector<T extends string>({ label, value, options, onChange, preview, disabled = false, disabledOptions = [] }: {
   label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void;
-  preview: (value: T) => ReactNode; disabled?: boolean; disabledOptions?: readonly T[]; layout?: "compact" | "wide" | "scope";
+  preview: (value: T) => ReactNode; disabled?: boolean; disabledOptions?: readonly T[];
 }) {
   const name = useId();
   return <fieldset className="appearance-choices" disabled={disabled}>
     <legend className="t-label">{label}</legend>
-    <div className={`appearance-options appearance-options-${layout}`}>
+    <div className="appearance-options appearance-options-compact">
       {options.map(([key, text]) => <label className="appearance-option" key={key}>
         <input type="radio" name={name} value={key} checked={value === key} disabled={disabledOptions.includes(key)} onChange={() => onChange(key)} />
         <span className="appearance-option-body">

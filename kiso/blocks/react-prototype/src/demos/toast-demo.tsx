@@ -1,7 +1,7 @@
 import { useId } from "react";
-import { Button, CodeBlock, Toasts, useToast } from "@momoi-labs/kiso-react";
+import { Button, CodeBlock, useToast } from "@momoi-labs/kiso-react";
 import { tsx } from "../code-highlight";
-import { useDemoOptions } from "../demo-settings";
+import { DemoOptionBar, useDemoOptions } from "../demo-settings";
 
 type ToastOptions = {
   variant: "neutral" | "success" | "warning" | "error";
@@ -42,7 +42,7 @@ function ShowToast({ options }: { options: ToastOptions }) {
   return <Button onClick={() => notify(options.variant, title, body, loud ? { appearance: "loud", pulse: options.pulse === "on" } : undefined)}>Show toast</Button>;
 }
 
-export function ToastDemo({ usage = false }: { usage?: boolean }) {
+export function ToastDemo() {
   const id = useId();
   const [options, setOptions] = useDemoOptions<ToastOptions>("toast", { variant: "success", appearance: "default", pulse: "off" });
   const loud = options.appearance === "loud";
@@ -54,17 +54,15 @@ export function ToastDemo({ usage = false }: { usage?: boolean }) {
     </div>
   );
   return <div className="stack">
-    <div className="demo-settings-inline demo-control-bar" role="group" aria-label="Toast options">
+    <DemoOptionBar title="Toast">
       {select("variant", "Severity", [["neutral", "Neutral"], ["success", "Success"], ["warning", "Warning"], ["error", "Error"]])}
       {select("appearance", "Appearance", [["default", "Default"], ["loud", "Loud"]])}
       {select("pulse", "Icon pulse", [["off", "Off"], ["on", "On"]], !loud)}
-    </div>
-    <Toasts duration={5000}>
-      <div className="demo-row"><ShowToast options={options} /></div>
-    </Toasts>
-    {usage && <details className="catalog-code">
+    </DemoOptionBar>
+    <div className="demo-row"><ShowToast options={options} /></div>
+    <details className="catalog-code">
       <summary>Usage example</summary>
       <CodeBlock code={toastSnippet(options)} highlight={tsx} title="React / TSX" copy="example" />
-    </details>}
+    </details>
   </div>;
 }

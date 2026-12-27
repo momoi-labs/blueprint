@@ -5,6 +5,7 @@ import {
   SelectTrigger, SelectValue, Spinner, Steps, Switch, Textarea,
   type RadioGroupProps, type StepsItem,
 } from "@momoi-labs/kiso-react";
+import { DemoOptionBar } from "../demo-settings";
 import "./guided-input-demo.css";
 
 const sampleSteps: StepsItem[] = [
@@ -42,11 +43,15 @@ export function StepsDemo() {
   }
 
   return <div className="stack">
-    <div className="demo-row">
-      <label htmlFor={id}>Orientation <select id={id} className="select" value={orientation} onChange={e => setOrientation(e.target.value as typeof orientation)}><option>horizontal</option><option>vertical</option></select></label>
+    <DemoOptionBar title="Steps">
+      <label className="field" htmlFor={id}>Orientation<select id={id} className="select" value={orientation} onChange={e => setOrientation(e.target.value as typeof orientation)}><option>horizontal</option><option>vertical</option></select></label>
       <div className="row"><Switch id={`${id}-compact`} checked={responsive} onCheckedChange={setResponsive} /><Label htmlFor={`${id}-compact`}>Compact in narrow containers</Label></div>
-    </div>
+    </DemoOptionBar>
     <Steps label="Example progress" items={items} current={current} orientation={orientation} responsive={responsive} onStepChange={setCurrent} />
+    <div className="steps-demo-narrow">
+      <h3 className="t-label">In a narrow container</h3>
+      <Steps label="Example progress in a narrow container" items={items} current={current} orientation={orientation} responsive={responsive} onStepChange={setCurrent} />
+    </div>
     <div className="row-wrap">
       <Button disabled={index === 0} onClick={() => setCurrent(items[finished ? items.length - 1 : index - 1]!.id)}>Back</Button>
       <Button variant="primary" disabled={finished} onClick={advance}>
@@ -65,10 +70,10 @@ export function RadioGroupDemo() {
   const [large, setLarge] = useState(true);
   const id = useId();
   return <div className="stack"><form className="stack" onSubmit={e => { e.preventDefault(); setConfirmed(value); }}>
-    <div className="demo-row">
-      <label htmlFor={id}>Presentation <select id={id} className="select" value={variant} onChange={e => setVariant(e.target.value as typeof variant)}><option value="default">Standard</option><option value="tiles">Tiles</option><option value="segmented">Segmented</option></select></label>
+    <DemoOptionBar title="RadioGroup">
+      <label className="field" htmlFor={id}>Presentation<select id={id} className="select" value={variant} onChange={e => setVariant(e.target.value as typeof variant)}><option value="default">Standard</option><option value="tiles">Tiles</option><option value="segmented">Segmented</option></select></label>
       <div className="row"><Switch id={`${id}-xl`} checked={large} onCheckedChange={setLarge} /><Label htmlFor={`${id}-xl`}>XL controls</Label></div>
-    </div>
+    </DemoOptionBar>
     <RadioGroup label="Output format" description="Choose a format, then confirm." name="format" value={value} onValueChange={setValue} variant={variant} controlSize={large ? "xl" : "md"}>
       <RadioGroupItem value="compact" label="Compact" description="A short summary." />
       <RadioGroupItem value="full" label="Full" description="Include all details." />
@@ -115,11 +120,11 @@ export function FileDropzoneDemo() {
   const [multiple, setMultiple] = useState(false);
   const id = useId();
   return <div className="stack">
-    <div className="demo-row">
+    <DemoOptionBar title="FileDropzone">
       <div className="row"><Switch id={`${id}-disabled`} checked={disabled} onCheckedChange={setDisabled} /><Label htmlFor={`${id}-disabled`}>Disabled</Label></div>
       <div className="row"><Switch id={`${id}-multiple`} checked={multiple} onCheckedChange={setMultiple} /><Label htmlFor={`${id}-multiple`}>Allow multiple files</Label></div>
-    </div>
-    <FileDropzone label="Choose a file" description="Choose or drop a .txt or .png file. Files stay in this browser." accept=".txt,.png,text/plain,image/png" multiple={multiple} disabled={disabled} onFilesSelected={setFiles} />
+    </DemoOptionBar>
+    <FileDropzone label={multiple ? "Choose files" : "Choose a file"} description={`Choose or drop ${multiple ? ".txt or .png files" : "a .txt or .png file"}. Files stay in this browser.`} accept=".txt,.png,text/plain,image/png" multiple={multiple} disabled={disabled} onFilesSelected={setFiles} />
     <div role="status">{files.length ? files.map(file => file.name).join(", ") : "No files selected."}</div>
     {files.length > 0 && <Button onClick={() => setFiles([])}>Clear selection</Button>}
   </div>;

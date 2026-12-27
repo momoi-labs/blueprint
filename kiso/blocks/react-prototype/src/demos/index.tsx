@@ -67,11 +67,11 @@ import { ThemeSelectorDemo } from "./theme-selector-demo";
 import { ToastDemo } from "./toast-demo";
 import { TooltipDemo } from "./tooltip-demo";
 import { ValidationMessageDemo } from "./validation-message-demo";
-import type { DemoProps } from "./demo-props";
+import type { GalleryLook } from "./demo-props";
 
 // Catalogue previews. Every entry renders the published component, so the
 // gallery cannot drift from what @momoi-labs/kiso-react ships.
-const demos: Record<CatalogId, ComponentType<DemoProps>> = {
+const demos: Record<CatalogId, ComponentType<GalleryLook>> = {
   steps: StepsDemo,
   "radio-group": RadioGroupDemo,
   "file-dropzone": FileDropzoneDemo,
@@ -165,7 +165,7 @@ const demos: Record<CatalogId, ComponentType<DemoProps>> = {
   "command-palette": CommandPaletteDemo,
 };
 
-export const Demo = memo(function Demo({ id, ...props }: DemoProps & { id: CatalogId }) {
+export const Demo = memo(function Demo({ id, ...props }: GalleryLook & { id: CatalogId }) {
   const Component = demos[id];
   return <Component {...props} />;
 });

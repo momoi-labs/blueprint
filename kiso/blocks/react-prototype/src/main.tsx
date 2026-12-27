@@ -1,8 +1,9 @@
 // Kiso component gallery: a throwaway preview of @momoi-labs/kiso-react.
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { DemoOptionsContext, type DemoOptions } from "./demo-settings";
 import { ComponentGallery } from "./gallery";
-import { type Accent } from "@momoi-labs/kiso-react";
+import { Toasts, type Accent } from "@momoi-labs/kiso-react";
 import "@momoi-labs/kiso-react/styles.css";
 import "./gallery.css";
 
@@ -12,6 +13,14 @@ function App() {
   );
   const [theme, setTheme] = useState("system");
   const [accent, setAccent] = useState<Accent>("violet");
+  const [options, setOptions] = useState<DemoOptions>({});
+  const demoOptions = useMemo(() => ({
+    options,
+    setOptions: (scope: string, patch: Record<string, string | undefined>) => setOptions((current) => ({
+      ...current,
+      [scope]: Object.fromEntries(Object.entries({ ...current[scope], ...patch }).filter(([, value]) => value !== undefined)) as Record<string, string>,
+    })),
+  }), [options]);
 
   useEffect(() => {
     const navigate = () =>
@@ -30,18 +39,20 @@ function App() {
   }, [accent]);
 
   return (
-    <ComponentGallery
-      route={route}
-      theme={theme}
-      onThemeChange={setTheme}
-      accent={accent}
-      onAccentChange={setAccent}
-    />
+    <DemoOptionsContext.Provider value={demoOptions}>
+      <ComponentGallery
+        route={route}
+        theme={theme}
+        onThemeChange={setTheme}
+        accent={accent}
+        onAccentChange={setAccent}
+      />
+    </DemoOptionsContext.Provider>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Toasts><App /></Toasts>
   </StrictMode>,
 );

@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { Alert, AlertCode, AlertContent, AlertDetails, AlertEvidence, AlertHelp, AlertLabel, AlertLine, AlertMessage, AlertNote, Button, CodeBlock, type AlertTape } from "@momoi-labs/kiso-react";
 import { tsx } from "../code-highlight";
-import { useDemoOptions } from "../demo-settings";
+import { DemoOptionBar, useDemoOptions } from "../demo-settings";
 
 type AlertOptions = {
   appearance: "tinted" | "rail" | "loud";
@@ -108,7 +108,7 @@ export function alertSnippet({ appearance, variant, tape, animated, pulse, place
   ].join("\n");
 }
 
-export function AlertDemo({ usage = false }: { usage?: boolean }) {
+export function AlertDemo() {
   const id = useId();
   const [stored, setOptions] = useDemoOptions<AlertOptions>("alert", { appearance: "tinted", variant: "info", tape: "default", animated: "off", pulse: "off", placement: "inline", side: "top", extras: "off", content: "simple" });
   const options = { ...stored, content: legacyContent[stored.content] ?? stored.content };
@@ -117,6 +117,7 @@ export function AlertDemo({ usage = false }: { usage?: boolean }) {
   const [next, setNext] = useState(1);
   const SeverityIcon = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleX }[severity];
   const loud = appearance === "loud";
+  const taped = loud && tape !== "none" && (tape !== "default" || severity === "warning" || severity === "error");
   const full = loud || placement === "overlay" || extras === "on" || content === "full";
   const select = <K extends keyof AlertOptions>(key: K, label: string, values: readonly (readonly [AlertOptions[K], string])[], disabled = false) => (
     <div className="field"><label htmlFor={`${id}-${key}`}>{label}</label>
@@ -128,17 +129,17 @@ export function AlertDemo({ usage = false }: { usage?: boolean }) {
   const show = () => { setShown(current => placement === "overlay" ? [...current, next] : [next]); setNext(n => n + 1); };
   const d = diagnostics[severity];
   return <div className="stack">
-    <div className="demo-settings-inline demo-control-bar" role="group" aria-label="Alert options">
+    <DemoOptionBar title="Alert">
       {select("appearance", "Appearance", [["tinted", "Tinted"], ["rail", "Start border"], ["loud", "Loud"]])}
       {select("variant", "Severity", [["info", "Info"], ["success", "Success"], ["warning", "Warning"], ["error", "Error"]])}
       {select("tape", "Tape", [["default", "Default"], ["top", "Top"], ["start", "Start"], ["top-bottom", "Top and bottom"], ["start-end", "Start and end"], ["none", "None"]], !loud)}
-      {select("animated", "Animated tape", [["off", "Off"], ["on", "On"]], !loud)}
+      {select("animated", "Animated tape", [["off", "Off"], ["on", "On"]], !taped)}
       {select("pulse", "Icon pulse", [["off", "Off"], ["on", "On"]], !loud)}
       {select("placement", "Placement", [["inline", "Inline"], ["overlay", "Overlay"]])}
       {select("side", "Position", [["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], placement !== "overlay")}
       {select("extras", "Details and dismiss", [["off", "Off"], ["on", "On"]], loud || placement === "overlay" || content === "full")}
       {select("content", "Content", [["simple", "Simple"], ["detailed", "Detailed"], ["full", "Full"]])}
-    </div>
+    </DemoOptionBar>
     {shown.map(key => (
       <Alert
         key={`${key}-${placement}-${side}`}
@@ -183,9 +184,9 @@ export function AlertDemo({ usage = false }: { usage?: boolean }) {
     {(placement === "overlay" || shown.length === 0) && <div className="demo-row">
       <Button onClick={show}>{placement === "overlay" ? (shown.length ? "Show another overlay alert" : "Show overlay alert") : "Show the alert again"}</Button>
     </div>}
-    {usage && <details className="catalog-code">
+    <details className="catalog-code">
       <summary>Usage example</summary>
       <CodeBlock code={alertSnippet(options)} highlight={tsx} title="React / TSX" copy="example" />
-    </details>}
+    </details>
   </div>;
 }
