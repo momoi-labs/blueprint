@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 
 const active = new Map<string, () => void>();
-const scrollSelector = ".sidebar-body, .appearance-controls-scroll";
+const scrollSelector = ".sidebar-body";
 
 function parseDuration(value: string) {
   return parseFloat(value) * (value.endsWith("ms") ? 1 : 1000);
