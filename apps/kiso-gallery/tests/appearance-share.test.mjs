@@ -133,7 +133,7 @@ test("a bad demo option is skipped and the rest applies", () => {
 
 test("every demo with options in the panel keeps them where Share can read them", () => {
   const folder = new URL("../../../kiso/blocks/react-prototype/src/", import.meta.url);
-  const demos = readdirSync(folder).filter(file => file.endsWith(".tsx") && readFileSync(new URL(file, folder), "utf8").includes("<DemoSettings "));
+  const demos = readdirSync(folder, { recursive: true }).filter(file => file.endsWith(".tsx") && readFileSync(new URL(file, folder), "utf8").includes("<DemoSettings "));
   assert(demos.length >= 7);
   for (const file of demos) assert.match(readFileSync(new URL(file, folder), "utf8"), /useDemoOptions</, `${file} keeps panel options in local state`);
 });

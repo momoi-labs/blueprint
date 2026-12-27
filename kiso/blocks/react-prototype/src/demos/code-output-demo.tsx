@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Badge, Button, CodeEditor, ErrorDetail, FormField, OutputMessages, OutputPanel, ResultGrid, TestRunner,
   type OutputPanelState, type TestResult } from "@momoi-labs/kiso-react";
-import { sql } from "./code-highlight";
+import { sql } from "../code-highlight";
 
 const query = `create table alunos (id int, nome text, nota numeric);
 insert into alunos values (1, 'Ana', 9.5), (2, 'Bruno', null);

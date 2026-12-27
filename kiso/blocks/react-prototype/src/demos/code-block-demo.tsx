@@ -1,5 +1,5 @@
 import { CodeBlock, Toasts } from "@momoi-labs/kiso-react";
-import { shell, yaml } from "./code-highlight";
+import { shell, yaml } from "../code-highlight";
 
 const deploy = `curl -fsS -X POST https://console.home.lan/deploy/app-3f2c \\
   -H "Authorization: Bearer $DEPLOY_TOKEN" \\

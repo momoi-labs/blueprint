@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Button, Table, TableFrame, TableBody, TableCell, TableHead, TableHeader, TableRow, type TableProps } from "@momoi-labs/kiso-react";
 
-import { DemoSettings, useDemoOptions } from "./demo-settings";
+import { DemoSettings, useDemoOptions } from "../demo-settings";
 
 type TableOptions = { density: NonNullable<TableProps["density"]>; frame: "default" | "none"; header: NonNullable<TableProps["header"]> };
 export const tableShareOptions: Record<keyof TableOptions, readonly string[]> = { density: ["compact", "comfortable", "spacious"], frame: ["default", "none"], header: ["tinted", "plain"] };

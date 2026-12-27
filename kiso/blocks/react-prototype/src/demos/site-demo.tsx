@@ -3,7 +3,7 @@ import {
   Badge, Button, Card, CardContent, FeatureGrid, FeatureGridItem, FeatureList, FeatureListItem, PerspectiveStack,
   SiteFooter, SiteHeader, SiteHeading, SiteSection, SiteSectionBody, SiteSectionFoot, Tabs, TabsList, TabsTrigger, WindowFrame,
 } from "@momoi-labs/kiso-react";
-import { DemoSettings, useDemoOptions } from "./demo-settings";
+import { DemoSettings, useDemoOptions } from "../demo-settings";
 
 /* Demos for the site layout components. Each sits in a bounded frame, so a
    sticky header or a full-width band stays inside the catalog card. */

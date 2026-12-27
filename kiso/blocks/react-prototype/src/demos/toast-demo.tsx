@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Button, CodeBlock, Toasts, useToast } from "@momoi-labs/kiso-react";
-import { tsx } from "./code-highlight";
-import { useDemoOptions } from "./demo-settings";
+import { tsx } from "../code-highlight";
+import { useDemoOptions } from "../demo-settings";
 
 type ToastOptions = {
   variant: "neutral" | "success" | "warning" | "error";

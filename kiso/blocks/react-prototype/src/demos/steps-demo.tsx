@@ -1,7 +1,7 @@
 // A run a machine walks and a person reads (issue #98). The simulation stands
 // in for the Host: the same run drives the list, the bar, and the toast.
 import { useEffect, useId, useMemo, useState } from "react"
-import { useNarrow } from "./use-narrow"
+import { useNarrow } from "../use-narrow"
 import { Badge, Button, Checkbox, Label, LogView, LogViewLine, Pane, Split, Splitter, StepBar, StepList,
   Table, TableFrame, TableBody, TableCell, TableHead, TableHeader, TableRow, type StepItem, type StepState } from "@momoi-labs/kiso-react"
 
