@@ -274,8 +274,8 @@ export function MemoryTable({
         </span>
         <Pagination aria-label="Parameter pages">
           <PaginationPrevious
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
+            aria-disabled={page === 1}
+            onClick={() => setPage(Math.max(1, page - 1))}
           />
           {Array.from({ length: pages }, (_, index) => index + 1).map(
             (number) => (
@@ -290,8 +290,8 @@ export function MemoryTable({
             ),
           )}
           <PaginationNext
-            disabled={page === pages}
-            onClick={() => setPage(page + 1)}
+            aria-disabled={page === pages}
+            onClick={() => setPage(Math.min(pages, page + 1))}
           />
         </Pagination>
       </div>

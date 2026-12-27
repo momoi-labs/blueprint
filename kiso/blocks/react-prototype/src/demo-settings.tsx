@@ -57,12 +57,14 @@ const inherit = "inherit";
 
 export function DemoChoice(props: DemoChoiceProps) {
   const { label, value, options, onChange } = props;
+  const [focused, setFocused] = useState(false);
   const unavailable = [...useContext(DemoPairingContext)(props), ...props.unavailable ?? []];
   const restorable = props.inherit && value !== undefined;
-  const disabled = props.disabled || !restorable && options.every(([option]) => unavailable.includes(option));
+  const disabled = !focused && (props.disabled || !restorable && options.every(([option]) => unavailable.includes(option)));
   return (
     <label className="field">{label}
-      <select className="select" value={value ?? inherit} disabled={disabled} onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
+      <select className="select" value={value ?? inherit} disabled={disabled} onFocus={() => setFocused(true)} onBlur={(event) => setFocused(document.activeElement === event.target)}
+        onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
         {props.inherit && <option value={inherit}>Pane defaults</option>}
         {options.map(([option, name]) => <option key={option} value={option} disabled={unavailable.includes(option)}>{name}</option>)}
       </select>
