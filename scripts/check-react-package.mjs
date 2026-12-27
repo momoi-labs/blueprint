@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { appearanceCode } from '../apps/kiso-gallery/src/appearance-settings.ts';
-import { runInNewContext } from 'node:vm';
+import { catalog } from '../kiso/blocks/react-prototype/src/catalog.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixture = await mkdtemp(path.join(tmpdir(), 'kiso-consumer-'));
@@ -323,22 +323,25 @@ try {
   run(process.execPath, ['verify.mjs']);
   await writeFile(path.join(fixture, 'index.html'), appearanceHTML.replace('<!-- Your panel content -->',
     '<div id="root"></div><script type="module" src="/main.tsx"></script>'));
-  const gallerySource = await readFile(path.join(root, 'kiso/blocks/react-prototype/src/snippets.ts'), 'utf8');
-  const diagramUsage = runInNewContext(gallerySource.match(/^  diagram: ('[^\n]+'),$/m)[1]);
+  const samples = path.join(root, 'kiso/blocks/react-prototype/src/samples');
+  assert.deepEqual((await readdir(samples)).sort(), catalog.map(([id]) => `${id}.tsx`).sort(),
+    'every catalog component needs one sample');
+  await cp(samples, path.join(fixture, 'samples'), { recursive: true });
   await writeFile(path.join(fixture, 'main.tsx'), `
     import { createRoot } from 'react-dom/client';
     import { ApplicationShell, AppShellPanel, AppShellPanelToggle, PageHeader, PageHeaderTitle, Button, FormField, BrandMark, TerminalIcon, Textarea, Table, TableFrame, Alert, Input, Select, SelectTrigger, SelectValue,
       Toasts, useToast, Steps, RadioGroup, RadioGroupItem, FileDropzone, DetailSelect, Sparkline, type ChartStyle,
-      Diagram, DiagramColumn, DiagramNode, DiagramNodeGroup, DiagramEdge, PanelShadow, type DiagramShadowStyle,
+      Diagram, DiagramNode, DiagramNodeGroup, PanelShadow, type DiagramShadowStyle,
       SettingsLayout, SettingsSection, SettingsRow, SettingsFilterBar, SettingsTableSection, SettingsTableRow, type SettingsLayoutProps } from '@momoi-labs/kiso-react';
     import { Zap } from 'lucide-react';
+    import { StorefrontTopology } from './samples/diagram';
     import '@momoi-labs/kiso-react/styles.css';
     function NoticeButton() {
       const notify = useToast();
       return <Button onClick={() => notify('success', 'Saved')}>Save</Button>;
     }
     createRoot(document.getElementById('root')!).render(<>
-      ${diagramUsage}
+      <StorefrontTopology />
       <Diagram label="Local shadows" shadowStyle={'hard' satisfies DiagramShadowStyle}>
         <DiagramNodeGroup aria-label="Group" shadowStyle="soft"><DiagramNode id="local" title="Node" borderStyle="rail" shadowStyle="none" /></DiagramNodeGroup>
       </Diagram>
@@ -377,7 +380,7 @@ try {
   `);
   await writeFile(path.join(fixture, 'tsconfig.json'), JSON.stringify({
     compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler',
-      jsx: 'react-jsx', strict: true, skipLibCheck: true, noEmit: true }, include: ['main.tsx'],
+      jsx: 'react-jsx', strict: true, skipLibCheck: true, noEmit: true }, include: ['main.tsx', 'samples'],
   }));
   run(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json']);
   await writeFile(path.join(fixture, 'vite.config.mjs'), 'export default {}');
