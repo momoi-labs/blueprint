@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { readdirSync, readFileSync } from "node:fs";
+import { componentContracts } from "../../kiso/blocks/react-prototype/component-contracts.ts";
 
 const kiso = JSON.parse(readFileSync(new URL("../../packages/kiso/package.json", import.meta.url), "utf8"));
 
@@ -273,7 +274,7 @@ function splitEntryDispatch(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), llmsFull(), bucketCssSelectors(), splitEntryDispatch()],
+  plugins: [react(), componentContracts(), llmsFull(), bucketCssSelectors(), splitEntryDispatch()],
   define: { "import.meta.env.VITE_KISO_VERSION": JSON.stringify(kiso.version) },
   build: {
     rolldownOptions: {
