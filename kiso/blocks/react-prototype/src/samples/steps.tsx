@@ -7,6 +7,7 @@ const items: StepsItem[] = [
     label: "Source",
     description: "Choose a repository",
     status: "completed",
+    navigable: true,
   },
   { id: "build", label: "Build", description: "Set the start command" },
   { id: "review", label: "Review", description: "Check and deploy" },

@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { TestRunner, type TestResult } from "@momoi-labs/kiso-react";
 
-const firstRun: TestResult[] = [
+const tests: TestResult[] = [
   { id: "columns", name: "Table has the right columns", status: "pass", durationMs: 3 },
   {
     id: "total",
@@ -14,14 +13,11 @@ const firstRun: TestResult[] = [
 ];
 
 export function ExerciseTests() {
-  const [tests, setTests] = useState(firstRun);
-
   return (
     <TestRunner
       tests={tests}
       planCount={2}
       durationLabel="8 ms"
-      onRerun={() => setTests(firstRun)}
       defaultExpanded={["total"]}
     />
   );

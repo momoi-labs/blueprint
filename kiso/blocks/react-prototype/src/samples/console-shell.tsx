@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Database, Network, Plus } from "lucide-react";
 import {
   ConsoleShell,
@@ -10,9 +9,15 @@ import {
   TableRow,
 } from "@momoi-labs/kiso-react";
 
-export function ClusterConsole({ onSignOut }: { onSignOut: () => void }) {
-  const [theme, setTheme] = useState("system");
-
+export function ClusterConsole({
+  theme,
+  onThemeChange,
+  onSignOut,
+}: {
+  theme: string;
+  onThemeChange: (theme: string) => void;
+  onSignOut: () => void;
+}) {
   return (
     <ConsoleShell
       brand={<strong>Console</strong>}
@@ -34,7 +39,7 @@ export function ClusterConsole({ onSignOut }: { onSignOut: () => void }) {
       account={{
         identity: "alex@example.com",
         theme,
-        onThemeChange: setTheme,
+        onThemeChange,
         onSignOut,
       }}
     >
