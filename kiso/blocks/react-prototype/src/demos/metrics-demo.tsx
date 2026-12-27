@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { DemoOptionBar } from "../demo-settings"
+import { DemoOptionBar, useDrawn } from "../demo-settings"
 import { usePaneLayout } from "../use-pane-layout"
 import { PanelShadow, BarGauge, Card, CardContent, Chart, ChartLegend, Checkbox, Label, DashboardGrid, DashboardPanel,
   Disclosure, Meter, Progress, Sparkline, Stat, StatValue, StatFoot, TimeRangeControl, type LiveTimeRange, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, type ChartProps, type ChartSeries, type ChartSummaryStat } from "@momoi-labs/kiso-react"
@@ -61,6 +61,7 @@ function ChartOptionsDemo() {
   const [summary, setSummary] = useState<ChartSummaryStat[]>(["min", "max", "avg", "current"])
   const toggleColumn = (column: ChartSummaryStat, checked: boolean) =>
     setSummary(current => summaryColumns.filter(item => item === column ? checked : current.includes(item)))
+  const [demo, legend] = useDrawn("[data-slot='chart']", "data-legend")
   const [range, setRange] = useState(bounds)
   const filtered = data.filter(sample => sample.timestamp >= range.from && sample.timestamp <= range.to)
   const code = `<Chart
@@ -72,7 +73,7 @@ function ChartOptionsDemo() {
   summary={${JSON.stringify(summary).replaceAll(",", ", ")}}
   syncId="chart-demo"
 />`
-  return <div className="stack">
+  return <div ref={demo} className="stack">
     <DemoOptionBar title="Chart">
       <div className="field"><span id="chart-option-variant">Variant</span>
         <Select value={variant} onValueChange={value => { if (value === "line" || value === "stacked-area") setVariant(value) }}>
@@ -87,7 +88,7 @@ function ChartOptionsDemo() {
       <fieldset className="field"><legend>Legend columns</legend>
       <div className="demo-row">{summaryColumns.map(column => <span className="check-label" key={column}>
         <Checkbox id={`chart-option-summary-${column}`} checked={summary.includes(column)}
-          disabled={summary.length === 1 && summary[0] === column}
+          disabled={legend !== "table" || (summary.length === 1 && summary[0] === column)}
           onCheckedChange={next => toggleColumn(column, next === true)} />
         <Label htmlFor={`chart-option-summary-${column}`}>{column}</Label>
       </span>)}</div>

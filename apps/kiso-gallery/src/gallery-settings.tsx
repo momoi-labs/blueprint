@@ -34,6 +34,7 @@ export function GallerySettings({ children, settings, onChange, onPreset, projec
   const onPage = <T extends string>(own: T, phone: "inherit" | T) => narrow && phone !== "inherit" ? phone : own;
   const pageBorder = onPage(settings.borderStyle, settings.phoneBorderStyle);
   const pageCorner = onPage(settings.cornerStyle, settings.phoneCornerStyle);
+  const pageMarks = onPage(settings.cornerMarks, settings.phoneCornerMarks);
   const pageBackground = settings.diagramBackgroundStyle !== "inherit" ? settings.diagramBackgroundStyle
     : onPage(settings.backgroundStyle, settings.phoneBackgroundStyle);
   // The same pairing rules as the Main style section, against the values the
@@ -41,16 +42,22 @@ export function GallerySettings({ children, settings, onChange, onPreset, projec
   const unavailable = useCallback(({ kind, options, with: other }: DemoChoiceProps) => {
     const border = other?.border ?? pageBorder;
     const corner = other?.corner ?? pageCorner;
-    const drawsNothing = (kind === "marks" && border === "none")
+    const framed = settings.frameScope !== "outer";
+    const marked = settings.markScope !== "outer" && (other?.marks ?? pageMarks) !== "none";
+    const drawsNothing = (kind === "marks" && (border === "none" || settings.markScope === "outer"))
+      || (kind === "border" && !framed && !marked)
+      || (kind === "shadow" && (!framed || settings.shadowScope !== "all"))
       || (kind === "size" && (corner === "square" || (corner === "pixel" && ["manga", "brush"].includes(border))))
       || (kind === "strength" && (other?.background ?? pageBackground) === "solid");
     if (drawsNothing) return options.map(([key]) => key);
     const pixelBorder = (value: string) => ["solid", "none", "manga", "brush"].includes(value);
     return options.map(([key]) => key).filter(key =>
       (kind === "marks" && ((key === "arcs" && (["manga", "brush"].includes(border) || corner === "pixel")) || (key === "brackets" && border === "brush")))
-      || (kind === "corner" && key === "pixel" && !pixelBorder(border))
-      || (kind === "border" && corner === "pixel" && !pixelBorder(key)));
-  }, [pageBorder, pageCorner, pageBackground]);
+      || (kind === "corner" && key === "pixel" && !["solid", "none"].includes(border))
+      || (kind === "border" && corner === "pixel" && !pixelBorder(key))
+      || (kind === "border" && !framed && !["solid", "none"].includes(key))
+      || (kind === "border" && key === "offset" && (!marked || settings.markClearance === "sheet")));
+  }, [pageBorder, pageCorner, pageMarks, pageBackground, settings.frameScope, settings.markScope, settings.shadowScope, settings.markClearance]);
   // Demo options live here, so Share carries them. Unset drops the key.
   const setOptions = useCallback((scope: string, patch: Record<string, string | undefined>) => {
     if (scope === "header") {
@@ -66,7 +73,7 @@ export function GallerySettings({ children, settings, onChange, onPreset, projec
       return { ...current, [scope]: next as Record<string, string> };
     });
   }, [onDemosChange, onChange]);
-  const optionsContext = useMemo(() => ({ options: { ...demos, header: { variant: settings.headerVariant, size: settings.headerSize } }, setOptions }), [demos, setOptions, settings.headerVariant, settings.headerSize]);
+  const optionsContext = useMemo(() => ({ options: { ...demos, header: { variant: settings.headerVariant, size: settings.headerSize } }, setOptions, look: { cornerStyle: pageCorner, cornerSize: settings.cornerSize } }), [demos, setOptions, settings.headerVariant, settings.headerSize, pageCorner, settings.cornerSize]);
 
   useEffect(() => {
     const media = matchMedia("(min-width: 1200px)");

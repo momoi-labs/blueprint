@@ -1,15 +1,16 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 export type DemoChoiceProps = {
   label: string;
-  kind?: "border" | "corner" | "marks" | "size" | "strength";
+  kind?: "border" | "corner" | "marks" | "shadow" | "size" | "strength";
   /** Unset means "follow the panels around it", offered when `inherit` is on. */
   value: string | undefined;
   options: readonly (readonly [string, string])[];
   onChange: (value: string | undefined) => void;
   inherit?: boolean;
   disabled?: boolean;
-  with?: { border?: string; corner?: string; background?: string };
+  unavailable?: readonly string[];
+  with?: { border?: string; corner?: string; marks?: string; background?: string };
 };
 
 export const DemoPairingContext = createContext<(choice: DemoChoiceProps) => readonly string[]>(() => []);
@@ -17,6 +18,7 @@ export const DemoPairingContext = createContext<(choice: DemoChoiceProps) => rea
 export const DemoOptionsContext = createContext<{
   options: DemoOptions;
   setOptions: (scope: string, patch: Record<string, string | undefined>) => void;
+  look?: { cornerStyle: string; cornerSize: string };
 } | null>(null);
 
 /** Each demo's chosen options by scope, unset ones left out. */
@@ -37,11 +39,25 @@ export function useDemoOptions<T extends Record<string, string | undefined>>(sco
   return [values, set] as const;
 }
 
+export function useDrawn(selector: string, attribute: string) {
+  const demo = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState<string | null>(null);
+  useEffect(() => {
+    const element = demo.current!.querySelector(selector)!;
+    const read = () => setValue(element.getAttribute(attribute));
+    const observer = new MutationObserver(read);
+    observer.observe(element, { attributeFilter: [attribute] });
+    read();
+    return () => observer.disconnect();
+  }, [selector, attribute]);
+  return [demo, value] as const;
+}
+
 const inherit = "inherit";
 
 export function DemoChoice(props: DemoChoiceProps) {
   const { label, value, options, onChange } = props;
-  const unavailable = useContext(DemoPairingContext)(props);
+  const unavailable = [...useContext(DemoPairingContext)(props), ...props.unavailable ?? []];
   const disabled = props.disabled || options.every(([option]) => unavailable.includes(option));
   return (
     <label className="field">{label}

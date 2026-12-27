@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { Archive, Cloud, CornerDownRight, Database, HardDrive, HardDriveUpload, History, Waves, FileCode, Forward, GitBranch, GitCommitHorizontal, Globe, Plug, Plus, Tag, Terminal, Zap } from "lucide-react";
 import {
   Badge, Button, Diagram, DiagramGroup, Tabs, TabsContent, TabsList, TabsTrigger, DiagramColumn, DiagramEdge, DiagramEdgeKey, DiagramRow, DiagramFact, DiagramFilter, DiagramFold, DiagramLine, DiagramNode,
   DiagramNodeGroup, DiagramSection, StatusBadge,
   type DiagramShadowStyle, type DiagramArrow, type DiagramBackground, type DiagramBorderStyle, type DiagramCrossings, type DiagramEdgeShape, type DiagramLabels, type DiagramCornerMarks, type DiagramCornerSize, type DiagramCornerStyle,
 } from "@momoi-labs/kiso-react";
-import { DemoChoice, DemoSettings, useDemoOptions } from "../demo-settings";
+import { DemoChoice, DemoOptionsContext, DemoSettings, useDemoOptions } from "../demo-settings";
 
 const backgrounds: [DiagramBackground, string][] = [
   ["construction", "Construction lines"], ["solid", "Solid"], ["dots", "Dot grid"], ["grid", "Fine grid"],
@@ -28,17 +28,25 @@ export function DiagramDemo() {
   const [options, setOptions] = useDemoOptions<DiagramOptions>("diagram", { crossings: "none", labels: "auto", edges: "orthogonal", direction: "right" });
   const { background, strength, borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle, crossings, labels, edges: shape, arrow, direction: layout } = options;
   const [example, setExample] = useState("groups");
+  const look = useContext(DemoOptionsContext)?.look;
+  const angular = shape === "orthogonal" || shape === "sketch";
+  const labelsTurn = example === "groups" ? angular || layout === "right" : example === "basic" && layout !== "right";
+  const straightRun = example === "interactive" && layout === "down";
+  const chooseCorner = (value: string | undefined) => {
+    const hidden = (value ?? look?.cornerStyle ?? "square") !== "square" && (cornerSize ?? look?.cornerSize) === "off";
+    setOptions({ cornerStyle: value as DiagramCornerStyle | undefined, ...(hidden && { cornerSize: value ? "medium" : undefined }) });
+  };
   const frame = { borderStyle, cornerStyle, cornerSize, cornerMarks, shadowStyle };
   const edges = { crossings, labels, edges: shape, arrow };
   return (
     <div className="stack">
       <DemoSettings title="Diagram">
-        <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle }}
+        <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle, marks: cornerMarks }}
           onChange={(value) => setOptions({ borderStyle: value as DiagramBorderStyle | undefined })} />
-        <DemoChoice label="Node shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]}
+        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]}
           onChange={value => setOptions({ shadowStyle: value as DiagramShadowStyle | undefined })} />
         <DemoChoice label="Node corners" kind="corner" inherit value={cornerStyle} options={corners} with={{ border: borderStyle }}
-          onChange={(value) => setOptions({ cornerStyle: value as DiagramCornerStyle | undefined })} />
+          onChange={chooseCorner} />
         <DemoChoice label="Node corner size" kind="size" inherit value={cornerSize} options={sizes} with={{ border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerSize: value as DiagramCornerSize | undefined })} />
         <DemoChoice label="Node corner marks" kind="marks" inherit value={cornerMarks} options={marks} with={{ border: borderStyle, corner: cornerStyle }}
@@ -47,11 +55,11 @@ export function DiagramDemo() {
           onChange={(value) => setOptions({ background: value as DiagramBackground | undefined })} />
         <DemoChoice label="Strength" kind="strength" inherit value={strength} options={[["quiet", "Quiet"], ["visible", "Visible"]]} with={{ background }}
           onChange={(value) => setOptions({ strength: value as "quiet" | "visible" | undefined })} />
-        <DemoChoice label="Crossings" value={crossings} options={crossingOptions}
+        <DemoChoice label="Crossings" value={crossings} options={crossingOptions} disabled={example !== "groups"} unavailable={angular ? [] : ["hop"]}
           onChange={(value) => setOptions({ crossings: (value ?? "none") as DiagramCrossings })} />
-        <DemoChoice label="Edge labels" value={labels} options={labelOptions}
+        <DemoChoice label="Edge labels" value={labels} options={labelOptions} disabled={!labelsTurn}
           onChange={(value) => setOptions({ labels: (value ?? "auto") as DiagramLabels })} />
-        <DemoChoice label="Edge shape" value={shape} options={shapeOptions}
+        <DemoChoice label="Edge shape" value={shape} options={shapeOptions} unavailable={straightRun ? ["curve", "straight"] : []}
           onChange={(value) => setOptions({ edges: (value ?? "orthogonal") as DiagramEdgeShape })} />
         <DemoChoice label="Arrowhead" inherit value={arrow} options={arrowOptions}
           onChange={(value) => setOptions({ arrow: value as DiagramArrow | undefined })} />

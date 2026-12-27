@@ -1,44 +1,32 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { PanelShadow, Badge, Button, GridPane, Label, PaneGrid, Switch, type PaneGridLayout, type PaneGridOverflow } from "@momoi-labs/kiso-react";
 
-import { DemoChoice, DemoSettings, useDemoOptions } from "../demo-settings";
+import { DemoChoice, DemoSettings, useDemoOptions, useDrawn } from "../demo-settings";
 
 type PaneGridOptions = { flow: "rows" | "masonry"; overflow: PaneGridOverflow; fill: "off" | "on"; pack: "off" | "on" };
 export const paneGridShareOptions: Record<keyof PaneGridOptions, readonly string[]> = { flow: ["rows", "masonry"], overflow: ["wrap", "scroll"], fill: ["off", "on"], pack: ["off", "on"] };
-
-function useStacked() {
-  const demo = useRef<HTMLDivElement>(null);
-  const [stacked, setStacked] = useState(false);
-  useEffect(() => {
-    const body = demo.current!.querySelector<HTMLElement>(".pane-grid-body")!;
-    const read = () => setStacked(body.dataset.columns === "1");
-    const observer = new MutationObserver(read);
-    observer.observe(body, { attributeFilter: ["data-columns"] });
-    read();
-    return () => observer.disconnect();
-  }, []);
-  return [demo, stacked] as const;
-}
 
 export function PaneGridDemo() {
   const [{ flow, overflow, fill, pack }, setOptions] = useDemoOptions<PaneGridOptions>("paneGrid", { flow: "rows", overflow: "wrap", fill: "off", pack: "off" });
   const [debug, setDebug] = useState(false);
   const [layout, setLayout] = useState<PaneGridLayout>();
-  const [demo, stacked] = useStacked();
+  const [demo, columns] = useDrawn(".pane-grid-body", "data-columns");
+  const stacked = columns === "1";
+  const rows = stacked ? "wrap" : overflow;
   const debugId = useId();
   return <div ref={demo} className="stack">
     <DemoSettings title="PaneGrid">
-      <DemoChoice label="Pane heights" value={flow} disabled={overflow === "scroll"} options={[["rows", "Aligned rows"], ["masonry", "Masonry"]]}
+      <DemoChoice label="Pane heights" value={flow} disabled={rows === "scroll"} options={[["rows", "Aligned rows"], ["masonry", "Masonry"]]}
         onChange={value => setOptions({ flow: value as PaneGridOptions["flow"] })} />
-      <DemoChoice label="Row wider than twelve columns" value={overflow} disabled={stacked && flow === "rows"} options={[["wrap", "Wrap onto lines"], ["scroll", "Scroll the row"]]}
+      <DemoChoice label="Row wider than twelve columns" value={overflow} disabled={stacked} options={[["wrap", "Wrap onto lines"], ["scroll", "Scroll the row"]]}
         onChange={value => setOptions({ overflow: value as PaneGridOverflow })} />
-      <DemoChoice label="Free columns on a line" value={fill} disabled={stacked || (flow === "masonry" && overflow === "wrap")} options={[["off", "Leave free"], ["on", "Fill lines"]]}
+      <DemoChoice label="Free columns on a line" value={fill} disabled={stacked || (flow === "masonry" && rows === "wrap")} options={[["off", "Leave free"], ["on", "Fill lines"]]}
         onChange={value => setOptions({ fill: value as PaneGridOptions["fill"] })} />
-      <DemoChoice label="Order within a row" value={pack} disabled={stacked || overflow === "scroll"} options={[["off", "As arranged"], ["on", "Pack by size"]]}
+      <DemoChoice label="Order within a row" value={pack} disabled={stacked || rows === "scroll"} options={[["off", "As arranged"], ["on", "Pack by size"]]}
         onChange={value => setOptions({ pack: value as PaneGridOptions["pack"] })} />
       <div className="row"><Switch id={debugId} checked={debug} onCheckedChange={setDebug} /><Label htmlFor={debugId}>Debug: row columns, free columns and each pane's size bounds</Label></div>
     </DemoSettings>
-    <PaneGrid title="Summary" aria-label="Application summary" flow={flow} overflow={overflow} fill={fill === "on"} pack={pack === "on"} debug={debug} onLayoutChange={setLayout}>
+    <PaneGrid title="Summary" aria-label="Application summary" flow={flow} overflow={rows} fill={fill === "on"} pack={pack === "on"} debug={debug} onLayoutChange={setLayout}>
       <GridPane id="url" title="Public URL" min={3} size={6}>
         <dl className="kv"><dt>URL</dt><dd><a className="link t-mono" href="#components/pane-grid">https://laya.example.internal</a></dd><dt>TLS</dt><dd><Badge>auto</Badge></dd></dl>
       </GridPane>
