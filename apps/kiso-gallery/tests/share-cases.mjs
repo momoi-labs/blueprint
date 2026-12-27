@@ -70,8 +70,9 @@ async function readExports(page) {
 
 async function readControls(page, id) {
   await page.evaluate(hash => { location.hash = hash; }, `#components/${id}`);
-  await page.locator(".catalog-detail .catalog-preview").waitFor();
-  const inline = page.locator(".catalog-preview .demo-control-bar");
+  const preview = page.locator(`.catalog-detail [id="${id}"] > .catalog-preview`);
+  await preview.waitFor();
+  const inline = preview.locator(".demo-control-bar");
   if (!await inline.count()) await openOptions(page);
   const section = await inline.count() ? inline : page.locator("#gallery-settings .gallery-component-settings");
   await section.locator("select, fieldset").first().waitFor();

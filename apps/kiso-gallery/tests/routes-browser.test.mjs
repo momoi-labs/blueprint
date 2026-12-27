@@ -84,8 +84,12 @@ for (const entries of chunk(components, 13)) {
       assert.deepEqual(seen.side, { label: "Component categories", count: groups.length + 1, current: [] });
       assert.deepEqual(seen.entries, [id]);
       assert.deepEqual(seen.empty, []);
-      const demo = page.locator(`[id="${id}"] > .catalog-preview`);
-      assert(await demo.evaluate(element => element.childElementCount > 0 && element.firstElementChild.outerHTML.length > 20), `${id} draws its demo`);
+      const demo = page.locator(`[id="${id}"] > .catalog-preview > :not(.catalog-code, .catalog-shortcuts)`);
+      const drawn = await demo.evaluateAll(elements => elements.filter(element => {
+        const { width, height } = element.getBoundingClientRect();
+        return element.checkVisibility() && width > 0 && height > 0;
+      }).length);
+      assert(drawn > 0, `${id} draws its demo`);
     }
   }));
 }
@@ -151,12 +155,15 @@ test("layout links open the list, each layout and each products screen", () => v
     assert((await dialog.innerText()).includes(label), id);
   }
   const products = layouts.find(layout => layout.id === "crud").label;
-  for (const { id } of screens) {
-    const page = await listed(`#example/crud/${id}`, [products]);
-    await page.getByRole("dialog").waitFor();
+  const shownScreen = async page => {
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    return (await dialog.getByRole("combobox", { name: "Screen", exact: true }).innerText()).trim();
+  };
+  for (const { id, label } of screens) {
+    assert.equal(await shownScreen(await listed(`#example/crud/${id}`, [products])), label, `#example/crud/${id}`);
   }
-  const page = await listed("#example/products", []);
-  await page.getByRole("dialog").waitFor();
+  assert.equal(await shownScreen(await listed("#example/products", [])), screens.find(({ id }) => id === "list").label, "#example/products");
 }));
 
 for (const pages of chunk(terminals, 22)) {
