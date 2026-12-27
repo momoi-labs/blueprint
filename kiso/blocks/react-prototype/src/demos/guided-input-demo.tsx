@@ -16,11 +16,26 @@ const sampleSteps: StepsItem[] = [
   { id: "finish", label: "Finish", status: "disabled" },
 ];
 
+function useCompactSteps(responsive: boolean) {
+  const steps = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const nav = steps.current!;
+    const read = () => setCompact(getComputedStyle(nav.querySelector(".steps-compact")!).display !== "none");
+    const observer = new ResizeObserver(read);
+    observer.observe(nav);
+    read();
+    return () => observer.disconnect();
+  }, [responsive]);
+  return [steps, compact] as const;
+}
+
 export function StepsDemo() {
   const [items, setItems] = useState(sampleSteps);
   const [current, setCurrent] = useState<string | null>("options");
   const [orientation, setOrientation] = useState<"horizontal" | "vertical">("horizontal");
   const [responsive, setResponsive] = useState(true);
+  const [steps, compact] = useCompactSteps(responsive);
   const id = useId();
   const index = items.findIndex(item => item.id === current);
   const finished = current === null;
@@ -44,10 +59,10 @@ export function StepsDemo() {
 
   return <div className="stack">
     <DemoOptionBar title="Steps">
-      <label className="field" htmlFor={id}>Orientation<select id={id} className="select" value={orientation} onChange={e => setOrientation(e.target.value as typeof orientation)}><option>horizontal</option><option>vertical</option></select></label>
+      <label className="field" htmlFor={id}>Orientation<select id={id} className="select" value={orientation} disabled={compact} onChange={e => setOrientation(e.target.value as typeof orientation)}><option>horizontal</option><option>vertical</option></select></label>
       <div className="row"><Switch id={`${id}-compact`} checked={responsive} onCheckedChange={setResponsive} /><Label htmlFor={`${id}-compact`}>Compact in narrow containers</Label></div>
     </DemoOptionBar>
-    <Steps label="Example progress" items={items} current={current} orientation={orientation} responsive={responsive} onStepChange={setCurrent} />
+    <Steps ref={steps} label="Example progress" items={items} current={current} orientation={orientation} responsive={responsive} onStepChange={setCurrent} />
     <div className="steps-demo-narrow">
       <h3 className="t-label">In a narrow container</h3>
       <Steps label="Example progress in a narrow container" items={items} current={current} orientation={orientation} responsive={responsive} onStepChange={setCurrent} />

@@ -2,13 +2,14 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 
 export type DemoChoiceProps = {
   label: string;
-  kind?: "border" | "corner" | "marks";
+  kind?: "border" | "corner" | "marks" | "size" | "strength";
   /** Unset means "follow the panels around it", offered when `inherit` is on. */
   value: string | undefined;
   options: readonly (readonly [string, string])[];
   onChange: (value: string | undefined) => void;
   inherit?: boolean;
-  with?: { border?: string; corner?: string };
+  disabled?: boolean;
+  with?: { border?: string; corner?: string; background?: string };
 };
 
 export const DemoPairingContext = createContext<(choice: DemoChoiceProps) => readonly string[]>(() => []);
@@ -41,9 +42,10 @@ const inherit = "inherit";
 export function DemoChoice(props: DemoChoiceProps) {
   const { label, value, options, onChange } = props;
   const unavailable = useContext(DemoPairingContext)(props);
+  const disabled = props.disabled || options.every(([option]) => unavailable.includes(option));
   return (
     <label className="field">{label}
-      <select className="select" value={value ?? inherit} onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
+      <select className="select" value={value ?? inherit} disabled={disabled} onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
         {props.inherit && <option value={inherit}>Pane defaults</option>}
         {options.map(([option, name]) => <option key={option} value={option} disabled={unavailable.includes(option)}>{name}</option>)}
       </select>

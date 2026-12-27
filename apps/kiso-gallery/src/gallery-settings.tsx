@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNod
 import { AppShellPanel, Button, Dot, Drawer, DrawerContent, DrawerTitle, Link } from "@momoi-labs/kiso-react";
 import { DemoOptionsContext, DemoPairingContext, type DemoChoiceProps, type DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
 import { animateGalleryPanels } from "../../../kiso/blocks/react-prototype/src/gallery-motion";
+import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
 import { presetName } from "./appearance";
 import { LookSettings, ProjectModeBar, type LookTab } from "./look-settings";
 import type { AppearanceSettings } from "./appearance-settings";
@@ -29,17 +30,27 @@ export function GallerySettings({ children, settings, onChange, onPreset, projec
     if (desktop) animateGalleryPanels(".gallery-settings-panel", () => setOpen(next));
     else setOpen(next);
   };
+  const narrow = useNarrow();
+  const onPage = <T extends string>(own: T, phone: "inherit" | T) => narrow && phone !== "inherit" ? phone : own;
+  const pageBorder = onPage(settings.borderStyle, settings.phoneBorderStyle);
+  const pageCorner = onPage(settings.cornerStyle, settings.phoneCornerStyle);
+  const pageBackground = settings.diagramBackgroundStyle !== "inherit" ? settings.diagramBackgroundStyle
+    : onPage(settings.backgroundStyle, settings.phoneBackgroundStyle);
   // The same pairing rules as the Main style section, against the values the
   // nodes will take: the demo's own choice, or the page's when inherited.
   const unavailable = useCallback(({ kind, options, with: other }: DemoChoiceProps) => {
-    const border = other?.border ?? settings.borderStyle;
-    const corner = other?.corner ?? settings.cornerStyle;
+    const border = other?.border ?? pageBorder;
+    const corner = other?.corner ?? pageCorner;
+    const drawsNothing = (kind === "marks" && border === "none")
+      || (kind === "size" && (corner === "square" || (corner === "pixel" && ["manga", "brush"].includes(border))))
+      || (kind === "strength" && (other?.background ?? pageBackground) === "solid");
+    if (drawsNothing) return options.map(([key]) => key);
     const pixelBorder = (value: string) => ["solid", "none", "manga", "brush"].includes(value);
     return options.map(([key]) => key).filter(key =>
       (kind === "marks" && ((key === "arcs" && (["manga", "brush"].includes(border) || corner === "pixel")) || (key === "brackets" && border === "brush")))
       || (kind === "corner" && key === "pixel" && !pixelBorder(border))
       || (kind === "border" && corner === "pixel" && !pixelBorder(key)));
-  }, [settings.borderStyle, settings.cornerStyle]);
+  }, [pageBorder, pageCorner, pageBackground]);
   // Demo options live here, so Share carries them. Unset drops the key.
   const setOptions = useCallback((scope: string, patch: Record<string, string | undefined>) => {
     if (scope === "header") {

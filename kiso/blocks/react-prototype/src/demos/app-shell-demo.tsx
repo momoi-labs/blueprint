@@ -11,16 +11,18 @@ import {
   TerminalIcon,
 } from "@momoi-labs/kiso-react";
 import { DemoSettings, useDemoOptions } from "../demo-settings";
+import { useDesktop } from "../shell/use-desktop";
 import { useHeaderDemoOptions } from "./header-demo-options";
 
 export const applicationShellShareOptions = { togglePlacement: ["sidebar", "header"] };
 
 export function AppShellDemo() {
   const [{ togglePlacement }, setOptions] = useDemoOptions<{ togglePlacement: "sidebar" | "header" }>("applicationShell", { togglePlacement: "sidebar" });
+  const desktop = useDesktop();
   const [{ variant: headerVariant, size: headerSize }] = useHeaderDemoOptions();
   return (
     <div className="stack">
-      <DemoSettings title="ApplicationShell"><label className="field">Sidebar toggle placement<select className="select" value={togglePlacement} onChange={event => setOptions({ togglePlacement: event.target.value as typeof togglePlacement })}><option value="sidebar">Sidebar</option><option value="header">Header</option></select></label></DemoSettings>
+      <DemoSettings title="ApplicationShell"><label className="field">Sidebar toggle placement<select className="select" value={togglePlacement} disabled={!desktop} onChange={event => setOptions({ togglePlacement: event.target.value as typeof togglePlacement })}><option value="sidebar">Sidebar</option><option value="header">Header</option></select></label></DemoSettings>
       <ApplicationShell
         collapsible
         togglePlacement={togglePlacement}
