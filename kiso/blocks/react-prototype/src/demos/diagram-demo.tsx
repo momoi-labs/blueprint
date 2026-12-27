@@ -32,6 +32,7 @@ export function DiagramDemo() {
   const angular = shape === "orthogonal" || shape === "sketch";
   const labelsTurn = example === "groups" ? angular || layout === "right" : example === "basic" && layout !== "right";
   const straightRun = example === "interactive" && layout === "down";
+  const failedNode = example === "basic" ? { border: "dash", corner: "square" } : undefined;
   const chooseCorner = (value: string | undefined) => {
     const hidden = (value ?? look?.cornerStyle ?? "square") !== "square" && (cornerSize ?? look?.cornerSize) === "off";
     setOptions({ cornerStyle: value as DiagramCornerStyle | undefined, ...(hidden && { cornerSize: value ? "medium" : undefined }) });
@@ -41,15 +42,15 @@ export function DiagramDemo() {
   return (
     <div className="stack">
       <DemoSettings title="Diagram">
-        <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle, marks: cornerMarks }}
+        <DemoChoice label="Node border" kind="border" inherit value={borderStyle} options={borders} with={{ corner: cornerStyle, marks: cornerMarks, shadow: shadowStyle }}
           onChange={(value) => setOptions({ borderStyle: value as DiagramBorderStyle | undefined })} />
-        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]}
+        <DemoChoice label="Node shadow" kind="shadow" inherit value={shadowStyle} options={[["none", "None"], ["hard", "Hard"], ["soft", "Soft"]]} with={{ shadow: shadowStyle }}
           onChange={value => setOptions({ shadowStyle: value as DiagramShadowStyle | undefined })} />
         <DemoChoice label="Node corners" kind="corner" inherit value={cornerStyle} options={corners} with={{ border: borderStyle }}
           onChange={chooseCorner} />
         <DemoChoice label="Node corner size" kind="size" inherit value={cornerSize} options={sizes} with={{ border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerSize: value as DiagramCornerSize | undefined })} />
-        <DemoChoice label="Node corner marks" kind="marks" inherit value={cornerMarks} options={marks} with={{ border: borderStyle, corner: cornerStyle }}
+        <DemoChoice label="Node corner marks" kind="marks" inherit value={cornerMarks} options={marks} with={failedNode ?? { border: borderStyle, corner: cornerStyle }}
           onChange={(value) => setOptions({ cornerMarks: value as DiagramCornerMarks | undefined })} />
         <DemoChoice label="Background" inherit value={background} options={backgrounds}
           onChange={(value) => setOptions({ background: value as DiagramBackground | undefined })} />
