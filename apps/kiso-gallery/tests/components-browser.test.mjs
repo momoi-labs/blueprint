@@ -181,7 +181,20 @@ const needs = {
   diagram: { "Node corner size": { "Node corners": "rounded" }, Strength: { Background: "grid" } },
 };
 const needsOnPhone = { steps: { Orientation: { "Compact in narrow containers": false } } };
-const defers = { alert: { Tape: "default" } };
+const tabs = {
+  diagram: {
+    Groups: {},
+    Basic: { off: ["Crossings"], needs: { "Edge labels": { Layout: "down" } } },
+    Interactive: { off: ["Crossings", "Edge labels"] },
+  },
+};
+const defers = {
+  alert: { Tape: ["default", "none"] },
+  diagram: {
+    "Node border": ["inherit", "solid"], "Node shadow": ["inherit", "soft"], "Node corners": ["inherit", "square"], "Node corner size": ["inherit", "medium"],
+    "Node corner marks": ["inherit", "ticks"], Background: ["inherit", "solid"], Strength: ["inherit", "quiet"], Arrowhead: ["inherit", "triangle"],
+  },
+};
 const show = {
   toast: async page => {
     await page.getByRole("button", { name: "Show toast" }).click();
@@ -226,6 +239,18 @@ const offOnPhone = {
 
 const reveal = {
   chart: page => page.locator(".catalog-preview .chart-table-scroll").evaluateAll(list => list.forEach(table => { table.scrollLeft = table.scrollWidth; })),
+  diagram: page => page.locator(".catalog-preview .diagram-scroll:visible").evaluate(async diagram => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const tab = document.querySelector(".catalog-preview [role='tab'][aria-selected='true']").textContent;
+    diagram.scrollLeft = 0;
+    const { left, width } = diagram.getBoundingClientRect();
+    if (tab === "Basic") diagram.scrollLeft = Math.round((diagram.scrollWidth - width) / 2);
+    if (tab === "Interactive") diagram.scrollLeft = Math.round(diagram.querySelector(".diagram-node").getBoundingClientRect().right - left - width / 2);
+    diagram.style.visibility = "hidden";
+    await frame();
+    await frame();
+    diagram.style.visibility = "";
+  }),
 };
 const stage = ".demo-control-bar, .catalog-preview details.catalog-code { display: none !important } .catalog-header, [aria-label='Preview pages'] { visibility: hidden !important }";
 
@@ -313,14 +338,20 @@ async function valuesOf(page, control) {
   return { first: await control.getAttribute("aria-checked") === "true", values: [true, false] };
 }
 
-async function checkOptions(page, id, width) {
+async function checkOptions(page, id, width, tab) {
   const bar = page.locator(".catalog-preview .demo-control-bar");
   if (await bar.count() === 0) return 0;
   const controls = await controlsOf(bar);
   assert(controls.length > 0 && controls.every(({ name }) => name), `${id} names every option`);
+  const example = tabs[id]?.[tab];
+  if (tab) await page.locator(".catalog-preview").getByRole("tab", { name: tab, exact: true }).click();
   let count = 0;
   for (const { name, control } of controls) {
-    const place = `${id}, ${name} at ${width}`;
+    const place = `${[id, tab, name].filter(Boolean).join(", ")} at ${width}`;
+    if (example?.off?.includes(name)) {
+      assert(await control.isDisabled(), `${place} does nothing, so it cannot be chosen`);
+      continue;
+    }
     const off = width === 390 && offOnPhone[id]?.[name];
     if (off) {
       assert(await off(page), `${place} has the phone layout its contract describes`);
@@ -328,7 +359,7 @@ async function checkOptions(page, id, width) {
       continue;
     }
     const needed = [];
-    for (const [other, value] of Object.entries(needs[id]?.[name] ?? (width === 390 && needsOnPhone[id]?.[name]) ?? {})) {
+    for (const [other, value] of Object.entries(example?.needs?.[name] ?? needs[id]?.[name] ?? (width === 390 && needsOnPhone[id]?.[name]) ?? {})) {
       const target = controls.find(option => option.name === other).control;
       assert(await control.isDisabled(), `${place} cannot be chosen before ${other} is ${value}`);
       needed.push([target, (await valuesOf(page, target)).first]);
@@ -344,20 +375,27 @@ async function checkOptions(page, id, width) {
     }
     await choose(page, control, first);
     assert(await alike(page, await drawn(page, id), looks.get(first)), `${place} draws ${first} the same again`);
-    const inherited = defers[id]?.[name] ?? "inherit";
+    const [inherited, effective] = defers[id]?.[name] ?? [];
+    assert(!values.includes("inherit") || inherited === "inherit", `${place} has a known default`);
     const explicit = values.filter(value => value !== inherited);
     for (const [index, value] of explicit.entries()) {
       for (const other of explicit.slice(index + 1)) {
         assert(!await alike(page, looks.get(value), looks.get(other)), `${place}: ${value} and ${other} draw the same`);
       }
     }
-    if (values.includes(inherited)) {
-      const same = await Promise.all(explicit.map(value => alike(page, looks.get(value), looks.get(inherited))));
-      assert(same.includes(false), `${place}: ${inherited} draws the same as every other value`);
-    }
+    if (inherited) assert(await alike(page, looks.get(inherited), looks.get(effective)), `${place}: ${inherited} draws ${effective}`);
     for (const [target, value] of needed.reverse()) await choose(page, target, value);
   }
   return count;
+}
+
+async function unavailableOf(page) {
+  const found = [];
+  for (const { name, control } of await controlsOf(page.locator(".catalog-preview .demo-control-bar"))) {
+    if (await control.isDisabled()) found.push(name);
+    else found.push(...await control.locator("option:disabled").evaluateAll((list, name) => list.map(option => `${name}: ${option.value}`), name));
+  }
+  return found;
 }
 
 const chunk = (items, size) => Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
@@ -373,12 +411,22 @@ for (const width of [1280, 390]) {
     }, { width }));
     test(`every demo option changes its demo, ${range}`, () => visit(async (page, problems) => {
       for (const { id } of entries) {
+        if (tabs[id]) continue;
         await openComponent(page, id);
         await checkOptions(page, id, width);
         assert.deepEqual(problems, [], id);
         assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), width === 390, `${id} keeps the pointer of its device`);
       }
     }, { width, height: width === 390 ? 2400 : 900, reducedMotion: "no-preference" }));
+  }
+  for (const [id, examples] of Object.entries(tabs)) {
+    for (const tab of Object.keys(examples)) {
+      test(`every demo option changes its demo, ${id} ${tab} at ${width}px`, () => visit(async page => {
+        await openComponent(page, id);
+        assert.deepEqual((await page.locator(".catalog-preview").getByRole("tab").allTextContents()).sort(), Object.keys(examples).sort(), `${id} covers every example`);
+        await checkOptions(page, id, width, tab);
+      }, { width, height: width === 390 ? 2400 : 900, reducedMotion: "no-preference" }));
+    }
   }
 }
 
@@ -412,8 +460,13 @@ for (const [name, width, look, own, enabled] of [
 }
 
 test("an option that another choice cancels cannot be chosen until that choice changes", () => visit(async page => {
-  for (const [id, other, value, canceled] of [
+  for (const [id, other, value, canceled, tab, own = {}] of [
     ["diagram", "Node border", "none", ["Node corner marks"]],
+    ["diagram", "Node border", "brush", ["Node corners: pixel", "Node corner marks: brackets", "Node corner marks: arcs"]],
+    ["diagram", "Node corner marks", "none", ["Node border: offset"]],
+    ["diagram", "Edge shape", "curve", ["Crossings: hop"]],
+    ["diagram", "Layout", "down", ["Edge labels"], "Groups", { "Edge shape": "straight" }],
+    ["diagram", "Layout", "down", ["Edge shape: curve", "Edge shape: straight"], "Interactive"],
     ["pane-grid", "Row wider than twelve columns", "scroll", ["Pane heights", "Order within a row"]],
     ["pane-grid", "Pane heights", "masonry", ["Free columns on a line"]],
     ["site-header", "Overlay", "on", ["Sticky"]],
@@ -421,15 +474,85 @@ test("an option that another choice cancels cannot be chosen until that choice c
     ["site-section", "Tone", "accent", ["Glow"]],
   ]) {
     await openComponent(page, id);
-    const options = page.locator(".demo-control-bar select:disabled");
-    const off = () => options.evaluateAll(list => list.map(select => select.labels[0].firstChild.textContent));
+    if (tab) await page.locator(".catalog-preview").getByRole("tab", { name: tab, exact: true }).click();
+    const option = name => page.locator(".demo-control-bar").getByRole("combobox", { name, exact: true });
+    for (const [name, set] of Object.entries(own)) await option(name).selectOption(set);
+    const off = () => unavailableOf(page);
     const before = await off();
-    const choice = page.locator(".demo-control-bar").getByRole("combobox", { name: other, exact: true });
+    const choice = option(other);
     const first = await choice.inputValue();
     await choice.selectOption(value);
     assert.deepEqual((await off()).filter(name => !before.includes(name)), canceled, `${id}, ${other} ${value}`);
     await choice.selectOption(first);
     assert.deepEqual(await off(), before, `${id}, ${other} ${first}`);
+  }
+}));
+
+const legendColumns = ["min", "max", "avg", "current", "p50", "p75", "p90", "p95", "p99"];
+for (const [id, look, canceled] of [
+  ["chart", { chartLegend: "inline" }, legendColumns],
+  ["chart", { chartLegend: "sidebar" }, legendColumns],
+  ["diagram", { cornerMarks: "none" }, ["Node border: offset"]],
+  ["diagram", { markClearance: "sheet" }, ["Node border: offset"]],
+  ["diagram", { markScope: "outer" }, ["Node border: offset", "Node corner marks"]],
+  ["diagram", { shadowScope: "first" }, ["Node shadow"]],
+  ["diagram", { shadowScope: "outer" }, ["Node shadow"]],
+  ["diagram", { frameScope: "outer" }, ["rail", "dash", "bevel", "double", "base", "offset", "manga", "brush"].map(border => `Node border: ${border}`).concat("Node shadow")],
+  ["diagram", { frameScope: "outer", markScope: "outer" }, ["Node border", "Node shadow", "Node corner marks"]],
+]) {
+  test(`an option that the look cancels cannot be chosen, ${id} with ${JSON.stringify(look)}`, () => visit(async page => {
+    await openComponent(page, id);
+    const usual = id === "diagram" ? ["Node corner size", "Strength"] : [];
+    assert.deepEqual((await unavailableOf(page)).filter(name => !usual.includes(name)), canceled);
+  }, { look }));
+}
+
+test("a stored scrolling row leaves Pane heights usable while the grid is stacked", () => visit(async page => {
+  await openComponent(page, "pane-grid");
+  const option = name => page.locator(".demo-control-bar").getByRole("combobox", { name, exact: true });
+  const columns = count => page.waitForFunction(count => (document.querySelector(".catalog-preview .pane-grid-body").dataset.columns === "1") === (count === 1), count);
+  const [heights, row] = [option("Pane heights"), option("Row wider than twelve columns")];
+  const wide = await drawn(page, "pane-grid");
+  await row.selectOption("scroll");
+  assert(await heights.isDisabled());
+  const scrolling = await drawn(page, "pane-grid");
+  assert(!await alike(page, wide, scrolling));
+  for (const [stack, widen] of [
+    [() => page.setViewportSize({ width: 390, height: 900 }), () => page.setViewportSize({ width: 1280, height: 900 })],
+    [() => page.locator(".look-chip").first().click(), () => page.getByRole("button", { name: "Close look" }).click()],
+  ]) {
+    await stack();
+    await columns(1);
+    assert.equal(await row.inputValue(), "scroll");
+    assert(await heights.isEnabled());
+    const looks = [];
+    for (const value of ["rows", "masonry"]) {
+      await heights.selectOption(value);
+      looks.push(await drawn(page, "pane-grid"));
+    }
+    assert(!await alike(page, ...looks), "Pane heights changes the stacked grid");
+    await heights.selectOption("rows");
+    await widen();
+    await columns(2);
+    assert.equal(await row.inputValue(), "scroll");
+    assert(await alike(page, await drawn(page, "pane-grid"), scrolling), "the row scrolls again");
+  }
+}));
+
+test("Diagram corners show again when chosen after their size was off", () => visit(async page => {
+  await openComponent(page, "diagram");
+  const option = name => page.locator(".demo-control-bar").getByRole("combobox", { name, exact: true });
+  const [corners, size] = [option("Node corners"), option("Node corner size")];
+  for (const corner of ["rounded", "asym", "pixel"]) {
+    await corners.selectOption("rounded");
+    await size.selectOption("off");
+    assert.deepEqual([await corners.inputValue(), await size.inputValue()], ["rounded", "off"]);
+    await corners.selectOption("square");
+    assert.equal(await size.inputValue(), "off");
+    const square = await drawn(page, "diagram");
+    await corners.selectOption(corner);
+    assert.equal(await size.inputValue(), "medium");
+    assert(!await alike(page, square, await drawn(page, "diagram")), `${corner} differs from square`);
   }
 }));
 
