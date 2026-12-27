@@ -129,6 +129,13 @@ async function checkPage(page, entry, width) {
   const expected = [["prev", ordered[index - 1]], ["next", ordered[index + 1]]].filter(([, other]) => other);
   assert.deepEqual(await neighbours.getByRole("link").evaluateAll(links => links.map(link => [link.rel, link.getAttribute("href")])),
     expected.map(([rel, other]) => [rel, `#components/${other.id}`]), place);
+  assert.deepEqual(await neighbours.locator(".truncate").evaluateAll(labels => labels.map(label => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const letters = range.getBoundingClientRect();
+    const { top, bottom } = label.getBoundingClientRect();
+    return { name: label.textContent, whole: letters.top >= top && letters.bottom <= bottom };
+  })), expected.map(([, other]) => ({ name: other.name, whole: true })), `${place} shows whole letters in Previous and Next`);
 
   const layout = await page.evaluate(() => {
     const shown = element => element.checkVisibility({ visibilityProperty: true });
