@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { appearanceCode } from '../apps/kiso-gallery/src/appearance-settings.ts';
 import { catalog } from '../kiso/blocks/react-prototype/src/catalog.ts';
+import { tableCode, tableOptions } from '../kiso/blocks/react-prototype/src/table-code.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixture = await mkdtemp(path.join(tmpdir(), 'kiso-consumer-'));
@@ -327,6 +328,12 @@ try {
   assert.deepEqual((await readdir(samples)).sort(), catalog.map(([id]) => `${id}.tsx`).sort(),
     'every catalog component needs one sample');
   await cp(samples, path.join(fixture, 'samples'), { recursive: true });
+  const tableSample = await readFile(path.join(samples, 'table.tsx'), 'utf8');
+  const tableVariants = Object.entries(tableOptions).reduce(
+    (variants, [name, values]) => variants.flatMap(variant => values.map(value => ({ ...variant, [name]: value }))), [{}]);
+  const tableCodes = tableVariants.map(options => tableCode(tableSample, options));
+  assert.equal(new Set(tableCodes).size, tableVariants.length, 'each Table option must change the code');
+  await Promise.all(tableCodes.map((code, index) => writeFile(path.join(fixture, 'samples', `table-${index}.tsx`), code)));
   await writeFile(path.join(fixture, 'main.tsx'), `
     import { createRoot } from 'react-dom/client';
     import { ApplicationShell, AppShellPanel, AppShellPanelToggle, PageHeader, PageHeaderTitle, Button, FormField, BrandMark, TerminalIcon, Textarea, Table, TableFrame, Alert, Input, Select, SelectTrigger, SelectValue,
