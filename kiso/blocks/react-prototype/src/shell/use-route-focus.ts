@@ -1,12 +1,21 @@
 import { useEffect, useRef, type RefObject } from "react";
+import type { GalleryRoute } from "../routes";
+
+export function focusHeading(content: HTMLElement | null, options?: FocusOptions) {
+  [...content?.querySelectorAll<HTMLElement>("h1") ?? []].find((heading) => heading.checkVisibility())?.focus(options);
+}
 
 // Moving focus to the new page's heading is for in-app navigation only; on
 // first load the document starts unfocused like any other page.
-export function useRouteFocus(route: string, content: RefObject<HTMLElement | null>, onRouteChange: () => void) {
-  const previousRoute = useRef(route);
+export function useRouteFocus(hash: string, { page, selected, section }: GalleryRoute, content: RefObject<HTMLElement | null>, onRouteChange: () => void) {
+  const previous = useRef({ hash, selected: page === "component" ? selected : undefined });
   useEffect(() => {
-    if (previousRoute.current === route) return;
-    previousRoute.current = route;
+    if (previous.current.hash === hash) return;
+    const component = page === "component" ? selected : undefined;
+    const sameComponent = component !== undefined && component === previous.current.selected;
+    previous.current = { hash, selected: component };
+    onRouteChange();
+    if (sameComponent && section) return;
     // A control that changes the route in place keeps the focus.
     if (
       document.activeElement?.getAttribute("aria-label") === "Find a component" ||
@@ -14,9 +23,8 @@ export function useRouteFocus(route: string, content: RefObject<HTMLElement | nu
       document.activeElement?.hasAttribute("data-keeps-focus")
     )
       return;
-    onRouteChange();
     content.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    content.current?.querySelector<HTMLHeadingElement>("h1")?.focus({ preventScroll: true });
-  }, [route]);
+    focusHeading(content.current, { preventScroll: true });
+  }, [hash]);
 }
