@@ -5,7 +5,7 @@ export function EmailNotifications() {
   const [enabled, setEnabled] = useState(true);
 
   return (
-    <div className="check-label">
+    <div className="row">
       <Switch
         id="email-notifications"
         checked={enabled}

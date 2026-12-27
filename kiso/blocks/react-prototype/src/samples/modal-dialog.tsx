@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Button,
   Dialog,
@@ -17,8 +18,10 @@ export function RenameProjectDialog({
 }: {
   onRename: (name: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>Rename project</Button>
       </DialogTrigger>
@@ -28,6 +31,7 @@ export function RenameProjectDialog({
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             onRename(String(data.get("name")));
+            setOpen(false);
           }}
         >
           <DialogHeader>

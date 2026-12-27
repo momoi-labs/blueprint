@@ -5,7 +5,7 @@ export function PlatformServices() {
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="check-label">
+    <div className="row">
       <Checkbox
         id="platform-services"
         checked={visible}
