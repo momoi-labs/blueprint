@@ -1,5 +1,13 @@
 # @momoi-labs/kiso-react
 
+## 0.44.1
+
+### Patch Changes
+
+- 619db52: Fix Aresta collapsed sidebar, card input and segmented control surfaces, full-width brand bar stripe on default shells, and solid chrome-tone divider contrast.
+- Updated dependencies [619db52]
+  - @momoi-labs/kiso@1.23.1
+
 ## 0.44.0
 
 ### Minor Changes
