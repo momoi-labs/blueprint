@@ -1060,6 +1060,7 @@ export const neutralArestaMutedForeground: string;
 export const neutralArestaSubtleForeground: string;
 export const neutralArestaBorder: string;
 export const neutralArestaBorderStrong: string;
+export const neutralArestaInput: string;
 export const neutralArestaDisabled: string;
 export const neutralArestaDisabledSurface: string;
 export const neutralArestaSkeleton: string;

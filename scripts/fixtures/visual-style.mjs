@@ -14,7 +14,8 @@ Object.assign(document.documentElement.dataset, {
   visualStyle: params.get('style') || 'default',
   borderStyle: params.get('border') || 'round',
   cornerMarks: 'arcs',
-  accent: 'teal',
+  accent: params.get('accent') || 'teal',
+  ...(params.get('neutral') ? { neutral: params.get('neutral') } : {}),
 });
 
 const metric = value => h(Stat, null,

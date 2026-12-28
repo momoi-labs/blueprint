@@ -82,3 +82,57 @@ for (const width of [320, 390]) {
     } finally { await page.close(); }
   });
 }
+
+function parseRgb(color) {
+  const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  assert(match, `expected rgb color, got ${color}`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+function luminance(rgb) {
+  const [r, g, b] = rgb.map(v => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(parseRgb(a)), luminance(parseRgb(b))].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+for (const theme of ['light', 'dark']) {
+  test(`Aresta form controls inside cards keep elevated fill and >= 3:1 border contrast in ${theme}`, async () => {
+    const page = await open(`theme=${theme}&style=aresta&accent=aresta&neutral=aresta`);
+    try {
+      const styles = await page.evaluate(() => {
+        const card = getComputedStyle(document.querySelector('#application-card'));
+        const input = getComputedStyle(document.querySelector('#domain'));
+        const button = getComputedStyle(document.querySelector('#save'));
+        const probe = document.createElement('input');
+        probe.className = 'input';
+        probe.disabled = true;
+        document.querySelector('#application-card .card-body').append(probe);
+        const disabled = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return {
+          cardBg: card.backgroundColor,
+          inputBg: input.backgroundColor,
+          inputBorder: input.borderTopColor,
+          buttonBg: button.backgroundColor,
+          buttonBorder: button.borderTopColor,
+          disabledBg: disabled,
+        };
+      });
+      assert.notEqual(styles.inputBg, styles.cardBg, 'Aresta input uses elevated fill distinct from card surface');
+      assert.equal(styles.inputBg, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(50, 50, 50)');
+      assert.equal(styles.disabledBg, styles.cardBg, 'Disabled Aresta input recedes to disabled-surface');
+      assert.equal(styles.buttonBg, styles.inputBg, 'Aresta outline button uses elevated fill');
+      const borderVsCard = contrastRatio(styles.inputBorder, styles.cardBg);
+      const borderVsInput = contrastRatio(styles.inputBorder, styles.inputBg);
+      assert(borderVsCard >= 3, `input border vs card contrast ${borderVsCard.toFixed(2)} < 3`);
+      assert(borderVsInput >= 3, `input border vs input fill contrast ${borderVsInput.toFixed(2)} < 3`);
+      const btnVsCard = contrastRatio(styles.buttonBorder, styles.cardBg);
+      assert(btnVsCard >= 3, `button border vs card contrast ${btnVsCard.toFixed(2)} < 3`);
+    } finally { await page.close(); }
+  });
+}

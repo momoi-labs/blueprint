@@ -124,6 +124,15 @@ and clips the header, rows, toolbar, and pagination to the same contour.
 `.table-scroll` still owns row scrolling. Put layout classes and refs on
 TableFrame as before; target `.table-scroll` for row scrolling.
 
+Under `data-visual-style="aresta"`, tables use a plain `--color-card` header in
+body sans typography (without uppercase letter-spacing even under
+`data-technical-text="mono"`), delicate vertical column hairlines in the header
+row, consistent `--spacing-md` outer horizontal insets aligned with
+`.table-footer` across all densities, soft row dividers, and subtle alternating
+row striping that yields to hover and selection. Sortable right-aligned numeric
+headers place their sort icon to the left of the label so numeric labels stay
+flush with the column values below.
+
 CSS consumers with toolbar or footer siblings use the same grouping:
 
 ```html

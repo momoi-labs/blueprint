@@ -330,15 +330,14 @@ under Appearance > Layout > Shell right.
 
 ### Brand bar
 
-`data-brand-bar` on `html` sets how the console brand bar meets the main panel
-in an inset frame. It applies from 1024px wide to shells with a
-`data-shell-layout`, such as ConsoleShell. It has no effect on the default
-variant.
+`data-brand-bar` on `html` sets how the console brand bar meets the main top
+bar. It applies from 1024px wide to shells with a `data-shell-layout`, such as
+ConsoleShell.
 
 | Value | Result |
 | --- | --- |
-| `separate` (or omitted) | The bar stays in the sidebar column, with its own rounded corner. |
-| `full` | The bar fill and its 2px `--color-primary` stripe run across the full row. The top bar sits on top of them, with a soft shadow below it. With a background style, the sidebar meets the main panel, and the canvas margin stays on the other sides. |
+| `separate` (or omitted) | The bar stays in the sidebar column, with its own rounded corner in an inset frame. |
+| `full` | On both `default` and `inset` shells, the 2px `--color-primary` brand stripe runs continuously edge-to-edge across the brand header and the top bar. In an inset frame, the brand bar fill also spans the full row behind the top bar, the top bar gains a soft contact shadow, and on patterned backgrounds the sidebar meets the main panel while the canvas margin stays on the other sides. |
 
 The gallery saves this choice under Appearance > Layout > Brand bar.
 
@@ -350,8 +349,8 @@ collapsed.
 
 | Value | Result |
 | --- | --- |
-| `accent` (or omitted) | A 2px `--color-primary` stripe. With `data-brand-bar="full"`, it runs across the full row and the top bar draws a 2px `--color-border` line at the same bottom edge. |
-| `none` | No stripe. The header keeps its 1px `--color-border` bottom border. With `data-brand-bar="full"` in an inset frame, the brand row and the top bar share one 1px `--color-border` line. |
+| `accent` (or omitted) | A 2px `--color-primary` stripe. With `data-brand-bar="full"`, it runs continuously across both the brand header and the top bar at the same bottom edge on both `default` and `inset` shells. |
+| `none` | No stripe. The header keeps its 1px `--color-border` bottom border, matching the top bar's 1px `--color-border` line on both `default` and `inset` shells. |
 
 Both values keep the bar height, so the brand header and the top bar keep a
 shared bottom edge. The gallery saves this choice under Appearance > Layout >
@@ -554,8 +553,8 @@ surface. `data-background-placement` selects `inside`, `outside` or `both`.
 `data-chrome-tone="solid"` paints the sidebar, the top bar and the navigation
 drawer with the accent's 900 step in light and its 950 step in dark. The
 chrome uses dark color scheme and light accent ink: `accent-50` text,
-`accent-200` muted text, `accent-700` selection and hover, `accent-800` muted fills
-and borders. Main keeps the page theme. On the sidebar, solid wins over
+`accent-200` muted text, `accent-700` selection, hover and borders, `accent-800`
+muted fills. Main keeps the page theme. On the sidebar, solid wins over
 `data-paper-tone="accent"`. The default is `surface`, which keeps the theme
 surfaces.
 Translucent panel fill works with every background; text and native fields
@@ -566,9 +565,17 @@ Momoi signature that can extend behind translucent content.
 
 `data-visual-style="aresta"` gives the shell macOS System Settings chrome. From
 1024px the sidebar floats inside the window with a small inset, a 1px hairline
-and a 15px radius. The active nav item is a solid `primary` pill with
-`primary-foreground` text instead of the side stripe, and nav groups are
-separated by space instead of rules. The top bar drops its divider. Put
+and a 15px radius, clipping its contents to the rounded frame. When collapsed,
+the floating rail narrows to a compact track with centered square icon pills
+(expanding to `--size-touch-min` on coarse pointers), a centered brand mark
+that keeps its horizontal alignment on expand/collapse, and centered 20px
+hairline dividers between navigation groups. Its header drops the accent fill
+and divider to match the frameless top bar. The active nav item is a solid
+`primary` pill with `primary-foreground` text instead of the side stripe (with
+high-contrast trailing badge fills for active items), main column topbar and
+page inline spacing balance the floating rail inset symmetrically at 20px on
+both sides from 1024px, and expanded nav groups are separated by space instead
+of rules. Put
 `.aresta-history` around two round ghost buttons for back and forward, and wrap
 a nav icon in `.aresta-icon-badge` for the colored square. Settings sections
 show their title above a 12px rounded card with inset row dividers.

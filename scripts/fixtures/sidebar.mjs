@@ -14,7 +14,8 @@ Object.assign(document.documentElement.dataset, {
   cornerMarks: params.get('marks') || 'none',
   cornerSize: params.get('corners') || 'large',
   markSize: params.get('markSize') || 'medium',
-  accent: 'terracotta',
+  accent: params.get('accent') || 'terracotta',
+  ...(params.get('neutral') ? { neutral: params.get('neutral') } : {}),
   visualStyle: params.get('visualStyle') || 'default',
   pageHeader: params.get('headingPreference') || 'default',
   appShell: params.get('shellPreference') || 'default',
@@ -35,16 +36,27 @@ function Fixture() {
       setRequested(String(next));
       if (!params.has('veto')) setCollapsed(next);
     },
-    navigation: [{ label: 'Workspace', destinations: [
-      ...['Overview', 'Applications', 'Virtual machines'].map(label => ({
-        label, href: `#${label.toLowerCase().replaceAll(' ', '-')}`,
-        active: label === page,
-        leading: h(TerminalIcon),
-        trailing: label === 'Applications' ? h('span', { className: 'badge badge-neutral' }, '4') : undefined,
-        onClick: () => setPage(label),
-      })),
-      { label: 'Settings', href: '#settings' },
-    ] }],
+    navigation: [
+      { label: 'Workspace', destinations: [
+        ...['Overview', 'Applications', 'Virtual machines'].map(label => ({
+          label, href: `#${label.toLowerCase().replaceAll(' ', '-')}`,
+          active: label === page,
+          leading: h(TerminalIcon),
+          trailing: label === 'Applications'
+            ? h('span', { className: 'badge badge-neutral badge-count' }, '4')
+            : label === 'Virtual machines' && params.has('badgeTones')
+              ? h('span', { className: 'badge badge-danger badge-count' }, '1')
+              : undefined,
+          onClick: () => setPage(label),
+        })),
+        { label: 'Settings', href: '#settings' },
+      ] },
+      ...(params.has('groups') ? [{ label: 'System', destinations: [
+        { label: 'Audit', href: '#audit', active: page === 'Audit', leading: h(TerminalIcon),
+          trailing: params.has('badgeTones') ? h('span', { className: 'badge badge-warning badge-count' }, '2') : undefined,
+          onClick: () => setPage('Audit') },
+      ] }] : []),
+    ],
     footer: h('label', { className: 'field' }, 'Workspace name', h('input', { className: 'input', defaultValue: 'homelab' })),
     ...(params.has('brandMark') ? { brandMark: h(BrandMark, null, 'H') } : {}),
   };
@@ -69,7 +81,7 @@ function Fixture() {
       h(PageHeaderTitle, null, params.get('title') || page),
       h(PageHeaderDescription, null, 'Applications and machines on this Host.'),
     ),
-    h('div', { className: 'card', style: { marginTop: 'var(--spacing-xl)' } },
+    h('div', { className: 'card', ...(params.get('pageWidth') ? { 'data-width': params.get('pageWidth') } : {}), style: { marginTop: 'var(--spacing-xl)' } },
       h('div', { className: 'card-body' },
         h('h2', { className: 't-h3' }, 'grafana'),
         h('p', { className: 'muted' }, 'grafana.home.lan'),

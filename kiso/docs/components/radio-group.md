@@ -46,8 +46,12 @@ optional `description` and decorative `icon`.
 
 In HTML, set `data-thumb="flush"` on the `.radio-group` element.
 
-`controlSize="md"` is the default. `xl` opts into 56px minimum targets and
-18px labels. Tile height grows with its content. Long labels wrap.
+`controlSize="md"` is the default. In `segmented`, the default track matches
+`--size-control-md` (36px on fine pointers, expanding to `--size-touch-min` on
+coarse pointers) so it aligns with adjacent `Input`, `Search`, `Button`, and
+`.segmented` controls in toolbars and `.list-filters`. `xl` opts into 56px
+minimum targets and 18px labels. Tile height grows with its content. Long labels
+wrap.
 
 ## State and forms
 
