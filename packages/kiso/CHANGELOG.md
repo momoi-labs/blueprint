@@ -1,5 +1,11 @@
 # @momoi-labs/kiso
 
+## 1.23.1
+
+### Patch Changes
+
+- 619db52: Fix Aresta collapsed sidebar, card input and segmented control surfaces, full-width brand bar stripe on default shells, and solid chrome-tone divider contrast.
+
 ## 1.23.0
 
 ### Minor Changes
