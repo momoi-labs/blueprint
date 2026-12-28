@@ -289,14 +289,16 @@ a:hover, .link:hover { text-decoration: underline; }
 
 .segmented {
   display: inline-flex;
+  align-items: stretch;
   gap: var(--spacing-2xs);
+  height: var(--size-control-md);
   padding: var(--spacing-2xs);
   background: var(--color-muted);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 .segmented button {
-  height: var(--size-control-sm);
+  height: 100%;
   padding-inline: var(--spacing-md);
   border: 0;
   border-radius: var(--radius-md);
@@ -1020,6 +1022,22 @@ button.test-runner-head:focus-visible { outline: 2px solid var(--color-focus); o
 .check input:disabled { background: var(--color-disabled-surface); border-color: var(--color-border); cursor: not-allowed; }
 .check-text { display: grid; gap: var(--spacing-2xs); }
 
+:where([data-neutral="aresta"]) :is(.input, .select, .textarea, .field-control, .chip-input-box, .btn-outline) {
+  background-color: var(--color-elevated-surface);
+}
+:where([data-neutral="aresta"]) select.select :is(option, optgroup) {
+  background-color: var(--color-elevated-surface);
+}
+:where([data-neutral="aresta"]) .check input[type="checkbox"]:not(:checked):not(:disabled),
+:where([data-neutral="aresta"]) .check input[type="radio"]:not(:checked):not(:disabled) {
+  background-color: var(--color-elevated-surface);
+}
+:where([data-neutral="aresta"]) :is(.input, .select, .textarea):not(:disabled, [aria-invalid="true"]):hover,
+:where([data-neutral="aresta"]) .field-control:not(:has(:disabled), :has([aria-invalid="true"])):hover,
+:where([data-neutral="aresta"]) .chip-input-box:not([data-disabled="true"], [aria-invalid="true"]):hover {
+  border-color: var(--color-muted-foreground);
+}
+
 /* switch */
 .switch { display: inline-flex; align-items: center; gap: var(--spacing-sm); cursor: pointer; }
 .switch input {
@@ -1187,6 +1205,7 @@ table.table {
 .table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table .col-tight { width: 1%; white-space: nowrap; }
 .th-sort { display: inline-flex; align-items: center; gap: var(--spacing-xs); cursor: pointer; background: none; border: 0; font: inherit; color: inherit; padding: 0; }
+.table th.num .th-sort { flex-direction: row-reverse; margin-inline-start: auto; }
 .table-toolbar { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-md); border-bottom: 1px solid var(--color-border); }
 /* In a toolbar a select is an accessory to the search, not a form field, so
    it takes only what its longest option needs. */
@@ -1870,8 +1889,26 @@ table.table {
   :where([data-brand-bar="full"]) .app-shell[data-shell-layout]:is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant])) > :is(main, [data-slot="app-shell-main"]) > .topbar {
     border-block-end-width: 0;
     background: color-mix(in srgb, var(--color-card) 65%, var(--color-background));
-    box-shadow: inset 0 calc(-1 * var(--app-shell-brand-stripe)) 0 var(--color-border), 0 6px 8px -6px var(--color-shadow-contact);
+    box-shadow: inset 0 calc(-1 * var(--app-shell-brand-stripe)) 0 var(--app-shell-brand-stripe-color), 0 6px 8px -6px var(--color-shadow-contact);
     backdrop-filter: none;
+  }
+  :where([data-brand-bar="full"]:not([data-brand-stripe="none"], [data-header-variant="plain"], [data-header-variant="floating"], [data-visual-style="aresta"])) .app-shell[data-shell-layout]:not([data-variant="inset"]):not(:where([data-app-shell="inset"]) :not([data-variant])):not(:has(> .topbar)):has(> :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"])) > .sidebar > .sidebar-header {
+    position: relative;
+    border-block-end-width: 0;
+  }
+  :where([data-brand-bar="full"]:not([data-brand-stripe="none"], [data-header-variant="plain"], [data-header-variant="floating"], [data-visual-style="aresta"])) .app-shell[data-shell-layout]:not([data-variant="inset"]):not(:where([data-app-shell="inset"]) :not([data-variant])):not(:has(> .topbar)):has(> :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"])) > .sidebar > .sidebar-header::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: -1px;
+    width: 1px;
+    height: var(--app-shell-brand-stripe);
+    pointer-events: none;
+    background: var(--app-shell-brand-stripe-color);
+  }
+  :where([data-brand-bar="full"]:not([data-brand-stripe="none"], [data-header-variant="plain"], [data-header-variant="floating"], [data-visual-style="aresta"])) .app-shell[data-shell-layout]:not([data-variant="inset"]):not(:where([data-app-shell="inset"]) :not([data-variant])) > :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"]) {
+    border-block-end-width: 0;
+    box-shadow: inset 0 calc(-1 * var(--app-shell-brand-stripe)) 0 var(--app-shell-brand-stripe-color);
   }
   .app-shell[data-shell-layout] > .sidebar > .sidebar-header > .sidebar-expanded-content { align-items: center; }
   .app-shell[data-shell-layout] > .sidebar[data-collapsed="true"] > .sidebar-header > .sidebar-expanded-content { display: none; }
@@ -2598,6 +2635,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 .radio-item:disabled { color: var(--color-disabled); cursor: not-allowed; }
 .radio-item:disabled .choice-description, .radio-item:disabled .choice-icon { color: inherit; }
 .radio-indicator { display: grid; place-items: center; flex: none; width: var(--size-icon-md); height: var(--size-icon-md); border: 1px solid var(--color-border-strong); border-radius: var(--radius-full); background: var(--color-card); }
+:where([data-neutral="aresta"]) .radio-indicator { background-color: var(--color-elevated-surface); }
 .radio-indicator > span { width: var(--spacing-sm); height: var(--spacing-sm); border-radius: var(--radius-full); background: var(--color-primary-foreground); }
 .radio-item[data-state="checked"] .radio-indicator { background: var(--color-primary); border-color: var(--color-link); }
 /* Tiles set the grid gap their sheet marks read, so neighbours' marks meet
@@ -2615,7 +2653,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
 :where(.radio-group[data-variant="tiles"]) > .radio-item { padding: var(--spacing-lg); align-items: flex-start; --choice-border: var(--color-border-strong); --choice-fill: var(--color-card); }
 :where(.radio-group[data-variant="tiles"]) > .radio-item[data-state="checked"] { --choice-border: var(--color-link); --choice-fill: var(--color-accent-surface); }
 .radio-group:where([data-variant="segmented"]) { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); justify-self: start; max-width: 100%; gap: 0; padding: var(--spacing-xs); border: 1px solid var(--color-border); border-radius: var(--appearance-control-corners, var(--radius-md)); background: var(--color-muted); --segmented-thumb: var(--color-primary); --segmented-thumb-shadow: none; --segmented-thumb-corners: max(0px, calc(var(--radius-md) - var(--spacing-xs))) max(0px, calc(var(--radius-md) * var(--corner-control-opposite, var(--appearance-control-opposite, 1)) - var(--spacing-xs))); }
+.radio-group:where([data-variant="segmented"]):not([data-control-size="xl"]) { min-height: var(--size-control-md); box-sizing: border-box; padding: var(--spacing-2xs); --segmented-thumb-corners: max(0px, calc(var(--radius-md) - var(--spacing-2xs))) max(0px, calc(var(--radius-md) * var(--corner-control-opposite, var(--appearance-control-opposite, 1)) - var(--spacing-2xs))); }
 .radio-group[data-variant="segmented"] > .radio-item { justify-content: center; padding-inline: var(--spacing-md); border-radius: var(--segmented-thumb-corners); color: var(--color-muted-foreground); text-align: center; }
+.radio-group[data-variant="segmented"]:not([data-control-size="xl"]) > .radio-item { min-height: 0; align-self: stretch; padding-block: var(--spacing-2xs); padding-inline: var(--spacing-sm); font-size: var(--type-size-label); }
 .radio-group[data-variant="segmented"] > .radio-item:not(:disabled, [data-state="checked"]):hover { --choice-fill: transparent; color: var(--color-foreground); }
 .radio-group[data-variant="segmented"] > .radio-item:disabled { color: var(--color-disabled); }
 .radio-group[data-variant="segmented"] > .radio-item:focus-visible { outline-offset: 2px; }
@@ -4416,7 +4456,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 :where([data-diagram-background-style="construction"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
   --canvas-pattern: linear-gradient(var(--color-border-strong) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-strong) 1px, transparent 1px), repeating-linear-gradient(var(--color-border) 0 1px, transparent 1px 25%), repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 25%);
   --canvas-size: calc(4 * var(--spacing-xl)) calc(4 * var(--spacing-xl));
-  --canvas-position: center;
+  --canvas-position: center calc(-1 * var(--spacing-xl) / 2);
 }
 [data-background-style="guides"],
 :where([data-diagram-background-style="guides"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
@@ -4568,9 +4608,10 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   content: "";
   grid-area: var(--canvas-row) / var(--canvas-column);
   position: sticky;
-  top: var(--canvas-margin, 0px);
+  top: var(--canvas-top, var(--canvas-margin, 0px));
+  margin-block-start: var(--canvas-top, var(--canvas-margin, 0px));
   align-self: start;
-  height: calc(min(calc(100dvh - var(--shell-bottom-inset, 0px)), 100%) - 2 * var(--canvas-margin, 0px));
+  height: calc(min(calc(100dvh - var(--shell-bottom-inset, 0px)), 100%) - var(--canvas-top, var(--canvas-margin, 0px)) - var(--canvas-margin, 0px));
   min-width: 0;
   pointer-events: none;
   background-color: var(--canvas-mask-color, transparent);
@@ -5139,7 +5180,16 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 }
 :where([data-background-placement="inside"]) .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas])::before {
   --canvas-margin: var(--canvas-frame-inset, 0px);
-  margin: var(--canvas-margin);
+  margin: var(--canvas-top, var(--canvas-margin)) var(--canvas-margin) var(--canvas-margin);
+}
+@media (min-width: 1024px) {
+  :where([data-background-style]:not([data-background-style="solid"]):not([data-background-placement="outside"]):not([data-panel-fill="translucent"]):not([data-panel-fill="glass"]):not([data-header-variant="plain"]):not([data-visual-style="aresta"])) .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]):not([data-variant="inset"]):not(:where([data-app-shell="inset"]) :not([data-variant])):has(> :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"], [data-phone-only="true"]))::before,
+  :where([data-brand-bar="full"], [data-background-placement="inside"]):where([data-background-style]:not([data-background-style="solid"]):not([data-panel-fill="translucent"]):not([data-panel-fill="glass"]):not([data-header-variant="plain"]):not([data-visual-style="aresta"])) .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]):has(> :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"], [data-phone-only="true"]))::before {
+    --canvas-top: calc(var(--app-shell-bar-height) + max(var(--app-shell-frame-top), var(--canvas-frame-inset, 0px)));
+  }
+  :where([data-background-style="grid"], [data-background-style="construction"]):where(:not([data-brand-bar="full"]):not([data-background-placement="inside"]):not([data-background-placement="outside"]):not([data-header-variant="plain"]):not([data-visual-style="aresta"])) .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant])):has(> :is(main, [data-slot="app-shell-main"]) > .topbar:not([data-variant="plain"], [data-variant="floating"], [data-phone-only="true"]))::before {
+    --canvas-position: center calc(var(--app-shell-bar-height) + max(var(--app-shell-frame-top), var(--canvas-frame-inset, 0px)) - var(--spacing-xl) / 2);
+  }
 }
 /* The layer spans the frame margin too; the signature still sits in the
    frame's own corner rather than on its border. */
@@ -5292,7 +5342,11 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   .steps[data-responsive="true"] .steps-list > li:not(:last-child)::before { inset-inline-start: calc(var(--size-control-md) / 2 - 1px); inset-block-start: calc(var(--size-control-md) + var(--spacing-xs)); width: 2px; height: max(0px, calc(100% + var(--spacing-lg) - var(--size-control-md) - 2 * var(--spacing-xs))); }
 }
 @media (pointer: coarse) {
+  .segmented { height: auto; }
+  .segmented button { height: auto; min-height: var(--size-touch-min); }
   .radio-item, .steps-toggle, :is(a, button).steps-item { min-height: var(--size-touch-min); min-width: var(--size-touch-min); }
+  .radio-group:where([data-variant="segmented"]):not([data-control-size="xl"]) { height: auto; }
+  .radio-group[data-variant="segmented"]:not([data-control-size="xl"]) > .radio-item { min-height: var(--size-touch-min); height: auto; }
   .radio-group[data-control-size="xl"] > .radio-item { min-height: var(--size-control-xl); }
 }
 .app-shell > :is(main, [data-slot="app-shell-main"]) > .topbar[data-variant="plain"], .topbar[data-variant="plain"] { position: static; background: transparent; border-block-end: 0; box-shadow: none; backdrop-filter: none; --header-fill: transparent; }
@@ -5367,8 +5421,8 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   --color-selected-foreground: var(--color-accent-50);
   --color-muted-foreground: var(--color-accent-200);
   --color-subtle-foreground: var(--color-accent-300);
-  --color-border: var(--color-accent-800);
-  --color-sidebar-border: var(--color-accent-800);
+  --color-border: var(--color-accent-700);
+  --color-sidebar-border: var(--color-accent-700);
   --color-border-strong: var(--color-accent-400);
   color: var(--color-foreground);
 }
@@ -6745,16 +6799,95 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
   background: var(--color-primary); color: var(--color-primary-foreground);
 }
 [data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .icon { color: currentColor; }
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .badge {
+  background: var(--color-primary-hover);
+  border-color: color-mix(in srgb, var(--color-primary-foreground) 22%, transparent);
+  color: var(--color-primary-foreground);
+}
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) :is(.badge-success, .badge-warning, .badge-danger, .badge-info) {
+  background: var(--color-elevated-surface);
+  border-color: transparent;
+}
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .badge-success { color: var(--color-success); }
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .badge-warning { color: var(--color-warning); }
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .badge-danger  { color: var(--color-danger); }
+[data-visual-style="aresta"] .sidebar .nav-item:is([aria-current="page"], .active) .badge-info    { color: var(--color-info); }
 [data-visual-style="aresta"] .sidebar .nav-item::before,
 [data-visual-style="aresta"] .sidebar nav:not(.nav-row):is(:dir(ltr), :dir(rtl))::before { content: none; }
 [data-visual-style="aresta"] :is(.sidebar, .app-shell-drawer) [data-slot="navigation"] > .nav-group + .nav-group {
   margin-block-start: var(--spacing-lg); padding-block-start: 0; border-block-start: 0;
 }
 @media (min-width: 1024px) {
+  [data-visual-style="aresta"] .app-shell {
+    --aresta-rail-item: var(--size-control-md);
+    --app-shell-brand-inset: calc((var(--aresta-rail-item) + 2 * var(--spacing-sm) - var(--size-control-sm)) / 2);
+    --app-shell-brand-stripe: 0px;
+  }
+  @media (pointer: coarse) {
+    [data-visual-style="aresta"] .app-shell {
+      --aresta-rail-item: var(--size-touch-min);
+    }
+  }
+  [data-visual-style="aresta"] .app-shell:has(> .sidebar[data-collapsed="true"]) {
+    --app-shell-sidebar-width: calc(var(--aresta-rail-item) + 4 * var(--spacing-sm) + 2px);
+  }
   [data-visual-style="aresta"] .app-shell > .sidebar {
     top: var(--spacing-sm); margin: var(--spacing-sm);
     height: calc(100dvh - 2 * var(--spacing-sm));
     border: 1px solid var(--color-border); border-radius: 15px;
+    overflow: clip;
+  }
+  [data-visual-style="aresta"] .app-shell:has(> .sidebar:not([hidden])) > :is(main, [data-slot="app-shell-main"]) > .topbar {
+    padding-inline: var(--spacing-md) calc(var(--spacing-md) + var(--spacing-sm));
+  }
+  [data-visual-style="aresta"] .app-shell:has(> .sidebar:not([hidden])) > :is(main, [data-slot="app-shell-main"]) .page {
+    padding-inline:
+      max(var(--spacing-md), calc(var(--spacing-md) + var(--page-free, 0px) * var(--page-free-start, 0)))
+      max(calc(var(--spacing-md) + var(--spacing-sm)), calc(var(--spacing-md) + var(--spacing-sm) + var(--page-free, 0px) * var(--page-free-end, 1)));
+  }
+  [data-visual-style="aresta"] .app-shell:has(> .sidebar:not([hidden])) > :is(main, [data-slot="app-shell-main"]) .page:has(> [data-width]) {
+    padding-inline: var(--spacing-md) calc(var(--spacing-md) + var(--spacing-sm));
+  }
+  [data-visual-style="aresta"] .app-shell[data-shell-layout] > .sidebar > .sidebar-header {
+    border-block-end: 0; background: transparent; box-shadow: none;
+  }
+  [data-visual-style="aresta"] .app-shell[data-shell-layout]:not(:has(> .topbar)) > .sidebar > .sidebar-header {
+    height: max(var(--size-touch-min), calc(var(--app-shell-bar-height) + var(--app-shell-frame-top) - var(--spacing-sm) - 1px));
+  }
+  [data-visual-style="aresta"] .app-shell[data-shell-layout] > .sidebar > .sidebar-header::after {
+    content: none;
+  }
+  [data-visual-style="aresta"] .app-shell > .sidebar .sidebar-rail-mark {
+    max-inline-size: calc(var(--app-shell-sidebar-width, var(--size-sidebar)) - 2 * var(--spacing-sm) - 2px - var(--app-shell-brand-inset) - var(--spacing-xs));
+  }
+  [data-visual-style="aresta"] .app-shell > .sidebar[data-collapsed="true"] .nav-item.sidebar-link-with-icon {
+    inline-size: var(--aresta-rail-item);
+    height: var(--aresta-rail-item);
+    margin-inline: auto;
+    padding-inline: 0;
+    justify-content: center;
+    border-radius: 9px;
+  }
+  [data-visual-style="aresta"] .sidebar[data-collapsed="true"] .nav-group {
+    position: relative;
+  }
+  [data-visual-style="aresta"] .sidebar[data-collapsed="true"] .nav-group > .t-caps {
+    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+    overflow: hidden; clip-path: inset(50%);
+  }
+  [data-visual-style="aresta"] .sidebar[data-collapsed="true"] [data-slot="navigation"] > .nav-group + .nav-group {
+    margin-block-start: var(--spacing-sm);
+    padding-block-start: calc(var(--spacing-sm) + 1px);
+  }
+  [data-visual-style="aresta"] .sidebar[data-collapsed="true"] [data-slot="navigation"] > .nav-group + .nav-group::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: 20px;
+    block-size: 1px;
+    background: var(--color-border);
   }
 }
 [data-visual-style="aresta"] .topbar { border-block-end: 0; background: transparent; box-shadow: none; }
@@ -6785,3 +6918,35 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
 }
 [data-visual-style="aresta"] .settings-row-main { padding: var(--spacing-sm) var(--spacing-md); }
 [data-visual-style="aresta"] .settings-row-title { font-weight: var(--type-weight-regular); }
+[data-visual-style="aresta"] .table.table thead th {
+  font-family: var(--font-body);
+  font-size: var(--type-size-label);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-visual-style="aresta"] .table.table:not([data-header="plain"]) thead th {
+  background: var(--color-card);
+  color: var(--color-muted-foreground);
+}
+[data-visual-style="aresta"] .table thead th + th::before {
+  content: "";
+  position: absolute;
+  inset-block: 26%;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+[data-visual-style="aresta"] .table :is(thead tr > th, tbody tr:not(.table-detail) > td):first-child {
+  padding-inline-start: var(--spacing-md);
+}
+[data-visual-style="aresta"] .table :is(thead tr > th, tbody tr:not(.table-detail) > td):last-child {
+  padding-inline-end: var(--spacing-md);
+}
+[data-visual-style="aresta"] .table tbody td {
+  border-bottom-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+[data-visual-style="aresta"] .table tbody tr:nth-child(even):not(:hover, [aria-selected="true"], .table-detail) {
+  background: color-mix(in srgb, var(--color-muted) 45%, transparent);
+}

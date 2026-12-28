@@ -794,6 +794,10 @@ for (const [name, path, saved] of [
       const line = metrics.fillLine.match(/^(rgba?\([^)]*\)) 0px -1px 0px 0px inset$/);
       assert(line, `The brand fill keeps a 1px line instead of the stripe (${JSON.stringify(metrics)})`);
       assert(metrics.topbarLine.startsWith(`${line[1]} 0px -1px 0px 0px inset`), `The top bar line matches the brand line (${JSON.stringify(metrics)})`);
+    } else {
+      const line = metrics.fillLine.match(/^(rgba?\([^)]*\)) 0px -2px 0px 0px inset$/);
+      assert(line, `The brand fill draws a 2px accent stripe (${JSON.stringify(metrics)})`);
+      assert(metrics.topbarLine.startsWith(`${line[1]} 0px -2px 0px 0px inset`), `The top bar continues the same 2px accent stripe (${JSON.stringify(metrics)})`);
     }
   } finally { await page.close(); }
 });

@@ -150,6 +150,9 @@
   cursor: pointer;
   box-shadow: var(--shadow-xs);
 }
+:where([data-neutral="aresta"]) .kiso-checkbox:not([data-state="checked"], [data-state="indeterminate"]):not(:disabled) {
+  background-color: var(--color-elevated-surface);
+}
 .kiso-checkbox[data-state="checked"],
 .kiso-checkbox[data-state="indeterminate"] {
   background: var(--color-primary);
