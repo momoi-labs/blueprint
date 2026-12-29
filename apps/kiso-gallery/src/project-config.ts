@@ -63,7 +63,7 @@ export const fieldClass: Record<keyof AppearanceSettings, FieldClass> = {
   pageAlign: "structure",
 };
 
-export const tuiAccents = ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "pine", "snes"] as const;
+export const tuiAccents = ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "pine", "snes", "noren"] as const;
 export const tuiPatterns = ["shade", "hatch", "backslash", "zigzag", "cross", "thin", "heavy", "double", "dashed", "dashes", "dotted", "baseline", "braille", "braille-low", "dots"] as const;
 export const tuiInks = ["primary", "gradient", "faint"] as const;
 export const tuiFills = ["glass", "translucent", "solid"] as const;

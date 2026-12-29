@@ -338,6 +338,7 @@ export const KISO_ACCENTS: readonly KisoAccent[] = [
   "pine",
   "blueprint",
   "aresta",
+  "noren",
 ];
 
 function formatAccentLabel(accent: string): string {

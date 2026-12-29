@@ -39,6 +39,7 @@ const about: Record<Accent, string> = {
   pine: "Forest green buttons turn sage in dark mode. The deeper greens stay in the selected rows.",
   blueprint: "Technical drawing ink shifts from blue on light paper to pale blue on navy. Selections use a denser wash.",
   aresta: "Apple system blue from the Aresta Omarchy themes. Buttons keep white labels, and links lighten on graphite panels.",
+  noren: "Cedar buttons on warm linen turn deep steel-indigo in dark mode. Links stay underlined. Pair it with the SNES neutrals.",
 };
 
 const steps = ["50", "200", "300", "400", "500", "600", "700", "800", "900", "950"];

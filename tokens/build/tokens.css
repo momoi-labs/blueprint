@@ -207,6 +207,17 @@
   --color-aresta-900: #003d85;
   --color-aresta-950: #002a5c;
   --color-aresta-base: light-dark(#0056b8, #62afff);
+  --color-noren-50: light-dark(var(--color-stone-50), var(--color-steel-50));
+  --color-noren-200: light-dark(var(--color-stone-200), var(--color-steel-200));
+  --color-noren-300: light-dark(var(--color-stone-300), var(--color-steel-300));
+  --color-noren-400: light-dark(var(--color-stone-400), var(--color-steel-400));
+  --color-noren-500: light-dark(var(--color-stone-500), var(--color-steel-500));
+  --color-noren-600: light-dark(var(--color-stone-600), var(--color-steel-600));
+  --color-noren-700: light-dark(var(--color-stone-700), var(--color-steel-700));
+  --color-noren-800: light-dark(var(--color-stone-800), var(--color-steel-800));
+  --color-noren-900: light-dark(var(--color-stone-900), var(--color-steel-900));
+  --color-noren-950: light-dark(var(--color-stone-950), var(--color-steel-950));
+  --color-noren-base: light-dark(#584a3c, #a4c9e7);
   --color-background: light-dark(var(--color-neutral-200), var(--color-dark-900));
   --color-surface: light-dark(var(--color-neutral-100), var(--color-dark-800));
   --color-elevated-surface: light-dark(var(--color-white), var(--color-dark-700));
@@ -447,6 +458,7 @@
   --color-snes-base: light-dark(#5a3bb5, #a99bea);
   --color-pine-base: light-dark(#0b3d3b, #c2dca0);
   --color-aresta-base: light-dark(#0056b8, #62afff);
+  --color-noren-base: light-dark(#584a3c, #a4c9e7);
 }
 
 [data-accent="violet"] {
@@ -565,6 +577,11 @@
 }
 
 [data-accent="aresta"] {
+  --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
+  --color-code-name: var(--color-accent);
+}
+
+[data-accent="noren"] {
   --color-accent: light-dark(var(--color-accent-800), var(--color-accent-300));
   --color-code-name: var(--color-accent);
 }
@@ -1097,6 +1114,29 @@
   --color-accent-surface: light-dark(#eaf3ff, #13263d);
   --color-accent-surface-hover: light-dark(#d6e8ff, #1a3352);
   --color-selected: light-dark(#b3d7ff, #1f3d63);
+  --color-focus: var(--color-accent-base);
+  --color-link: var(--color-accent-base);
+  --color-ring: var(--color-focus);
+}
+
+[data-accent="noren"] {
+  --color-accent-50: var(--color-noren-50);
+  --color-accent-200: var(--color-noren-200);
+  --color-accent-300: var(--color-noren-300);
+  --color-accent-400: var(--color-noren-400);
+  --color-accent-500: var(--color-noren-500);
+  --color-accent-600: var(--color-noren-600);
+  --color-accent-700: var(--color-noren-700);
+  --color-accent-800: var(--color-noren-800);
+  --color-accent-900: var(--color-noren-900);
+  --color-accent-950: var(--color-noren-950);
+  --color-accent-base: var(--color-noren-base);
+  --color-primary: light-dark(#514436, #375a78);
+  --color-primary-hover: light-dark(#3b3028, #466d8d);
+  --color-primary-foreground: light-dark(var(--color-white), #f5f6f8);
+  --color-accent-surface: light-dark(#e6e0d5, #27374a);
+  --color-accent-surface-hover: light-dark(#ddd6c8, #30445b);
+  --color-selected: light-dark(#d8ccbb, #304c64);
   --color-focus: var(--color-accent-base);
   --color-link: var(--color-accent-base);
   --color-ring: var(--color-focus);

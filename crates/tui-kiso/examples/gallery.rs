@@ -164,7 +164,8 @@ Usage: gallery [--text] [--page <name>] [--accent <name>] [--light] [--256] [--s
   --text             Start in text mode. Press g to switch, ctrl+g while typing.
   --page <name>      Focus one component, for example Chart.
   --accent <name>    violet, terracotta, teal, cobalt, nocturne, tangerine,
-                     red, gold, lime, plum, stone, steel, pine or snes. Default: gold.
+                     red, gold, lime, plum, stone, steel, pine, snes or noren.
+                     Default: gold.
   --light            Start with the light theme.
   --256              Send xterm-256 colors, as on a terminal without
                      truecolor.

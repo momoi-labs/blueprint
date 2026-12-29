@@ -155,7 +155,7 @@ a, .link {
 a:hover, .link:hover { text-decoration: underline; }
 /* A gray link has about the colour of muted text, so under the gray accents
    plain links carry an underline at rest. */
-:where([data-accent="stone"], [data-accent="steel"]) :is(a:not([class]), .link) { text-decoration: underline; }
+:where([data-accent="stone"], [data-accent="steel"], [data-accent="noren"]) :is(a:not([class]), .link) { text-decoration: underline; }
 
 /* --- layout helpers ------------------------------------------------------ */
 /* One explicit column of minmax(0, 1fr), so a wide table, chart, or log line
@@ -4473,6 +4473,9 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
 [data-paper-tone="accent"][data-neutral="zinc"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) {
   --color-border-strong: var(--color-subtle-foreground);
   --color-corner-mark: var(--color-border-strong);
+}
+[data-paper-tone="accent"][data-accent="noren"]:is(:not([data-neutral]), [data-neutral="warm"]) .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) {
+  --color-subtle-foreground: light-dark(var(--color-stone-600), var(--color-dark-450));
 }
 [data-paper-tone="accent"] .app-shell:where(:not(.app-shell .app-shell), [data-background-canvas]) > :is(main, [data-slot="app-shell-main"]) {
   --color-background: var(--color-accent-surface);

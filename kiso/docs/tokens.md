@@ -200,9 +200,9 @@ dark because `dark.500` misses the 3:1 non-text and large-text gates on
 ## Accents
 
 The accent is a second axis over the same custom properties, orthogonal to the
-theme. Sixteen accents ship: `violet` (the default), `terracotta`, `teal`,
+theme. Seventeen accents ship: `violet` (the default), `terracotta`, `teal`,
 `cobalt`, `nocturne`, `tangerine`, `red`, `gold`, `lime`, `plum`, `stone`,
-`steel`, `snes`, `pine`, `blueprint`, and `aresta`. Each accent sets its own ink, button
+`steel`, `snes`, `pine`, `blueprint`, `aresta`, and `noren`. Each accent sets its own ink, button
 fills, hover colors and selection tint. In dark mode, teal and plum use
 dark labels on bright fills. Terracotta and cobalt keep pale labels on
 deep fills.
@@ -252,7 +252,7 @@ the hue was tried and rejected; at any visible strength it reads as a filter
 over the screen rather than as a colour choice.
 
 Values inside the block still use `light-dark()`, so accent and theme compose
-without a cross product. Sixteen accents and two themes need sixteen blocks.
+without a cross product. Seventeen accents and two themes need seventeen blocks.
 Nesting resets cleanly: a `data-accent="violet"` container inside a teal page
 is violet again.
 
@@ -295,6 +295,17 @@ Pair it with `data-neutral="aresta"` for the white window (`#ffffff`) and
 `#f4f5f5` sidebar in light, or `#1e1e1e` and `#292929` in dark, and with
 `data-visual-style="aresta"` for the floating sidebar, solid active pill and
 grouped settings cards.
+
+`noren` pairs cedar by day with steel-indigo by night. In light, the fill is
+deep cedar (`#514436`) with white labels, the ink is `#584a3c` and the accent
+surface is linen (`#e6e0d5`). In dark, the fill is steel-indigo (`#375a78`)
+with pale labels, the ink is `#a4c9e7` and the accent surface is `#27374a`. Its
+ramp changes with the theme too: `color.noren.*` points at stone in light and
+steel in dark, so solid chrome and text selection follow the same split. It is
+designed for warm neutrals such as `data-neutral="snes"`; the accent alone
+leaves the neutrals unchanged. As under `stone` and `steel`, plain links carry
+an underline at rest. On the default neutrals, accent paper in light darkens
+`subtle-foreground` one step to keep 3:1 on the linen.
 
 Applications own the choice and its persistence, exactly as with the theme.
 Use [AccentSelector](components/accent-selector.md) for the control.

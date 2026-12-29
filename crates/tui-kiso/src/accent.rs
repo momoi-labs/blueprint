@@ -8,7 +8,7 @@ pub struct Accent {
 
 /// Every accent, in the order the [`ThemePicker`](crate::ThemePicker)
 /// lists them.
-pub const ACCENTS: [Accent; 14] = [
+pub const ACCENTS: [Accent; 15] = [
     Accent { name: "violet", dark: kiso_tokens::VIOLET_DARK, light: kiso_tokens::VIOLET_LIGHT },
     Accent { name: "terracotta", dark: kiso_tokens::TERRACOTTA_DARK, light: kiso_tokens::TERRACOTTA_LIGHT },
     Accent { name: "teal", dark: kiso_tokens::TEAL_DARK, light: kiso_tokens::TEAL_LIGHT },
@@ -23,6 +23,7 @@ pub const ACCENTS: [Accent; 14] = [
     Accent { name: "steel", dark: kiso_tokens::STEEL_DARK, light: kiso_tokens::STEEL_LIGHT },
     Accent { name: "pine", dark: kiso_tokens::PINE_DARK, light: kiso_tokens::PINE_LIGHT },
     Accent { name: "snes", dark: kiso_tokens::SNES_DARK, light: kiso_tokens::SNES_LIGHT },
+    Accent { name: "noren", dark: kiso_tokens::NOREN_DARK, light: kiso_tokens::NOREN_LIGHT },
 ];
 
 impl Accent {

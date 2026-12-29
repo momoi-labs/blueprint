@@ -4,11 +4,11 @@
 
 AccentSelector chooses which accent the interface uses: violet, terracotta,
 teal, cobalt, nocturne, tangerine, red, gold, lime, plum, stone, steel,
-snes, pine, blueprint, or aresta. It is the only
+snes, pine, blueprint, aresta, or noren. It is the only
 sanctioned control for that choice. The theme (light, dark, system) has its
 own control, [ThemeSelector](theme-selector.md); the two compose.
 
-## The sixteen values
+## The seventeen values
 
 | Value | Meaning | `data-accent` on `<html>` |
 | --- | --- | --- |
@@ -28,19 +28,21 @@ own control, [ThemeSelector](theme-selector.md); the two compose.
 | `pine` | Deep green ink and fill with a sage step. Warmer and greener than teal. Neutrals unchanged. | `data-accent="pine"` |
 | `blueprint` | A technical drawing sheet: blue ink on warm off-white in light, pale ink on navy in dark. Restates neutrals and status. | `data-accent="blueprint"` |
 | `aresta` | Apple system blue from the Aresta Omarchy themes, with white labels on the fill. Neutrals unchanged. | `data-accent="aresta"` |
+| `noren` | Cedar ink and fill in light, deep steel-indigo in dark. Designed for warm neutrals such as `snes`. Neutrals unchanged. | `data-accent="noren"` |
 
 The attribute may also sit on a container, in which case only that subtree
 takes the accent. A nested `data-accent="violet"` resets to the default. See
 [Accents](../tokens.md#accents) for what the accent does and does not change.
 
 An application that offers fewer accents passes the subset it supports; the
-control does not have to show all sixteen.
+control does not have to show all seventeen.
 
 ## Persistence
 
 - An explicit choice persists under the key `kiso-accent`, with the value
   `violet`, `terracotta`, `teal`, `cobalt`, `nocturne`, `tangerine`, `red`, `gold`,
-  `lime`, `plum`, `stone`, `steel`, `snes`, `pine`, `blueprint`, or `aresta`.
+  `lime`, `plum`, `stone`, `steel`, `snes`, `pine`, `blueprint`, `aresta`,
+  or `noren`.
 - Read the stored value in a blocking inline script in `<head>`, before first
   paint, and apply it as `data-accent`. Anything later flashes.
 - Storage may be unavailable. Wrap reads and writes so a failure degrades to
@@ -75,6 +77,7 @@ control does not have to show all sixteen.
 | `pine` | pine dot, "Pine" | "Pine" |
 | `blueprint` | blueprint dot, "Blueprint" | "Blueprint" |
 | `aresta` | aresta dot, "Aresta" | "Aresta" |
+| `noren` | noren dot, "Noren" | "Noren" |
 
 The pill names the accent, so no hover is needed to tell which is which. The
 preview answers the choice: it is decorative and hidden from assistive
@@ -148,7 +151,7 @@ server round-trip to repaint, and do not show a Toast for it.
 
 In a terminal, the accent selector is `tui-kiso` `AccentSelector`: one row of
 swatches, each two cells of the accent's `primary`, with one free cell after
-each. It takes `AccentSelector::width()` columns, 37 for the 12 accents the
+each. It takes `AccentSelector::width()` columns, 46 for the 15 accents the
 crate has.
 
 | State | Terminal form |
@@ -165,7 +168,7 @@ See [terminal interfaces](../terminal-interfaces.md).
 
 ## When NOT to use
 
-- A free colour picker. Kiso has sixteen accents; a product colour that is not
+- A free colour picker. Kiso has seventeen accents; a product colour that is not
   one of them is a token proposal, not an option.
 - A way to mark status or severity. Status colors keep their own semantic
   roles. Under `red`, primary and destructive actions need explicit labels.

@@ -4,7 +4,7 @@
   const { options, phoneKeys, defaults, presetDefaults } = {
     "options": {
       "theme": ["system", "light", "dark"],
-      "accent": ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"],
+      "accent": ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta", "noren"],
       "neutral": ["warm", "zinc", "snes", "polygon", "tinted", "aresta"],
       "primary": ["accent", "contrast"],
       "typeface": ["inter", "dm-sans"],
