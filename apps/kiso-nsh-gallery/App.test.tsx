@@ -194,6 +194,16 @@ describe("@momoi-labs/kiso-nsh full parity contract", () => {
     expect(dmSans.cssVars.theme["font-mono"]).toBe("Kiso Mono");
   });
 
+  test("composes noren as cedar in light and steel-indigo in dark over snes", () => {
+    const noren = composeKisoTheme({ accent: "noren", neutral: "snes" });
+    expect(noren.cssVars.light.primary).toBe("#514436");
+    expect(noren.cssVars.light["accent-surface"]).toBe("#e6e0d5");
+    expect(noren.cssVars.light.background).toBe("#e8e5db");
+    expect(noren.cssVars.dark.primary).toBe("#375a78");
+    expect(noren.cssVars.dark["accent-surface"]).toBe("#27374a");
+    expect(noren.cssVars.dark.background).toBe("#292824");
+  });
+
   test("validates FileDropzone selections as a whole batch and LogView 8px follow threshold", () => {
     const png = { name: "cover.png", type: "image/png", size: 120, file: {} as File };
     const pdf = { name: "doc.pdf", type: "application/pdf", size: 240, file: {} as File };

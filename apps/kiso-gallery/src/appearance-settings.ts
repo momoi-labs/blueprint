@@ -68,7 +68,7 @@ export interface AppearanceSettings {
 
 const mainOptions = {
   theme: ["system", "light", "dark"],
-  accent: ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"],
+  accent: ["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta", "noren"],
   neutral: ["warm", "zinc", "snes", "polygon", "tinted", "aresta"],
   primary: ["accent", "contrast"],
   typeface: ["inter", "dm-sans"],
@@ -185,7 +185,7 @@ export function randomAppearance(current: AppearanceSettings, random = Math.rand
   const outer = random() < .5 ? null : frame();
   return {
     ...current,
-    accent: pick(["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta"]),
+    accent: pick(["violet", "terracotta", "teal", "cobalt", "nocturne", "tangerine", "red", "gold", "lime", "plum", "stone", "steel", "snes", "pine", "blueprint", "aresta", "noren"]),
     chartLine: pick(["straight", "stepped", "curved"]),
     chartFill: pick(["none", "dots", "tint", "squares", "scanlines"]),
     chartLayout: pick(["standard", "compact", "split"]),

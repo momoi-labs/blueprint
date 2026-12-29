@@ -711,7 +711,7 @@ test('Panel translucency retains contrast across every background, paper tone, t
     ['violet', 'terracotta', 'teal', 'cobalt'],
     ['nocturne', 'tangerine', 'red'],
     ['gold', 'lime', 'plum'],
-    ['stone', 'steel', 'pine'],
+    ['stone', 'steel', 'pine', 'noren'],
   ];
   const results = await Promise.all(accentGroups.map(async accents => {
     const page = await open('canvas&backgroundStyle=momoi&panelFill=translucent&corners=square');
@@ -780,6 +780,33 @@ test('Panel translucency retains contrast across every background, paper tone, t
   console.log(`Canvas contrast minima: text ${minimumText.toFixed(2)}:1, focus ${minimumFocus.toFixed(2)}:1`);
 });
 
+
+test('Noren keeps subtle shell text readable on accent paper with every neutral', async () => {
+  const page = await open('canvas&backgroundStyle=solid&panelFill=solid&paperTone=accent&corners=square');
+  try {
+    const failures = await page.evaluate(() => {
+      const probe = document.createElement('span'); document.querySelector('.app-shell').append(probe);
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const luminance = name => {
+        probe.style.color = `var(${name})`;
+        ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(probe).color; ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(n => { const v = n / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+        return r * .2126 + g * .7152 + b * .0722;
+      };
+      const found = [];
+      for (const neutral of [null, 'warm', 'zinc', 'snes', 'polygon', 'tinted', 'aresta']) for (const theme of ['light', 'dark']) {
+        Object.assign(document.documentElement.dataset, { theme, accent: 'noren' });
+        if (neutral) document.documentElement.dataset.neutral = neutral;
+        else delete document.documentElement.dataset.neutral;
+        const text = luminance('--color-subtle-foreground'), paper = luminance('--color-accent-surface');
+        const ratio = (Math.max(text, paper) + .05) / (Math.min(text, paper) + .05);
+        if (ratio < 3) found.push(`${neutral}/${theme}: ${ratio}`);
+      }
+      return found;
+    });
+    assert.deepEqual(failures, []);
+  } finally { await page.close(); }
+});
 
 test('Incompatible marks stay saved and return when the contour supports them', async () => {
   const page = await open('canvas&corners=pixel&marks=arcs');
@@ -903,7 +930,7 @@ test('Manga smooths the inner edges of shells, panels, tiles and dropzones', asy
 test('Accent paper and drawing guides retain placement, theme contrast and matching rails', async () => {
   const page = await open('canvas&paperTone=accent&backgroundStyle=guides&backgroundPlacement=inside&corners=square');
   try {
-    for (const theme of ['light', 'dark']) for (const accent of ['violet', 'terracotta', 'teal', 'cobalt', 'nocturne', 'tangerine', 'red', 'gold', 'lime', 'plum', 'stone', 'steel', 'pine']) {
+    for (const theme of ['light', 'dark']) for (const accent of ['violet', 'terracotta', 'teal', 'cobalt', 'nocturne', 'tangerine', 'red', 'gold', 'lime', 'plum', 'stone', 'steel', 'pine', 'noren']) {
       const colors = await page.evaluate(({ theme, accent }) => {
         Object.assign(document.documentElement.dataset, { theme, accent });
         const main = document.querySelector('#outer'), card = document.querySelector('#sample'), shell = document.querySelector('#canvas');

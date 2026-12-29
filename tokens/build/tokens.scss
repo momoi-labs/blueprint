@@ -206,6 +206,17 @@ $color-aresta-800: #004ea8;
 $color-aresta-900: #003d85;
 $color-aresta-950: #002a5c;
 $color-aresta-base: #62afff; // The Aresta ink: text-eligible in both themes.
+$color-noren-50: #f1f6fa;
+$color-noren-200: #e4ecf4;
+$color-noren-300: #d1dce8;
+$color-noren-400: #b5c3d2;
+$color-noren-500: #94a3b4;
+$color-noren-600: #6f7f90;
+$color-noren-700: #586878;
+$color-noren-800: #3e4c5a;
+$color-noren-900: #293440;
+$color-noren-950: #182029;
+$color-noren-base: #a4c9e7; // The noren ink: cedar in light, pale steel-indigo in dark. Text-eligible in both themes.
 $semantic-background: #211f1c; // App canvas. Surface role, never text.
 $semantic-surface: #2d2b28; // Cards, panels, table rows. Surface role.
 $semantic-elevated-surface: #3a3834; // Menus, popovers, dialogs. Surface role.
@@ -627,6 +638,23 @@ $accent-aresta-primary-foreground: #ffffff;
 $accent-aresta-accent-surface: #13263d;
 $accent-aresta-accent-surface-hover: #1a3352;
 $accent-aresta-selected: #1f3d63;
+$accent-noren-accent-50: #f1f6fa;
+$accent-noren-accent-200: #e4ecf4;
+$accent-noren-accent-300: #d1dce8;
+$accent-noren-accent-400: #b5c3d2;
+$accent-noren-accent-500: #94a3b4;
+$accent-noren-accent-600: #6f7f90;
+$accent-noren-accent-700: #586878;
+$accent-noren-accent-800: #3e4c5a;
+$accent-noren-accent-900: #293440;
+$accent-noren-accent-950: #182029;
+$accent-noren-accent-base: #a4c9e7;
+$accent-noren-primary: #375a78; // The primary fill. Light: deep cedar. Dark: a deep steel-indigo that is not text-eligible.
+$accent-noren-primary-hover: #466d8d;
+$accent-noren-primary-foreground: #f5f6f8;
+$accent-noren-accent-surface: #27374a;
+$accent-noren-accent-surface-hover: #30445b;
+$accent-noren-selected: #304c64;
 $font-heading: Inter, system-ui, sans-serif; // Heading family. Inter, same as body; headings differentiate by size and weight.
 $font-body: Inter, system-ui, sans-serif; // Body family. Inter for interface text.
 $font-mono: 'JetBrains Mono', ui-monospace, monospace; // Monospace family. Code and machine-readable values (hashes, identifiers). Numeric tables use body with tabular figures, not mono.

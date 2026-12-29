@@ -271,7 +271,7 @@ export function App() {
         <Card>
           <CardHeader>
             <CardTitle>Theme & Accent Selectors</CardTitle>
-            <CardDescription>Compact and cards ThemeSelector, 16 accents with live miniature UI preview, and Look drawer.</CardDescription>
+            <CardDescription>Compact and cards ThemeSelector, 17 accents with live miniature UI preview, and Look drawer.</CardDescription>
           </CardHeader>
           <CardContent>
             <View class="gap-4">

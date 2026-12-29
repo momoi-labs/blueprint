@@ -247,6 +247,18 @@ export const colorAresta900: string;
 export const colorAresta950: string;
 /** The Aresta ink: text-eligible in both themes. */
 export const colorArestaBase: string;
+export const colorNoren50: string;
+export const colorNoren200: string;
+export const colorNoren300: string;
+export const colorNoren400: string;
+export const colorNoren500: string;
+export const colorNoren600: string;
+export const colorNoren700: string;
+export const colorNoren800: string;
+export const colorNoren900: string;
+export const colorNoren950: string;
+/** The noren ink: cedar in light, pale steel-indigo in dark. Text-eligible in both themes. */
+export const colorNorenBase: string;
 /** App canvas. Surface role, never text. */
 export const semanticBackground: string;
 /** Cards, panels, table rows. Surface role. */
@@ -758,6 +770,24 @@ export const accentArestaPrimaryForeground: string;
 export const accentArestaAccentSurface: string;
 export const accentArestaAccentSurfaceHover: string;
 export const accentArestaSelected: string;
+export const accentNorenAccent50: string;
+export const accentNorenAccent200: string;
+export const accentNorenAccent300: string;
+export const accentNorenAccent400: string;
+export const accentNorenAccent500: string;
+export const accentNorenAccent600: string;
+export const accentNorenAccent700: string;
+export const accentNorenAccent800: string;
+export const accentNorenAccent900: string;
+export const accentNorenAccent950: string;
+export const accentNorenAccentBase: string;
+/** The primary fill. Light: deep cedar. Dark: a deep steel-indigo that is not text-eligible. */
+export const accentNorenPrimary: string;
+export const accentNorenPrimaryHover: string;
+export const accentNorenPrimaryForeground: string;
+export const accentNorenAccentSurface: string;
+export const accentNorenAccentSurfaceHover: string;
+export const accentNorenSelected: string;
 /** Heading family. Inter, same as body; headings differentiate by size and weight. */
 export const fontHeading: string;
 /** Body family. Inter for interface text. */
