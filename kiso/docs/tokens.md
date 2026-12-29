@@ -309,7 +309,7 @@ an underline at rest. On the default neutrals, accent paper in light darkens
 
 `noren` also restates danger. Light keeps the default red (`#ad2f29`). In dark,
 the default salmon turns muddy on warm charcoal, so danger is a crimson rose
-(`#f57993`) on an opaque plum surface (`#3a222a`), with its border at 30%.
+(`#f57a93`) on an opaque plum surface (`#3a222a`), with its border at 30%.
 
 Applications own the choice and its persistence, exactly as with the theme.
 Use [AccentSelector](components/accent-selector.md) for the control.
