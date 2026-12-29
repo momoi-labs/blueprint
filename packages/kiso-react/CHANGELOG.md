@@ -1,5 +1,27 @@
 # @momoi-labs/kiso-react
 
+## 0.45.0
+
+### Minor Changes
+
+- d2c1543: Add the `noren` accent: warm cedar in light, deep steel-indigo in dark. It is
+  designed for warm neutrals such as `snes`, and leaves the neutrals unchanged.
+  Plain links stay underlined, as under `stone` and `steel`. `AccentSelector`
+  lists it in `kiso-react` and `kiso-nsh`, `kiso-tokens` gains `NOREN_LIGHT` and
+  `NOREN_DARK`, and the tui-kiso theme picker shows it. In dark,
+  `noren` uses a crimson rose danger that passes AA on every neutral.
+- 938c7bb: Add five canvas backgrounds: `hatch` (fine diagonal hairlines), `masu`
+  (interlocking timber fretwork), `koshi` (staggered lattice), `ajiro` (diagonal
+  herringbone) and `weave` (basketweave). Set them with `data-background-style`,
+  `data-diagram-background-style` or the `background` prop on `Diagram`. They use
+  the border ink and follow Background strength.
+
+### Patch Changes
+
+- Updated dependencies [d2c1543]
+- Updated dependencies [938c7bb]
+  - @momoi-labs/kiso@1.24.0
+
 ## 0.44.1
 
 ### Patch Changes
