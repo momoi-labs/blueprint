@@ -18,10 +18,10 @@ test("noren resolves to cedar in light and steel-indigo in dark", () => {
     focus: ["#584a3c", "#a4c9e7"],
     ring: ["#584a3c", "#a4c9e7"],
     "accent-ink": ["#4e4a43", "#d1dce8"],
-    danger: ["#ad2f29", "#f57993"],
+    danger: ["#ad2f29", "#f57a93"],
     "danger-surface": ["rgba(173, 47, 41, 0.1)", "#3a222a"],
-    "danger-border": ["rgba(173, 47, 41, 0.3)", "rgba(245, 121, 147, 0.3)"],
-    destructive: ["#ad2f29", "#f57993"],
+    "danger-border": ["rgba(173, 47, 41, 0.3)", "rgba(245, 122, 147, 0.3)"],
+    destructive: ["#ad2f29", "#f57a93"],
   };
   for (const [index, mode] of ["light", "dark"].entries()) {
     const resolved = { ...themes.base.cssVars[mode], ...themes.accents.noren[mode] };
