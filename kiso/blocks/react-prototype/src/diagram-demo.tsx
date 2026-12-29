@@ -10,6 +10,7 @@ import { DemoChoice, DemoSettings, DemoSettingsHint, useDemoOptions } from "./de
 const backgrounds: [DiagramBackground, string][] = [
   ["construction", "Construction lines"], ["solid", "Solid"], ["dots", "Dot grid"], ["grid", "Fine grid"],
   ["crosses", "Cross grid"], ["guides", "Drawing guides"], ["fibers", "Paper fibers"],
+  ["hatch", "Fine hatch"], ["masu", "Masu fretwork"], ["koshi", "Koshi lattice"], ["ajiro", "Ajiro herringbone"], ["weave", "Basketweave"],
 ];
 // The same choices as the Main style section above, so a reader can compare.
 const borders: [DiagramBorderStyle, string][] = [

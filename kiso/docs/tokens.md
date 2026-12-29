@@ -624,10 +624,10 @@ Dashed, Double, Side rail, Weighted base, or Offset.
 | `data-outer-corner-style` | `inherit` or a corner value | `inherit` |
 | `data-outer-corner-marks` | `inherit` or a mark value | `inherit` |
 | `data-mark-clearance` | `normal`, `sheet` | `normal` |
-| `data-background-style` | `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`, `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings`, `screentone` | `solid` |
+| `data-background-style` | `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`, `hatch`, `masu`, `koshi`, `ajiro`, `weave`, `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings`, `screentone` | `solid` |
 | `data-background-strength` | `quiet`, `visible` | `quiet` |
 | `data-background-placement` | `inside`, `outside`, `both` | `both` |
-| `data-diagram-background-style` | `inherit`, `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers` | `inherit`: the page's background, or `dots` under `momoi`, `momoi-repeat`, `enso`, `rings` and `screentone` |
+| `data-diagram-background-style` | `inherit`, `solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`, `hatch`, `masu`, `koshi`, `ajiro`, `weave` | `inherit`: the page's background, or `dots` under `momoi`, `momoi-repeat`, `enso`, `rings` and `screentone` |
 | `data-diagram-background-strength` | `inherit`, `quiet`, `visible` | `inherit` |
 | `data-paper-tone` | `theme`, `accent` | `theme` |
 | `data-frame-detail` | `small`, `medium`, `large` | `medium` |
@@ -720,6 +720,18 @@ accent; they do not select a theme.
 
 Construction lines (`construction`) is a repeating major/minor grid. Drawing
 guides (`guides`) restores the study's margin lines and central drafting axes.
+
+Five repeating patterns come from hatching, joinery and weaving. They draw 1px
+lines in `--color-border-strong`, at 14% for Quiet and 22% for Visible:
+
+| Value | Pattern | Tile |
+| --- | --- | --- |
+| `hatch` | Diagonal hairlines, one every 8px. Much finer than `stripes` | none |
+| `masu` | Masu-tsunagi, interlocking square timber fretwork | 40 by 40px |
+| `koshi` | Chigai-goshi, a lattice with staggered crossbars | 32 by 48px |
+| `ajiro` | Ajiro, a diagonal herringbone of split cedar | 20 by 40px |
+| `weave` | Basketweave matting, three strands each way | 32 by 32px |
+
 `inside` aligns the pattern to the inset frame. `outside` places it around an
 opaque main surface. `both` continues the pattern behind the content and its
 margin. The Momoi signature remains one symbol; translucent fill can reveal

@@ -228,7 +228,9 @@ export function AppearanceControls({ settings, onChange, onPreset, sections: sho
   const phoneBackground = settings.phoneBackgroundStyle === "inherit" ? settings.backgroundStyle : settings.phoneBackgroundStyle;
   const backgrounds = [
     ["solid", "Solid"], ["dots", "Dot grid"], ["grid", "Fine grid"], ["crosses", "Cross grid"],
-    ["construction", "Construction lines"], ["guides", "Drawing guides"], ["fibers", "Paper fibers"], ["momoi", "Momoi watermark"], ["momoi-repeat", "Momoi repeat"], ["enso", "Kiso enso"],
+    ["construction", "Construction lines"], ["guides", "Drawing guides"], ["fibers", "Paper fibers"],
+    ["hatch", "Fine hatch"], ["masu", "Masu fretwork"], ["koshi", "Koshi lattice"], ["ajiro", "Ajiro herringbone"], ["weave", "Basketweave"],
+    ["momoi", "Momoi watermark"], ["momoi-repeat", "Momoi repeat"], ["enso", "Kiso enso"],
     ["checker", "Checker"], ["glow", "Glow"], ["stripes", "Stripes"], ["rings", "Rings"], ["screentone", "Screentone"],
   ] as const;
   const diagramBackgrounds: readonly string[] = window.kisoAppearance.options.diagramBackgroundStyle;

@@ -284,7 +284,7 @@ test("The workspace remains usable at an equivalent 200% layout zoom", async () 
 // The phone preview must draw what the desktop preview draws for the same
 // appearance. Only the documented phone changes may differ (Momoi size and
 // corner inset), so compare what is painted, not where.
-for (const background of ["momoi", "momoi-repeat", "grid", "fibers", "solid"]) test(`Desktop and phone previews draw the same ${background} background`, async () => {
+for (const background of ["momoi", "momoi-repeat", "grid", "fibers", "hatch", "masu", "koshi", "ajiro", "weave", "solid"]) test(`Desktop and phone previews draw the same ${background} background`, async () => {
   const appearance = { version: 2, theme: "dark", accent: "tangerine", paperTone: "accent", backgroundStyle: background };
   const layer = selector => {
     const element = document.querySelector(selector);

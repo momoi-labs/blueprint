@@ -25,7 +25,7 @@ export type DiagramKind = "route" | "service" | "repository" | "image" | "databa
 
 /* The same values as the shell's `data-background-style`, minus the Momoi
    signatures, which belong to one shell and not to every diagram on a page. */
-export type DiagramBackground = "solid" | "dots" | "grid" | "crosses" | "construction" | "guides" | "fibers"
+export type DiagramBackground = "solid" | "dots" | "grid" | "crosses" | "construction" | "guides" | "fibers" | "hatch" | "masu" | "koshi" | "ajiro" | "weave"
 
 /* A status dashes the frame and adds a badge. Running is the default and
    draws nothing, so a healthy diagram stays quiet. */

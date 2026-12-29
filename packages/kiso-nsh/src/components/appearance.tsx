@@ -31,6 +31,11 @@ export type KisoBackgroundStyle =
   | "construction"
   | "guides"
   | "fibers"
+  | "hatch"
+  | "masu"
+  | "koshi"
+  | "ajiro"
+  | "weave"
   | "momoi"
   | "momoi-repeat"
   | "enso"
@@ -735,8 +740,51 @@ export function KisoPanelSurface(props: KisoPanelSurfaceProps) {
   );
 }
 
+type BackgroundSegment = readonly [x1: number, y1: number, x2: number, y2: number];
+
+const BACKGROUND_TILES: Partial<
+  Record<KisoBackgroundStyle, { w: number; h: number; crisp: boolean; segments: readonly BackgroundSegment[] }>
+> = {
+  masu: {
+    w: 40,
+    h: 40,
+    crisp: true,
+    segments: [
+      [4, 4, 35, 4], [4, 34, 35, 34], [4, 4, 4, 35], [34, 4, 34, 35],
+      [0, 14, 15, 14], [14, 0, 14, 15], [24, 0, 24, 15], [24, 14, 40, 14],
+      [0, 24, 15, 24], [14, 24, 14, 40], [24, 24, 24, 40], [24, 24, 40, 24],
+    ],
+  },
+  koshi: {
+    w: 32,
+    h: 48,
+    crisp: true,
+    segments: [
+      [8, 0, 8, 48], [24, 0, 24, 48], [8, 12, 24, 12], [24, 36, 32, 36], [0, 36, 8, 36],
+    ],
+  },
+  ajiro: {
+    w: 20,
+    h: 40,
+    crisp: false,
+    segments: [
+      [1, -1, 21, 19], [-1, 17, 4, 22], [-1, 27, 14, 12], [5, 41, 21, 25],
+      [7, -1, 4, 2], [14, 32, 21, 39], [-1, 37, 3, 41],
+    ],
+  },
+  weave: {
+    w: 32,
+    h: 32,
+    crisp: true,
+    segments: [
+      [2, 4, 14, 4], [2, 8, 14, 8], [2, 12, 14, 12], [20, 2, 20, 14], [24, 2, 24, 14], [28, 2, 28, 14],
+      [4, 18, 4, 30], [8, 18, 8, 30], [12, 18, 12, 30], [18, 20, 30, 20], [18, 24, 30, 24], [18, 28, 30, 28],
+    ],
+  },
+};
+
 /**
- * Draws all 14 procedural Kiso backgrounds with exact `kiso/ui.css` dimensions,
+ * Draws all 19 procedural Kiso backgrounds with exact `kiso/ui.css` dimensions,
  * positions, colors, and opacities (`enso` renders the official SVG asset).
  */
 function drawBackgroundPattern(
@@ -929,6 +977,46 @@ function drawBackgroundPattern(
     return;
   }
 
+  if (mode === "hatch") {
+    const step = Math.max(4, 8 * scale) * Math.SQRT2;
+    cx.save();
+    cx.strokeStyle = line;
+    cx.globalAlpha = baseOpacity;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    for (let x = width + height - step + Math.SQRT1_2; x > 0; x -= step) {
+      cx.moveTo(x, 0);
+      cx.lineTo(x - height, height);
+    }
+    cx.stroke();
+    cx.restore();
+    return;
+  }
+
+  const tile = BACKGROUND_TILES[mode];
+  if (tile) {
+    const s = Math.max(0.5, scale);
+    const at = (value: number) => (tile.crisp ? Math.round(value * s) : value * s);
+    cx.save();
+    cx.strokeStyle = line;
+    cx.globalAlpha = baseOpacity;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    for (let ty = 0; ty < height; ty += tile.h * s) {
+      for (let tx = 0; tx < width; tx += tile.w * s) {
+        for (const [x1, y1, x2, y2] of tile.segments) {
+          const dx = tile.crisp && x1 === x2 ? 0.5 : 0;
+          const dy = tile.crisp && y1 === y2 ? 0.5 : 0;
+          cx.moveTo(tx + at(x1) + dx, ty + at(y1) + dy);
+          cx.lineTo(tx + at(x2) + dx, ty + at(y2) + dy);
+        }
+      }
+    }
+    cx.stroke();
+    cx.restore();
+    return;
+  }
+
   if (mode === "momoi") {
     const targetW = Math.min(160 * scale, Math.max(16, width - 16 * scale));
     const gScale = targetW / 36;
@@ -1057,9 +1145,9 @@ export interface BackgroundCanvasProps {
 }
 
 /**
- * Full-bleed Kiso background canvas supporting all 15 official `data-background-style`
+ * Full-bleed Kiso background canvas supporting all 20 official `data-background-style`
  * modes (`solid`, `dots`, `grid`, `crosses`, `construction`, `guides`, `fibers`,
- * `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings`, `screentone`).
+ * `hatch`, `masu`, `koshi`, `ajiro`, `weave`, `momoi`, `momoi-repeat`, `enso`, `checker`, `glow`, `stripes`, `rings`, `screentone`).
  */
 export function BackgroundCanvas(props: BackgroundCanvasProps) {
   const bgStyle = () => props.style ?? kisoAppearance().background;
@@ -1115,7 +1203,7 @@ export interface BackgroundPreviewCanvasProps {
   class?: string;
 }
 
-/** Miniature swatch preview for all 15 Kiso background styles (parity with Kiso Gallery `BackgroundPreview`). */
+/** Miniature swatch preview for all 20 Kiso background styles (parity with Kiso Gallery `BackgroundPreview`). */
 export function BackgroundPreviewCanvas(props: BackgroundPreviewCanvasProps) {
   const w = props.width ?? 48;
   const h = props.height ?? 34;
