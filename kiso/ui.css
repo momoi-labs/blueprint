@@ -4505,6 +4505,35 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
   --canvas-size: 100px 80px;
   --canvas-mask-color: var(--color-border-strong);
 }
+[data-background-style="hatch"],
+:where([data-diagram-background-style="hatch"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
+  --canvas-pattern: repeating-linear-gradient(-45deg, transparent 0 7px, var(--color-border-strong) 7px 8px);
+  --canvas-size: auto;
+}
+[data-background-style="masu"],
+:where([data-diagram-background-style="masu"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
+  --canvas-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='black' stroke-width='1' shape-rendering='crispEdges'%3E%3Crect x='4.5' y='4.5' width='30' height='30'/%3E%3Cpath d='M0 14.5H14.5V0M24.5 0V14.5H40M0 24.5H14.5V40M24.5 40V24.5H40'/%3E%3C/g%3E%3C/svg%3E");
+  --canvas-size: 40px 40px;
+  --canvas-mask-color: var(--color-border-strong);
+}
+[data-background-style="koshi"],
+:where([data-diagram-background-style="koshi"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
+  --canvas-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='48' viewBox='0 0 32 48'%3E%3Cpath fill='none' stroke='black' stroke-width='1' shape-rendering='crispEdges' d='M8.5 0V48M24.5 0V48M8.5 12.5H24.5M24.5 36.5H32M0 36.5H8.5'/%3E%3C/svg%3E");
+  --canvas-size: 32px 48px;
+  --canvas-mask-color: var(--color-border-strong);
+}
+[data-background-style="ajiro"],
+:where([data-diagram-background-style="ajiro"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
+  --canvas-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='40' viewBox='0 0 20 40'%3E%3Cpath fill='none' stroke='black' stroke-width='1' d='M1 -1L21 19M-1 17L4 22M-1 27L14 12M5 41L21 25M7 -1L4 2M14 32L21 39M-1 37L3 41'/%3E%3C/svg%3E");
+  --canvas-size: 20px 40px;
+  --canvas-mask-color: var(--color-border-strong);
+}
+[data-background-style="weave"],
+:where([data-diagram-background-style="weave"]) :where(.diagram:not([data-background-style])) .diagram-canvas {
+  --canvas-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 4.5H14M2 8.5H14M2 12.5H14M20.5 2V14M24.5 2V14M28.5 2V14M4.5 18V30M8.5 18V30M12.5 18V30M18 20.5H30M18 24.5H30M18 28.5H30' fill='none' stroke='black' stroke-width='1' shape-rendering='crispEdges'/%3E%3C/svg%3E");
+  --canvas-size: 32px 32px;
+  --canvas-mask-color: var(--color-border-strong);
+}
 /* On the warm light paper a pale accent mixes to gray, so light mode uses the
    deeper accent at about half the strength. */
 [data-background-style="momoi"] {

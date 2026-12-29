@@ -434,7 +434,7 @@ test('New border contours, clearance, patterns and frameless suppression compose
         if (border === 'brush') { assert(result.clip.startsWith('polygon(')); assert.equal(result.mask, 'none'); }
       }
     }
-    for (const background of ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat', 'screentone']) {
+    for (const background of ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'hatch', 'masu', 'koshi', 'ajiro', 'weave', 'momoi', 'momoi-repeat', 'screentone']) {
       await page.evaluate(background => document.documentElement.dataset.backgroundStyle = background, background);
       const image = await page.locator('#canvas').evaluate(el => { const s = getComputedStyle(el, '::before'); return [s.backgroundImage, s.maskImage]; });
       assert.equal(image.every(value => value === 'none'), background === 'solid', background);
@@ -745,7 +745,7 @@ test('Panel translucency retains contrast across every background, paper tone, t
 
         let minimumText = Infinity, minimumFocus = Infinity;
         const failures = [];
-        const backgrounds = ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'momoi', 'momoi-repeat', 'screentone'];
+        const backgrounds = ['solid', 'dots', 'grid', 'crosses', 'construction', 'guides', 'fibers', 'hatch', 'masu', 'koshi', 'ajiro', 'weave', 'momoi', 'momoi-repeat', 'screentone'];
         for (const background of backgrounds) for (const tone of ['theme', 'accent']) for (const theme of ['light', 'dark']) for (const accent of accents) for (const strength of ['quiet', 'visible']) for (const fill of ['solid', 'translucent']) {
           Object.assign(document.documentElement.dataset, { theme, accent, backgroundStyle: background, paperTone: tone, backgroundStrength: strength, panelFill: fill });
           const paper = token(outerProbe, tone === 'accent' ? '--color-accent-surface' : '--color-sidebar');

@@ -66,8 +66,8 @@ test("importing a project and exporting it without edits returns the same attrib
   }
 });
 
-test("grid and screentone survive gallery and project links and HTML export", () => {
-  for (const backgroundStyle of ["grid", "screentone"]) {
+test("canvas backgrounds survive gallery and project links and HTML export", () => {
+  for (const backgroundStyle of ["grid", "screentone", "hatch", "masu", "koshi", "ajiro", "weave"]) {
     const look = { ...source.defaults, backgroundStyle, phoneBackgroundStyle: "dots" };
     const link = shareLink(look, source, {}, "https://example.test/#theme");
     assert.equal(readShare(link, source).settings.backgroundStyle, backgroundStyle);

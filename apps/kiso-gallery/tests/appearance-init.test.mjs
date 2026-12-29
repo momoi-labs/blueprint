@@ -92,7 +92,7 @@ test("random appearances preserve theme and produce supported frame combinations
     }
     backgrounds.add(next.backgroundStyle);
   }
-  assert.equal(backgrounds.size, 15);
+  assert.equal(backgrounds.size, 20);
   assert.equal(borders.size, 9);
   assert.equal(corners.size, 4);
 });

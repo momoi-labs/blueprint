@@ -482,7 +482,8 @@ diagram follows them.
 default, follows the page as described above. `background` and `strength`
 override both for one diagram. All three take the page's values minus the
 five above and the two textures: `solid`, `dots`, `grid`, `crosses`,
-`construction`, `guides` or `fibers`, at `quiet` or `visible`.
+`construction`, `guides`, `fibers`, `hatch`, `masu`, `koshi`, `ajiro` or
+`weave`, at `quiet` or `visible`.
 This is the one exception to "cards never receive a pattern" in
 [tokens](../tokens.md): the pattern is inside the panel, on the canvas, not
 on the nodes.
