@@ -283,7 +283,7 @@ different accents side by side. Neutrals stay unchanged.
 `blueprint` is a technical drawing sheet. Light is blue ink (`#243b53`) on a
 warm off-white sheet (`#e9e9e1`). Dark is pale ink (`#d8e4f0`) on saturated navy
 (`#192a41`). Like `nocturne` and `snes` it restates the neutral roles, and it is
-the one accent that also restates the status roles, so that success, warning and
+the one accent that restates every status role, so that success, warning and
 danger sit in the same ink family. Borders and the grid role (`hatch`) are blue,
 never neutral grey. The accent ramp points at cobalt; `accent.base` is its own
 ink. `shadow-hairline` is transparent, so a resting control has no blurred
@@ -306,6 +306,10 @@ designed for warm neutrals such as `data-neutral="snes"`; the accent alone
 leaves the neutrals unchanged. As under `stone` and `steel`, plain links carry
 an underline at rest. On the default neutrals, accent paper in light darkens
 `subtle-foreground` one step to keep 3:1 on the linen.
+
+`noren` also restates danger. Light keeps the default red (`#ad2f29`). In dark,
+the default salmon turns muddy on warm charcoal, so danger is a crimson rose
+(`#f57993`) on an opaque plum surface (`#3a222a`), with its border at 30%.
 
 Applications own the choice and its persistence, exactly as with the theme.
 Use [AccentSelector](components/accent-selector.md) for the control.
