@@ -1137,6 +1137,9 @@
   --color-accent-surface: light-dark(#e6e0d5, #27374a);
   --color-accent-surface-hover: light-dark(#ddd6c8, #30445b);
   --color-selected: light-dark(#d8ccbb, #304c64);
+  --color-danger: light-dark(#ad2f29, #f57993);
+  --color-danger-surface: light-dark(rgba(173, 47, 41, 0.1), #3a222a);
+  --color-danger-border: light-dark(rgba(173, 47, 41, 0.3), rgba(245, 121, 147, 0.3));
   --color-focus: var(--color-accent-base);
   --color-link: var(--color-accent-base);
   --color-ring: var(--color-focus);

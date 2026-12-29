@@ -788,6 +788,9 @@ export const accentNorenPrimaryForeground: string;
 export const accentNorenAccentSurface: string;
 export const accentNorenAccentSurfaceHover: string;
 export const accentNorenSelected: string;
+export const accentNorenDanger: string;
+export const accentNorenDangerSurface: string;
+export const accentNorenDangerBorder: string;
 /** Heading family. Inter, same as body; headings differentiate by size and weight. */
 export const fontHeading: string;
 /** Body family. Inter for interface text. */
