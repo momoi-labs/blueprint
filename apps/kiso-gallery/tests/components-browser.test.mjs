@@ -5,6 +5,7 @@ import { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { components } from "./gallery-routes.mjs";
+import { closeGenerator, field, openGenerator } from "./settings-tabs.mjs";
 import { test } from "./shard.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -252,7 +253,7 @@ const reveal = {
     diagram.style.visibility = "";
   }),
 };
-const stage = ".demo-control-bar, .catalog-preview details.catalog-code { display: none !important } .catalog-header, [aria-label='Preview pages'] { visibility: hidden !important }";
+const stage = ".demo-control-bar, .catalog-preview details.catalog-code { display: none !important } .catalog-header { visibility: hidden !important }";
 
 async function drawn(page, id) {
   const curtain = await page.addStyleTag({ content: stage });
@@ -533,11 +534,9 @@ for (const width of [1280, 390]) {
     await choose(page, marks, "none");
     await choose(page, border, "none");
     await choose(page, shadow, "hard");
-    await page.locator(".look-chip").first().click();
-    const panel = page.locator("#gallery-settings");
-    await panel.getByRole("tab", { name: "Frame", exact: true }).click();
-    await panel.getByLabel("Apply frames to").getByRole("radio", { name: "Outer only" }).click();
-    await page.getByRole("button", { name: "Close look" }).click();
+    const panel = await openGenerator(page);
+    await (await field(panel, "Apply frames to")).getByRole("radio", { name: "Outer only" }).click();
+    await closeGenerator(page);
     await page.waitForFunction(() => document.documentElement.dataset.frameScope === "outer");
     await choose(page, shadow, "inherit");
     assert(await shadow.isDisabled());
@@ -587,13 +586,14 @@ test("a stored scrolling row leaves Pane heights usable while the grid is stacke
   const wide = await drawn(page, "pane-grid");
   await row.selectOption("scroll");
   assert(await heights.isDisabled());
-  const scrolling = await drawn(page, "pane-grid");
-  assert(!await alike(page, wide, scrolling));
-  for (const [stack, widen] of [
-    [() => page.setViewportSize({ width: 390, height: 900 }), () => page.setViewportSize({ width: 1280, height: 900 })],
-    [() => page.locator(".look-chip").first().click(), () => page.getByRole("button", { name: "Close look" }).click()],
-  ]) {
-    await stack();
+  const resize = width => page.setViewportSize({ width, height: 900 });
+  const scrolling = { 1280: await drawn(page, "pane-grid") };
+  assert(!await alike(page, wide, scrolling[1280]));
+  await resize(1440);
+  await columns(2);
+  scrolling[1440] = await drawn(page, "pane-grid");
+  for (const [stacked, widened] of [[390, 1280], [640, 1440], [640, 1280]]) {
+    await resize(stacked);
     await columns(1);
     assert.equal(await row.inputValue(), "scroll");
     assert(await heights.isEnabled());
@@ -604,10 +604,10 @@ test("a stored scrolling row leaves Pane heights usable while the grid is stacke
     }
     assert(!await alike(page, ...looks), "Pane heights changes the stacked grid");
     await heights.selectOption("rows");
-    await widen();
+    await resize(widened);
     await columns(2);
     assert.equal(await row.inputValue(), "scroll");
-    assert(await alike(page, await drawn(page, "pane-grid"), scrolling), "the row scrolls again");
+    assert(await alike(page, await drawn(page, "pane-grid"), scrolling[widened]), "the row scrolls again");
   }
 }));
 
@@ -847,7 +847,7 @@ for (const width of [1280, 390]) {
 
 test("the phone drawer lists, filters and opens components", () => visit(async page => {
   await openComponent(page, "button");
-  const browse = page.getByRole("button", { name: "Browse", exact: true });
+  const browse = page.getByRole("button", { name: "All components", exact: true });
   const drawer = page.getByRole("dialog", { name: "Components", exact: true });
   const list = drawer.getByRole("navigation", { name: "All components" });
   await browse.tap();
@@ -863,7 +863,7 @@ test("the phone drawer lists, filters and opens components", () => visit(async p
   await takesFocus(browse);
   await page.keyboard.press("Enter");
   await drawer.waitFor();
-  await drawer.getByRole("button", { name: "Close navigation" }).tap();
+  await drawer.getByRole("button", { name: "Close component list" }).tap();
   await drawer.waitFor({ state: "detached" });
   await takesFocus(browse);
   await page.evaluate(() => document.activeElement.blur());
@@ -892,10 +892,10 @@ test("the phone drawer lists, filters and opens components", () => visit(async p
   await page.waitForFunction(() => document.activeElement?.matches(".catalog-heading h1"));
 }, { width: 390 }));
 
-for (const address of ["components/table", "components", "intro"]) {
+for (const address of ["components/table", "components"]) {
   test(`“/” in the open phone drawer goes to its filter, #${address}`, () => visit(async page => {
     await page.goto(`${url}#${address}`);
-    await page.getByRole("button", { name: "Browse", exact: true }).tap();
+    await page.getByRole("button", { name: "All components", exact: true }).tap();
     const drawer = page.locator("#component-navigation-drawer");
     await drawer.getByRole("link", { name: "Button", exact: true }).focus();
     await page.keyboard.press("/");
@@ -991,7 +991,7 @@ test("Table code follows the demo options", () => visit(async page => {
 }));
 
 test("the skip link reaches the content and every page has its title", () => visit(async page => {
-  for (const [address, title] of [["#components/button", "Button"], ["#components", "Components"], ["#example/login", "Login"], ["#theme", "Theme generator"], ["#accents", "Accents"], ["#intro", ""]]) {
+  for (const [address, title] of [["#components/button", "Button"], ["#components", "Components"], ["#example/login", "Login"], ["#start", "Start"], ["#example", "Layouts"], ["#patterns/dashboard", "Dashboard"], ["#tui", "Terminal"], ["#tui/form", "Form"], ["#example/crud", "Products"], ["#theme", "Theme"], ["#accents", "Accents"], ["#intro", ""]]) {
     await page.goto(`${url}${address}`);
     await page.waitForFunction(expected => document.title === expected, title ? `${title} | ${siteTitle}` : siteTitle);
   }
@@ -1010,9 +1010,11 @@ test("the skip link reaches the content and every page has its title", () => vis
 const audited = ["input", "form-field", "table", "alert", "modal-dialog", "tabs", "app-shell", "site-header", "presenter-view"];
 const tileFinding = "button label-content-name-mismatch: .choice-tile Text inside the element is not included in the accessible name";
 assert.deepEqual(audited.map(id => components.find(entry => entry.id === id).category), groups);
+const pages = [["intro", ".home-window"], ["start", ".start-steps"], ["start/agent", ".start-steps"], ["example", ".catalog-layouts h1"], ["patterns/dashboard", ".catalog-guide h1"],
+  ["theme", ".gen-workspace"], ["accents", ".accents-section"], ["tui", ".tui-screen"]];
 for (const theme of ["light", "dark"]) {
   for (const width of [1280, 390]) {
-    test(`axe finds nothing serious on the index and one component per group, ${theme} at ${width}px`, () => visit(async page => {
+    test(`axe finds nothing serious on any page and one component per group, ${theme} at ${width}px`, () => visit(async page => {
       const audit = async place => {
         if (!await page.evaluate(() => "axe" in window)) await page.addScriptTag({ content: axeSource });
         const found = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations
@@ -1025,10 +1027,16 @@ for (const theme of ["light", "dark"]) {
       await page.locator(".component-index").waitFor();
       found.push(...await audit("index"));
       if (width === 390) {
-        await page.getByRole("button", { name: "Browse", exact: true }).click();
+        await page.getByRole("button", { name: "All components", exact: true }).click();
         await page.getByRole("dialog", { name: "Components" }).waitFor();
         found.push(...await audit("drawer"));
         await page.keyboard.press("Escape");
+      }
+      for (const [address, ready] of pages) {
+        await page.goto(`${url}#${address}`);
+        await page.locator(ready).first().waitFor();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        found.push(...await audit(address));
       }
       for (const id of [...audited, "button"]) {
         await openComponent(page, id);

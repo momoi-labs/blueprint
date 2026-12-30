@@ -47,7 +47,7 @@ async function plain(page) {
   await page.reload();
 }
 async function pickTheme(panel, name) {
-  const before = await panel.getByRole("tab", { selected: true }).innerText();
+  const before = await panel.locator(".gen-workspace").getByRole("tab", { selected: true }).innerText();
   await tab(panel, "Theme");
   await panel.getByRole("radio", { name: `${name} theme`, exact: true }).check();
   await tab(panel, before.trim());
@@ -181,6 +181,7 @@ for (const width of [390, 1440]) test(`Chart treatments select, persist and expo
     for (const [select, label, attribute, value] of [['Chart line', 'Stepped', 'chartLine', 'stepped'], ['Chart line', 'Curved', 'chartLine', 'curved'],
       ['Chart fill', 'Dots', 'chartFill', 'dots'], ['Chart fill', 'Scanlines', 'chartFill', 'scanlines']]) {
       const panel = await settings(page);
+      await (await field(panel, 'Corner type')).getByRole('radio', { name: /^Rounded / }).check();
       const choices = await field(panel, select);
       const baseline = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth]);
       await choices.getByRole('radio', { name: label, exact: true }).check();
@@ -230,24 +231,6 @@ for (const accent of ['red', 'gold', 'lime']) for (const theme of ['light', 'dar
   } finally { await page.close(); }
 });
 
-async function openLookPanel(page) {
-  const panel = page.locator('#gallery-settings');
-  const chip = page.locator('.look-chip').first();
-  if (await chip.getAttribute('aria-expanded') !== 'true') {
-    await chip.click();
-  }
-  await panel.locator('.gallery-look').waitFor();
-  return panel;
-}
-async function closeLookPanel(page) {
-  const panel = page.locator('#gallery-settings');
-  if (!await panel.isVisible()) return;
-  const closeBtn = panel.getByRole('button', { name: 'Close look', exact: true });
-  if (await closeBtn.isVisible()) await closeBtn.click();
-  else await page.keyboard.press('Escape');
-  await panel.waitFor({ state: 'hidden' });
-}
-
 test('Border choices update existing panels and guided controls', async () => {
   const batches = [['dash', 'double', 'rail'], ['base', 'offset', 'none'], ['manga', 'brush', 'solid']];
   await Promise.all(batches.map(async (styles, batchIdx) => {
@@ -261,9 +244,11 @@ test('Border choices update existing panels and guided controls', async () => {
       }));
     };
     try {
-      const panel = await openLookPanel(page);
+      const panel = await settings(page);
       await (await field(panel, 'Corner type')).locator('input[value="square"]').check();
+      await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName.all, exact: true }).check();
       for (const style of styles) {
+        await settings(page);
         await (await field(panel, 'Border style')).locator(`input[value="${style}"]`).check();
         await page.waitForFunction(s => document.documentElement.dataset.borderStyle === s, style);
         const actual = {
@@ -295,7 +280,7 @@ test('Border choices update existing panels and guided controls', async () => {
   }));
 });
 
-for (const theme of ['light', 'dark']) test(`Fresh visits and reset use SNES; a preset replaces the whole look in ${theme}`, async () => {
+for (const theme of ['light', 'dark']) test(`Fresh visits and reset use Kiso classic; a preset replaces the whole look in ${theme}`, async () => {
   const page = await open('intro', 1440, theme);
   try {
     const read = () => page.evaluate(() => window.kisoAppearance.read());
@@ -304,15 +289,24 @@ for (const theme of ['light', 'dark']) test(`Fresh visits and reset use SNES; a 
     const preset = panel.getByRole('button', { name: 'Pixel everywhere', exact: true });
     const classic = panel.getByRole('button', { name: 'Kiso classic', exact: true });
     assert.equal(await preset.getAttribute('aria-pressed'), 'false');
-    assert.equal(await panel.locator('.appearance-presets').getByRole('button', { name: 'SNES', exact: true }).getAttribute('aria-pressed'), 'true');
-    assert.equal(initial.shadowStyle, 'soft');
-    assert.equal(initial.neutral, 'snes');
+    const snes = panel.locator('.appearance-presets').getByRole('button', { name: 'SNES', exact: true });
+    assert.equal(await classic.getAttribute('aria-pressed'), 'true');
+    assert.equal(await snes.getAttribute('aria-pressed'), 'false');
+    assert.equal(initial.accent, 'violet');
+    assert.equal(initial.neutral, 'warm');
+    assert.equal(initial.theme, 'system');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), undefined);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light dark');
+    await snes.click();
+    assert.equal((await read()).neutral, 'snes');
+    assert.equal((await read()).appShell, 'inset');
+    assert.equal(await snes.getAttribute('aria-pressed'), 'true');
+    await page.reload();
+    assert.equal((await read()).neutral, 'snes', 'A saved look is not overwritten by the first-visit look');
+    await settings(page);
     await classic.click();
     const direct = await read();
-    assert.equal(direct.appShell, 'default');
-    assert.notEqual(direct.neutral, 'snes', 'Kiso classic replaces the fields it does not define');
+    assert.deepEqual(direct, initial, 'Kiso classic replaces every field of the earlier preset');
     assert.equal(await classic.getAttribute('aria-pressed'), 'true');
     await page.reload();
     assert.equal((await read()).appShell, 'default', 'Saved appearance is not overwritten by the new default');
@@ -391,7 +385,7 @@ for (const [width, frame, theme] of [
   try {
     const panel = await settings(page);
     await (await field(panel, "Application frame")).getByRole("radio", { name: frame, exact: true }).check({ timeout: 15000 });
-    assert(await panel.getByRole("heading", { name: "Theme generator", exact: true }).isVisible());
+    assert(await panel.getByRole("heading", { name: "Theme", exact: true, level: 1 }).isVisible());
     for (const name of ["Colors and type", "Presets", "Background", "Charts", "Panels", "Where it applies", "Shell", "Phone", "Use in code"]) {
       await tab(panel, name);
       assert(await panel.getByRole("region", { name, exact: true }).isVisible());
@@ -416,17 +410,17 @@ for (const [width, frame, theme] of [
     }), "Reset remains clickable without scrolling back up");
     assert.equal(await panel.evaluate(el => el.scrollTop), 0, "Only the options own the vertical scroll position");
     await reset.click();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.cornerStyle), "rounded");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.cornerStyle), "square");
   } finally { await page.close(); }
 });
 
-for (const frame of ["Default", "Inset"]) test(`Both rails release space independently and retain demo state in ${frame}`, async () => {
+for (const frame of ["Default", "Inset"]) test(`The component list releases its space and retains demo state in ${frame}`, async () => {
   const page = await open("components/table");
   try {
     await (await field(await settings(page), "Application frame")).getByRole("radio", { name: frame, exact: true }).check();
     await close(page);
-    const panel = await openLookPanel(page);
-    await page.locator(".component-gallery .gallery-settings-panel:not([data-panel-motion])").waitFor();
+    const sidebar = page.locator(".component-gallery .catalog-sidebar");
+    await page.locator(".component-gallery .catalog-sidebar:not([data-panel-motion])").waitFor();
     const main = page.locator('.component-gallery > [data-slot="app-shell-main"]');
     const width = async () => (await main.boundingBox()).width;
     const start = await width();
@@ -434,35 +428,33 @@ for (const frame of ["Default", "Inset"]) test(`Both rails release space indepen
     await section.getByRole("combobox", { name: /^Density/ }).selectOption("spacious");
     await section.getByRole("combobox", { name: /^Frame/ }).selectOption("none");
     await section.getByRole("combobox", { name: /^Header/ }).selectOption("plain");
-    await page.getByRole("button", { name: /work_mem/ }).first().click();
+    const row = page.getByRole("button", { name: /work_mem/ }).first();
+    await row.click();
     const table = page.getByRole("table", { name: "Memory comparison", exact: true });
-    assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
-    assert.equal(await table.getAttribute("data-density"), "spacious");
-    assert.equal(await table.getAttribute("data-header"), "plain");
-    const initialPanelBox = await panel.boundingBox();
-    const sidebarWidth = () => page.locator(".component-gallery .catalog-sidebar").evaluate(el => el.getBoundingClientRect().width);
+    const keepsDemoState = async () => {
+      assert.equal(await row.getAttribute("aria-expanded"), "true");
+      assert.equal(await table.getAttribute("data-density"), "spacious");
+      assert.equal(await table.getAttribute("data-header"), "plain");
+      assert.equal(await section.getByRole("combobox", { name: /^Density/ }).inputValue(), "spacious");
+    };
+    await keepsDemoState();
+    const sidebarWidth = () => sidebar.evaluate(el => el.getBoundingClientRect().width);
     const sidebarOpen = await sidebarWidth();
-    await page.getByRole("button", { name: "Collapse navigation", exact: true }).click();
-    await page.getByRole("button", { name: "Expand navigation", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Collapse component list", exact: true }).click();
+    const expand = page.getByRole("button", { name: "Expand component list", exact: true });
+    await expand.waitFor();
     await page.locator(".component-gallery .catalog-sidebar:not([data-panel-motion])").waitFor();
     const released = sidebarOpen - await sidebarWidth();
     assert(released > 150 && await width() >= start + released - 1);
-    assert.equal((await panel.boundingBox()).width, initialPanelBox.width);
-    await panel.getByRole("button", { name: "Close look", exact: true }).click();
-    await panel.waitFor({ state: "hidden" });
-    assert(await width() > start + released + 250);
-    assert.equal((await page.locator(".catalog-detail").boundingBox()).width, await main.evaluate(el => el.clientWidth));
-    await page.waitForFunction(() => document.activeElement?.matches(".look-chip"));
-    if (screenshots) await page.screenshot({ path: `${screenshots}/gallery-rails-closed-${frame}.png` });
-    await page.locator(".look-chip").click();
-    await panel.waitFor();
-    await page.locator(".component-gallery .gallery-settings-panel:not([data-panel-motion])").waitFor();
-    assert.equal(await section.getByRole("combobox", { name: /^Density/ }).inputValue(), "spacious");
-    assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
-    await page.getByRole("button", { name: "Expand navigation", exact: true }).click();
-    await page.getByRole("button", { name: "Collapse navigation", exact: true }).waitFor();
+    const detail = await page.locator(".catalog-detail").evaluate(el => ({ width: el.getBoundingClientRect().width, limit: parseFloat(getComputedStyle(el).maxWidth) }));
+    assert.equal(detail.width, Math.min(detail.limit, await main.evaluate(el => el.clientWidth)), "The page fills the freed space up to its reading width");
+    await keepsDemoState();
+    if (screenshots) await page.screenshot({ path: `${screenshots}/gallery-list-collapsed-${frame}.png` });
+    await expand.click();
+    await page.getByRole("button", { name: "Collapse component list", exact: true }).waitFor();
     await page.locator(".component-gallery .catalog-sidebar:not([data-panel-motion])").waitFor();
     assert.equal(await width(), start);
+    await keepsDemoState();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });
@@ -514,14 +506,13 @@ for (const width of [390, 1440]) test(`Rounded is one type with independent size
     assert(await corners.getByRole("radiogroup", { name: "Corner size", exact: true }).getByRole("radio", { name: "Small", exact: true }).isChecked());
     if (screenshots) await page.screenshot({ path: `${screenshots}/gallery-corner-settings-${width}.png` });
     await panel.getByRole("button", { name: "Reset", exact: true }).click();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.cornerStyle), "rounded");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.cornerStyle), "square");
   } finally { await page.close(); }
 });
 
 test("Component options replace each other above the demo without resetting global appearance", async () => {
   const page = await open("components/table");
   try {
-    const panel = page.locator("#gallery-settings");
     await pickTheme(await settings(page), "Light");
     for (const [route, title, control, value] of [["app-shell", "ApplicationShell options", /^Sidebar toggle placement/, "header"], ["form-field", "Inline fields options", /^Control size/, "lg"]]) {
       await close(page);
@@ -531,7 +522,6 @@ test("Component options replace each other above the demo without resetting glob
       const optionsBox = await options.boundingBox();
       assert(optionsBox.y >= 0 && optionsBox.y + optionsBox.height <= page.viewportSize().height, "Current component controls are in view on arrival");
       assert.equal(await page.locator(".demo-control-bar").count(), 1);
-      assert.equal(await panel.isVisible(), false, "The Look panel stays closed");
       await options.getByRole("combobox", { name: control }).selectOption(value);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
     }
@@ -540,7 +530,6 @@ test("Component options replace each other above the demo without resetting glob
     assert.equal(await page.locator(".demo-control-bar").count(), 1);
     await page.goto(`${url}#intro`);
     await page.locator(".demo-control-bar").waitFor({ state: "detached" });
-    assert.equal(await panel.isVisible(), false);
     assert.equal(await page.getByRole("link", { name: "Appearance", exact: true }).count(), 0);
     await page.goto(`${url}#example`);
     assert.equal(await page.locator(".gallery-settings-trigger").count(), 0);
@@ -597,7 +586,7 @@ test("Old Appearance bookmarks open the Theme generator", async () => {
   try {
     await page.waitForURL(`${url}#theme`);
     await page.locator(".gen-workspace").waitFor();
-    assert.equal(await page.locator("#gallery-settings").isVisible(), false);
+    assert.equal(await page.getByRole("tab", { name: "Generator", exact: true }).getAttribute("aria-selected"), "true");
   } finally { await page.close(); }
 });
 
@@ -626,8 +615,8 @@ for (const width of [390, 1440]) test(`Canvas choices and independent outer styl
     assert(await (await field(panel, 'Outer border')).locator('input[value="brush"]').isChecked());
     assert(await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName.outer, exact: true }).isChecked());
     await panel.getByRole('button', { name: 'Reset', exact: true }).click();
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.backgroundStyle), 'glow');
-    assert(await (await field(panel, 'Outer border')).locator('input[value="none"]').isChecked());
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.backgroundStyle), 'solid');
+    assert(await (await field(panel, 'Outer border')).locator('input[value="inherit"]').isChecked());
   } finally { await page.close(); }
 });
 
@@ -744,21 +733,18 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1440, 'dark']]) te
   } finally { await page.close(); }
 });
 
-test('Landing Intro scrolls through its closing section', async () => {
+test('Home scrolls to its last links on a short viewport', async () => {
   const page = await open('intro', 1587, 'dark');
   try {
-    await page.setViewportSize({ width: 1587, height: 934 });
-    const navigation = page.getByRole('button', { name: 'Collapse navigation', exact: true });
-    if (await navigation.count()) await navigation.click();
-    const content = page.locator('.catalog-intro');
-    const geometry = await content.evaluate(el => ({ content: el.scrollHeight, viewport: el.clientHeight }));
-    assert(geometry.content > geometry.viewport, `The landing has multiple sections: ${JSON.stringify(geometry)}`);
-    await page.setViewportSize({ width: 1587, height: 600 });
-    assert(await content.evaluate(el => el.scrollHeight > el.clientHeight), 'Short viewports still allow genuine content scrolling');
-    await content.evaluate(el => el.scrollTop = el.scrollHeight);
-    const last = page.locator('.studio-footer');
-    const viewport = await content.boundingBox(), box = await last.boundingBox();
-    assert(box.y >= viewport.y - 1 && box.y + box.height <= viewport.y + viewport.height + 1);
+    await page.setViewportSize({ width: 1587, height: 500 });
+    const last = page.getByRole('navigation', { name: 'On this screen', exact: true });
+    assert((await last.boundingBox()).y >= 500, 'Short viewports allow genuine content scrolling');
+    await page.mouse.move(400, 300);
+    await page.mouse.wheel(0, 2000);
+    await page.waitForFunction(nav => {
+      const box = nav.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight + 1;
+    }, await last.elementHandle());
     if (screenshots) await page.screenshot({ path: `${screenshots}/intro-short-viewport.png` });
   } finally { await page.close(); }
 });
@@ -773,7 +759,7 @@ test('Intro keeps its reading width while scrolling at the frame edge', async ()
       const main = document.querySelector('.component-gallery > [data-slot="app-shell-main"]');
       const scroll = main.querySelector('.catalog-main');
       const frame = main.getBoundingClientRect(), content = scroll.getBoundingClientRect();
-      return { gap: frame.right - content.right, readingWidth: main.querySelector('.intro-description').getBoundingClientRect().width, overflow: getComputedStyle(scroll).overflowY };
+      return { gap: frame.right - content.right, readingWidth: main.querySelector('.home-copy > p').getBoundingClientRect().width, overflow: getComputedStyle(scroll).overflowY };
     });
     assert(geometry.gap <= 2, `Scrollbar is next to the border, gap was ${geometry.gap}px`);
     assert(geometry.readingWidth <= 720, 'Text does not expand to viewport width');
@@ -810,7 +796,7 @@ for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 
       assert.equal(initial.length, 91, 'The sweep covers every current catalog sample');
       const baseline = Object.fromEntries(initial.map(item => [item.id, item.overflow]));
       for (const preset of presetBatch) {
-        const panel = await openLookPanel(page);
+        const panel = await settings(page);
         await tab(panel, 'Presets');
         await panel.getByLabel('Presets').getByRole('button', { name: preset.endsWith('panels') ? 'Blueprint' : preset, exact: true }).click();
         if (preset.endsWith('panels')) await (await field(panel, 'Border style')).locator(`input[value="${preset.startsWith('Manga') ? 'manga' : 'brush'}"]`).check();
@@ -823,13 +809,13 @@ for (const [width, theme] of fullSweep ? [[320, 'dark'], [390, 'light'], [1200, 
           await tab(panel, 'Where it applies');
           const detail = (await field(panel, 'Border detail'));
           if (await detail.count()) await detail.getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
-          await closeLookPanel(page);
+          await close(page);
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const state = `${preset}/${scope}`;
           for (const item of await inspect()) {
             if (item.width <= 0 || item.height <= 0 || item.overflow > Math.max(1, baseline[item.id]) || item.documentOverflow) failures.push({ state, ...item, baseline: baseline[item.id] });
           }
-          await openLookPanel(page);
+          await settings(page);
         }
       }
       return { initial, failures, errors };
@@ -852,7 +838,7 @@ for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames 
       await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
       for (const frame of ['pixel', 'manga', 'brush']) {
         await plain(page);
-        const panel = await openLookPanel(page);
+        const panel = await settings(page);
         await tab(panel, 'Presets');
         await panel.getByLabel('Presets').getByRole('button', { name: 'Blueprint', exact: true }).click();
         if (frame === 'pixel') await (await field(panel, 'Corner type')).locator('input[value="pixel"]').check();
@@ -861,7 +847,7 @@ for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames 
           await (await field(panel, 'Apply frames to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
           await (await field(panel, 'Apply marks to')).getByRole('radio', { name: scopeName[scope], exact: true }).check();
           await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: scope === 'all' ? 'Large' : 'Small', exact: true }).check();
-          await closeLookPanel(page);
+          await close(page);
           await ram.fill('24');
           await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
           assert.match(await os.textContent(), /macOS/);
@@ -872,7 +858,7 @@ for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames 
           await os.click(); await page.getByRole('option', { name: 'GNU/Linux', exact: true }).click();
           await os.click(); await page.getByRole('option', { name: 'macOS', exact: true }).click();
           if (screenshots && scope === 'all') await page.screenshot({ path: `${screenshots}/fields-${frame}-${width}-${theme}.png` });
-          if (scope !== 'outer') await openLookPanel(page);
+          if (scope !== 'outer') await settings(page);
         }
       }
     } finally { await page.close(); }
@@ -882,12 +868,12 @@ for (const [width, theme] of [[390, 'light'], [1200, 'dark']]) test(`New frames 
     try {
       for (const frame of ['pixel', 'manga', 'brush']) {
         await plain(page);
-        const panel = await openLookPanel(page);
+        const panel = await settings(page);
         await tab(panel, 'Presets');
         await panel.getByLabel('Presets').getByRole('button', { name: frame === 'pixel' ? 'Pixel everywhere' : 'Blueprint', exact: true }).click();
         if (frame !== 'pixel') await (await field(panel, 'Border style')).locator(`input[value="${frame}"]`).check();
         await (await field(panel, frame === 'pixel' ? 'Corner size' : 'Border detail')).getByRole('radio', { name: 'Large', exact: true }).check();
-        await closeLookPanel(page);
+        await close(page);
         const trigger = page.getByRole('button', { name: 'Edit project', exact: true });
         await trigger.click();
         const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
@@ -967,44 +953,50 @@ for (const theme of ['light', 'dark']) test(`Native select options stay readable
   console.log(`Native select option contrast in ${theme}: at least ${Math.min(...mins).toFixed(2)}:1`);
 });
 
-for (const width of [390, 1440]) test(`Navigation stays reachable on Intro and after route changes at ${width}px`, async () => {
+for (const width of [390, 1440]) test(`Navigation stays reachable on Home and after route changes at ${width}px`, async () => {
   const page = await open('intro', width);
   try {
     const phone = width < 700;
-    const expanded = 'Collapse navigation';
-    const collapsed = phone ? 'Browse' : 'Expand navigation';
-    const nav = page.getByRole('navigation', { name: 'All components', exact: true });
-    // A desktop Intro is the home and has no sidebar; a phone opens the drawer.
+    const pages = page.getByRole('navigation', { name: 'Pages', exact: true });
+    const list = page.getByRole('navigation', { name: 'All components', exact: true });
+    const menu = page.getByRole('button', { name: 'Open menu', exact: true });
     if (phone) {
-      await page.getByRole('button', { name: collapsed, exact: true }).click();
-      assert(await nav.isVisible());
+      await menu.click();
+      assert(await pages.isVisible());
       await page.keyboard.press('Escape');
-    } else assert.equal(await nav.isVisible(), false, 'Intro has no sidebar on desktop');
-    await page.getByRole('navigation', { name: 'Preview pages', exact: true }).getByRole('link', { name: /^Components\b/ }).click();
+      await pages.waitFor({ state: 'hidden' });
+      await menu.click();
+    }
+    assert.equal(await list.count(), 0, 'Home has no component list');
+    await pages.getByRole('link', { name: 'Components', exact: true }).click();
     await page.waitForURL(`${url}#components`);
-    await page.getByRole('button', { name: phone ? collapsed : expanded, exact: true }).waitFor();
-    if (!phone) assert(await nav.isVisible(), 'Section pages open the sidebar');
-    // The brand sits in the sidebar header, the floating bar or the phone's top bar.
+    if (phone) {
+      await page.getByRole('button', { name: 'All components', exact: true }).click();
+      await list.waitFor();
+      await page.keyboard.press('Escape');
+      await list.waitFor({ state: 'hidden' });
+    } else {
+      await page.getByRole('button', { name: 'Collapse component list', exact: true }).waitFor();
+      assert(await list.isVisible(), 'Components opens with its list');
+    }
     await page.locator('.component-gallery .catalog-brand:visible').first().click({ timeout: 30_000 });
     await page.waitForURL(`${url}#intro`);
-    if (phone) {
-      await page.getByRole('button', { name: collapsed, exact: true }).waitFor();
-      await page.getByRole('button', { name: collapsed, exact: true }).click();
-    }
-    await nav.waitFor({ state: phone ? 'visible' : 'hidden' });
+    await list.waitFor({ state: 'detached' });
+    if (phone) await menu.click();
+    assert(await pages.isVisible());
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });
 
 for (const width of [390, 1440]) test(`Panel style, outer overrides and Pixel size remain distinct at ${width}px`, async () => {
-  const page = await open('intro', width);
+  const page = await open('components/card', width);
   try {
     const panel = await settings(page);
     await (await field(panel, 'Corner type')).locator('input[value="pixel"]').check();
     const size = (await field(panel, 'Corner size'));
     assert.equal(await size.getByRole('radio', { name: 'Off', exact: true }).count(), 0);
     assert.equal(await panel.getByRole('radiogroup', { name: 'Border detail', exact: true }).count(), 0, 'Pixel has only one size control');
-    const card = page.locator('.hero-panel-project .card');
+    const card = page.locator('.catalog-preview .card').first();
     const geometries = [];
     for (const name of ['Small', 'Medium', 'Large']) {
       await settings(page);

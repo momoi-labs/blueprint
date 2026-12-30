@@ -4,7 +4,7 @@ import { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { test } from "./shard.mjs";
-import { openGenerator, tab } from "./settings-tabs.mjs";
+import { closeGenerator, openGenerator, tab } from "./settings-tabs.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const tuiData = JSON.parse(await readFile(new URL("../src/generated/tui-gallery.json", import.meta.url), "utf8"));
@@ -50,17 +50,7 @@ async function importViaDialog(page, panel, input) {
   await dialog.waitFor({ state: "detached" });
 }
 
-async function openLookPanel(page) {
-  const panel = page.locator("#gallery-settings");
-  const lookRegion = panel.locator(".gallery-look");
-  if (!await lookRegion.isVisible()) {
-    await page.locator(".look-chip").click();
-    await lookRegion.waitFor();
-  }
-  return panel;
-}
-
-test("generator changes sync across components, layouts iframe, TUI, Look drawer, and reload", async () => {
+test("generator changes sync across components, layouts iframe, TUI, Theme, and reload", async () => {
   const page = await open("#theme");
   try {
     const panel = await openGenerator(page);
@@ -121,15 +111,15 @@ test("generator changes sync across components, layouts iframe, TUI, Look drawer
     await page.locator(".catalog-preview").waitFor();
     assert.deepEqual(await readDataset(), expectedDataset);
 
-    const lookPanel = await openLookPanel(page);
-    await tab(lookPanel, "Look");
-    assert.equal(await lookPanel.getByRole("group", { name: "Accent", exact: true }).getByRole("button", { name: "SNES", exact: true }).getAttribute("aria-pressed"), "true");
-    assert.equal(await lookPanel.getByRole("radiogroup", { name: "Neutral", exact: true }).getByRole("radio", { name: "Zinc", exact: true }).getAttribute("aria-checked"), "true");
-    await tab(lookPanel, "Frame");
-    assert.equal(await lookPanel.getByRole("group", { name: "Border style", exact: true }).locator('input[value="dash"]').isChecked(), true);
-    assert.equal(await lookPanel.getByRole("radiogroup", { name: "Panel shadow", exact: true }).getByRole("radio", { name: "Hard", exact: true }).getAttribute("aria-checked"), "true");
-    await tab(lookPanel, "Phone");
-    assert.equal(await lookPanel.getByRole("group", { name: "Phone border", exact: true }).locator('input[value="rail"]').isChecked(), true);
+    const themePanel = await openGenerator(page);
+    await tab(themePanel, "Look");
+    assert.equal(await themePanel.getByRole("group", { name: "Accent", exact: true }).getByRole("button", { name: "SNES", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await themePanel.getByRole("radiogroup", { name: "Neutral", exact: true }).getByRole("radio", { name: "Zinc", exact: true }).getAttribute("aria-checked"), "true");
+    await tab(themePanel, "Frame");
+    assert.equal(await themePanel.getByRole("group", { name: "Border style", exact: true }).locator('input[value="dash"]').isChecked(), true);
+    assert.equal(await themePanel.getByRole("radiogroup", { name: "Panel shadow", exact: true }).getByRole("radio", { name: "Hard", exact: true }).getAttribute("aria-checked"), "true");
+    await tab(themePanel, "Phone");
+    assert.equal(await themePanel.getByRole("group", { name: "Phone border", exact: true }).locator('input[value="rail"]').isChecked(), true);
 
     await page.evaluate(() => { window.location.hash = "#example/dashboard"; });
     await page.locator(".layout-dialog").waitFor();
@@ -148,9 +138,11 @@ test("generator changes sync across components, layouts iframe, TUI, Look drawer
     assert.equal(hex(await page.locator(".tui-term").evaluate(el => getComputedStyle(el).backgroundColor)), snesLight.background);
     assert.match(await page.locator(".tui-term").textContent(), /Accent\s+snes/);
 
-    const tuiLookPanel = await openLookPanel(page);
-    await tab(tuiLookPanel, "Gallery");
-    await tuiLookPanel.getByRole("radiogroup", { name: "Theme", exact: true }).getByRole("radio", { name: "Dark theme", exact: true }).click();
+    const tuiPanel = await openGenerator(page);
+    await tab(tuiPanel, "Gallery");
+    await tuiPanel.getByRole("radiogroup", { name: "Theme", exact: true }).getByRole("radio", { name: "Dark theme", exact: true }).click();
+    await closeGenerator(page);
+    await page.locator(".tui-term").waitFor();
     const snesDark = tuiData.tokens["snes-dark"];
     await page.waitForFunction(expected => {
       const rgb = getComputedStyle(document.querySelector(".tui-term")).backgroundColor;
@@ -169,7 +161,7 @@ test("generator changes sync across components, layouts iframe, TUI, Look drawer
   } finally { await page.close(); }
 });
 
-test("imported project config persists across routes, syncs Look panel edits and presets losslessly, and survives reload", async () => {
+test("imported project config persists across routes, syncs Theme edits and presets losslessly, and survives reload", async () => {
   const page = await open("#theme");
   try {
     const panel = await openGenerator(page);
@@ -179,26 +171,27 @@ test("imported project config persists across routes, syncs Look panel edits and
     await page.evaluate(() => { window.location.hash = "#components/button"; });
     await page.locator(".catalog-preview").waitFor();
 
-    const lookPanel = await openLookPanel(page);
-    const projectBar = lookPanel.locator(".gallery-look-project");
+    const themePanel = await openGenerator(page);
+    const projectBar = themePanel.locator(".gen-project-bar");
     await projectBar.waitFor();
     assert.match(await projectBar.innerText(), /Project config/);
     assert.match(await projectBar.innerText(), /8 fields/);
     assert.match(await projectBar.innerText(), /2 preserved/);
 
-    await tab(lookPanel, "Frame");
-    await lookPanel.getByRole("group", { name: "Corner type", exact: true }).locator('input[value="rounded"]').check({ force: true });
+    await tab(themePanel, "Frame");
+    await themePanel.getByRole("group", { name: "Corner type", exact: true }).locator('input[value="rounded"]').check({ force: true });
 
-    await tab(lookPanel, "Gallery");
-    await lookPanel.getByRole("radiogroup", { name: "Theme", exact: true }).getByRole("radio", { name: "Light theme", exact: true }).click();
-    await lookPanel.getByRole("radiogroup", { name: "Landing bands", exact: true }).getByRole("radio", { name: "Inside frame", exact: true }).click();
+    await tab(themePanel, "Gallery");
+    await themePanel.getByRole("radiogroup", { name: "Theme", exact: true }).getByRole("radio", { name: "Light theme", exact: true }).click();
+    await themePanel.getByRole("radiogroup", { name: "Landing bands", exact: true }).getByRole("radio", { name: "Inside frame", exact: true }).click();
 
-    await tab(lookPanel, "Look");
-    const presetButton = lookPanel.getByLabel("Presets").getByRole("button", { name: "Drafting sheet", exact: true });
+    await tab(themePanel, "Look");
+    const presetButton = themePanel.getByLabel("Presets").getByRole("button", { name: "Drafting sheet", exact: true });
     await presetButton.focus();
     await presetButton.press("Enter");
 
-    await lookPanel.getByRole("link", { name: "Preview and export", exact: true }).click();
+    await closeGenerator(page);
+    await page.locator(".catalog-preview").waitFor();
     const returnedPanel = await openGenerator(page);
     await returnedPanel.locator(".gen-project-bar").waitFor();
 
@@ -240,14 +233,15 @@ test("imported project config persists across routes, syncs Look panel edits and
 
     await page.evaluate(() => { window.location.hash = "#components/button"; });
     await page.locator(".catalog-preview").waitFor();
-    const afterReloadLook = await openLookPanel(page);
-    await afterReloadLook.locator(".gallery-look-project").waitFor();
-    await afterReloadLook.getByRole("button", { name: "Clear project", exact: true }).click();
-    await afterReloadLook.locator(".gallery-look-project").waitFor({ state: "detached" });
+    const afterReload = await openGenerator(page);
+    await afterReload.locator(".gen-project-bar").waitFor();
+    await afterReload.getByRole("button", { name: "Clear project", exact: true }).click();
+    await afterReload.locator(".gen-project-bar").waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => localStorage.getItem("kiso-gallery-project-config")), null);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "cobalt");
 
-    await afterReloadLook.getByRole("link", { name: "Preview and export", exact: true }).click();
+    await closeGenerator(page);
+    await page.locator(".catalog-preview").waitFor();
     const clearedPanel = await openGenerator(page);
     assert.equal(await clearedPanel.locator(".gen-project-bar").count(), 0);
   } finally { await page.close(); }
@@ -281,13 +275,14 @@ test("opening a v3 share link enters project mode with Kiso fallbacks across com
     assert.equal(previewSettings.frameScope, "panels");
     assert.equal(previewSettings.appShell, "default");
 
-    const lookPanel = await openLookPanel(page);
-    const projectBar = lookPanel.locator(".gallery-look-project");
+    const themePanel = await openGenerator(page);
+    const projectBar = themePanel.locator(".gen-project-bar");
     await projectBar.waitFor();
     assert.match(await projectBar.innerText(), /4 fields/);
     assert.match(await projectBar.innerText(), /TUI/);
 
-    await lookPanel.getByRole("link", { name: "Preview and export", exact: true }).click();
+    await closeGenerator(page);
+    await page.locator(".catalog-preview").waitFor();
     const genPanel = await openGenerator(page);
     await genPanel.locator(".gen-project-bar").waitFor();
     await tab(genPanel, "Code");
@@ -324,8 +319,8 @@ test("Reset in theme clears both settings and projectConfig across theme and com
 
     await page.evaluate(() => { window.location.hash = "#components/button"; });
     await page.locator(".catalog-preview").waitFor();
-    const lookPanel = await openLookPanel(page);
-    assert.equal(await lookPanel.locator(".gallery-look-project").count(), 0);
+    const themePanel = await openGenerator(page);
+    assert.equal(await themePanel.locator(".gen-project-bar").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "violet");
   } finally { await page.close(); }
 });
@@ -373,8 +368,10 @@ test("v3 project demos restore across reload, cross-tab storage, drift recovery,
     await panel.getByRole("button", { name: "Clear project", exact: true }).click();
     await panel.locator(".gen-project-bar").waitFor({ state: "detached" });
 
-    const secondLook = await openLookPanel(second);
-    assert.equal(await secondLook.locator(".gallery-look-project").count(), 0);
+    const secondPanel = await openGenerator(second);
+    assert.equal(await secondPanel.locator(".gen-project-bar").count(), 0);
+    await closeGenerator(second);
+    await second.locator(".diagram").first().waitFor();
     assert.equal(await second.locator('.diagram[data-direction="down"]').count() > 0, true);
     assert.equal(await second.evaluate(() => document.documentElement.dataset.accent), "gold");
 
@@ -435,9 +432,9 @@ test("incoming v3 share URL works when localStorage is blocked and survives view
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForFunction(() => document.documentElement.dataset.borderStyle === "solid");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "gold");
-    const lookPanel = await openLookPanel(page);
-    await lookPanel.locator(".gallery-look-project").waitFor();
-    assert.match(await lookPanel.locator(".gallery-look-project").innerText(), /4 fields/);
+    const themePanel = await openGenerator(page);
+    await themePanel.locator(".gen-project-bar").waitFor();
+    assert.match(await themePanel.locator(".gen-project-bar").innerText(), /4 fields/);
   } finally { await page.close(); }
 });
 
