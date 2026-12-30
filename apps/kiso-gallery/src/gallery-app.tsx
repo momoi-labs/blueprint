@@ -8,6 +8,7 @@ import { ComponentGallery } from "../../../kiso/blocks/react-prototype/src/galle
 import { LayoutExamples } from "./layout-examples";
 import { KisoBrand } from "./kiso-brand";
 import { Intro } from "./intro";
+import { Start } from "./start";
 import { patternExamples, templates } from "./templates/catalog";
 import { TuiGallery, useTuiGallery } from "./tui-gallery";
 import { ThemeGenerator } from "./theme-generator";
@@ -228,6 +229,7 @@ function App() {
         accent={settings.accent}
         onAccentChange={onAccentChange}
         home={home}
+        start={<Start agent={route === "start/agent"} />}
         layouts={layouts}
         patternExamples={patternExamples}
         terminal={terminal}
