@@ -49,6 +49,8 @@ New visits and Reset use the complete Kiso classic preset. Saved preferences
 remain in effect until reset.
 The lockup is 24 px high. Home has no page header, because its first screen
 states what Kiso is.
+Full width landing bands let Home reach past the frame of an inset shell. They
+change nothing in the default shell.
 Canvas offers the centered Kiso enso background.
 The layout examples use the full page width on every page of the application,
 so the content starts at the same place beside the sidebar.
