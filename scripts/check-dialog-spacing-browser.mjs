@@ -29,6 +29,11 @@ for (const colorScheme of ['light', 'dark']) for (const width of [320, 1280]) {
           await page.getByRole('button', { name, exact: true }).click();
           const dialog = page.getByRole(kind === 'AlertDialog' ? 'alertdialog' : 'dialog', { name, exact: true });
           await dialog.waitFor();
+          await page.evaluate(() => Promise.all(
+            document.getAnimations()
+              .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+              .map(a => a.finished.catch(() => {})),
+          ));
           const spacing = await dialog.evaluate(element => {
             const footer = element.querySelector('.dialog-footer');
             const body = element.querySelector('.dialog-body');

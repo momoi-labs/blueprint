@@ -16,9 +16,15 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await server.close(); });
 
+const settled = page => page.evaluate(() => Promise.all(
+  document.getAnimations()
+    .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+    .map(a => a.finished.catch(() => {})),
+));
+
 for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
   for (const [kind, role, name] of [['Dialog', 'dialog', 'child dialog'], ['AlertDialog', 'alertdialog', 'child alert']]) {
-    test(`a ${kind} opened from a Dialog covers it at ${width}/${colorScheme}`, async () => {
+    test(`a ${kind} opened from a Dialog covers it and recedes the parent at ${width}/${colorScheme}`, async () => {
       const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme });
       page.setDefaultTimeout(5000);
       await page.route('https://fonts.googleapis.com/**', route => route.abort());
@@ -26,13 +32,13 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
         await page.goto(url);
         await page.getByRole('button', { name: 'Open parent dialog' }).click();
         const parent = page.getByRole('dialog', { name: 'Parent dialog' });
+        await parent.waitFor();
+        await settled(page);
+        const parentBefore = await parent.boundingBox();
         await parent.getByRole('button', { name: `Open ${name}` }).click();
         const child = page.getByRole(role, { name });
         await child.waitFor();
-        await child.evaluate(element => new Promise(resolve => {
-          const settled = () => getComputedStyle(element).pointerEvents !== 'none' ? resolve() : requestAnimationFrame(settled);
-          settled();
-        }));
+        await settled(page);
         const hit = await page.evaluate(childName => {
           const paint = document.head.appendChild(document.createElement('style'));
           paint.textContent = '.kiso-react-dialog, .kiso-react-overlay { pointer-events: auto !important; }';
@@ -43,25 +49,54 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
           const x = p.left + 8;
           const y = p.top + 8;
           const top = document.elementFromPoint(x, y);
+          const parentStyle = getComputedStyle(parent);
+          const childStyle = getComputedStyle(child);
+          const childOverlayStyle = getComputedStyle(overlays[overlays.length - 1]);
           const result = {
             childName: child.getAttribute('aria-labelledby') && document.getElementById(child.getAttribute('aria-labelledby'))?.textContent === childName,
             outsideChild: x < c.left || x > c.right || y < c.top || y > c.bottom,
             insideParent: y < p.bottom,
             hitsChildOverlay: top === overlays[overlays.length - 1],
             childOnTop: child.contains(document.elementFromPoint(c.left + c.width / 2, c.top + 8)),
+            parentNestedOpen: parent.hasAttribute('data-nested-open'),
+            parentDimmed: parseFloat(parentStyle.opacity) < 0.95,
+            childNested: child.hasAttribute('data-nested'),
+            childOverlayNested: overlays[overlays.length - 1].hasAttribute('data-nested'),
+            childOverlayTransparent: childOverlayStyle.backgroundColor === 'rgba(0, 0, 0, 0)',
+            zOrder: Number(childStyle.zIndex) > Number(childOverlayStyle.zIndex) && Number(childOverlayStyle.zIndex) > Number(parentStyle.zIndex),
           };
           paint.remove();
           return result;
         }, name);
-        assert.deepEqual(hit, { childName: true, outsideChild: true, insideParent: true, hitsChildOverlay: true, childOnTop: true });
+        assert.deepEqual(hit, {
+          childName: true,
+          outsideChild: true,
+          insideParent: true,
+          hitsChildOverlay: true,
+          childOnTop: true,
+          parentNestedOpen: true,
+          parentDimmed: true,
+          childNested: true,
+          childOverlayNested: true,
+          childOverlayTransparent: true,
+          zOrder: true,
+        });
+        const parentReceded = await parent.boundingBox();
+        assert(parentReceded.width < parentBefore.width - 4, `parent scales down (${parentReceded.width} < ${parentBefore.width})`);
+        assert(parentReceded.y < parentBefore.y - 4, `parent lifts upward (${parentReceded.y} < ${parentBefore.y})`);
         assert(await child.evaluate(element => element.contains(document.activeElement)), 'focus is in the child');
         await page.keyboard.press('Escape');
         await child.waitFor({ state: 'hidden' });
+        await settled(page);
         assert(await parent.isVisible(), 'Escape closes only the child');
+        const parentRestored = await parent.boundingBox();
+        assert.equal(await parent.evaluate(el => el.hasAttribute('data-nested-open')), false);
+        assert(Math.abs(parentRestored.width - parentBefore.width) < 1, 'parent restores full width');
+        assert(Math.abs(parentRestored.y - parentBefore.y) < 1, 'parent restores resting position');
         assert(await parent.evaluate(element => new Promise(resolve => {
           const end = performance.now() + 2000;
-          const settled = () => element.contains(document.activeElement) || performance.now() > end ? resolve(element.contains(document.activeElement)) : requestAnimationFrame(settled);
-          settled();
+          const ok = () => element.contains(document.activeElement) || performance.now() > end ? resolve(element.contains(document.activeElement)) : requestAnimationFrame(ok);
+          ok();
         })), 'focus returns to the parent');
         await page.keyboard.press('Escape');
         await parent.waitFor({ state: 'hidden' });
@@ -69,3 +104,112 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
     });
   }
 }
+
+test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-motion behave cleanly', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 844 } });
+  page.setDefaultTimeout(5000);
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  try {
+    await page.goto(url);
+
+    // 1. Sibling Dialog + AlertDialog stack cleanly
+    await page.getByRole('button', { name: 'Open sibling parent' }).click();
+    const sibParent = page.getByRole('dialog', { name: 'Sibling parent' });
+    await sibParent.waitFor();
+    await settled(page);
+    await sibParent.getByRole('button', { name: 'Open sibling alert' }).click();
+    const sibAlert = page.getByRole('alertdialog', { name: 'Sibling alert' });
+    await sibAlert.waitFor();
+    await settled(page);
+    assert.equal(await sibParent.evaluate(el => el.hasAttribute('data-nested-open')), true);
+    assert.equal(await sibAlert.evaluate(el => el.hasAttribute('data-nested')), true);
+    await page.keyboard.press('Escape');
+    await sibAlert.waitFor({ state: 'hidden' });
+    await settled(page);
+    assert.equal(await sibParent.evaluate(el => el.hasAttribute('data-nested-open')), false);
+    await page.keyboard.press('Escape');
+    await sibParent.waitFor({ state: 'hidden' });
+
+    // 2. Three-level stack: parent (depth 2) -> child (depth 1) -> grandchild (depth 0)
+    await page.getByRole('button', { name: 'Open parent dialog' }).click();
+    const parent = page.getByRole('dialog', { name: 'Parent dialog' });
+    await parent.waitFor();
+    await settled(page);
+    await parent.getByRole('button', { name: 'Open child dialog' }).click();
+    const childDlg = page.getByRole('dialog', { name: 'child dialog' });
+    await childDlg.waitFor();
+    await settled(page);
+    await childDlg.getByRole('button', { name: 'Open grandchild alert' }).click();
+    const grand = page.getByRole('alertdialog', { name: 'grandchild alert' });
+    await grand.waitFor();
+    await settled(page);
+    const depths = await page.evaluate(() => [...document.querySelectorAll('.kiso-react-dialog')].map(el => ({
+      depth: el.style.getPropertyValue('--kiso-dialog-depth'),
+      nestedOpen: el.hasAttribute('data-nested-open'),
+      zIndex: Number(getComputedStyle(el).zIndex),
+      width: el.getBoundingClientRect().width,
+    })));
+    assert.equal(depths.length, 3);
+    assert.equal(depths[0].depth, '2');
+    assert.equal(depths[1].depth, '1');
+    assert.equal(depths[2].depth, '');
+    assert(depths[0].zIndex < depths[1].zIndex && depths[1].zIndex < depths[2].zIndex, 'strictly increasing z-index');
+    assert(depths[0].width < depths[1].width, 'deeper parent scales smaller than immediate parent');
+    await page.keyboard.press('Escape');
+    await grand.waitFor({ state: 'hidden' });
+    await settled(page);
+    assert.equal(await parent.evaluate(el => el.style.getPropertyValue('--kiso-dialog-depth')), '1');
+    assert.equal(await childDlg.evaluate(el => el.hasAttribute('data-nested-open')), false);
+    await page.keyboard.press('Escape');
+    await childDlg.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Escape');
+    await parent.waitFor({ state: 'hidden' });
+
+    // 3. AlertDialog opened over a side Drawer dims the Drawer in place without detaching it from the edge
+    await page.getByRole('button', { name: 'Open drawer parent' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Drawer parent' });
+    await drawer.waitFor();
+    await settled(page);
+    const drawerBefore = await drawer.boundingBox();
+    await drawer.getByRole('button', { name: 'Open drawer alert' }).click();
+    const drawerAlert = page.getByRole('alertdialog', { name: 'drawer alert' });
+    await drawerAlert.waitFor();
+    await settled(page);
+    const drawerAfter = await drawer.boundingBox();
+    assert.equal(await drawer.evaluate(el => el.hasAttribute('data-nested-open')), true);
+    assert(await drawer.evaluate(el => parseFloat(getComputedStyle(el).opacity) < 0.95));
+    assert(Math.abs(drawerAfter.x - drawerBefore.x) < 0.5 && Math.abs(drawerAfter.y - drawerBefore.y) < 0.5, 'drawer stays anchored to viewport edge');
+    assert.equal(await page.evaluate(() => {
+      const overlays = document.querySelectorAll('.kiso-react-overlay');
+      return getComputedStyle(overlays[overlays.length - 1]).backgroundColor;
+    }), 'rgba(0, 0, 0, 0)', 'nested overlay over drawer does not double-darken');
+    await page.keyboard.press('Escape');
+    await drawerAlert.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+  } finally { await page.close(); }
+
+  // 4. Reduced motion suppresses animations and transitions while preserving static stack depth
+  const reduced = await browser.newPage({ viewport: { width: 1280, height: 844 }, reducedMotion: 'reduce' });
+  reduced.setDefaultTimeout(5000);
+  await reduced.route('https://fonts.googleapis.com/**', route => route.abort());
+  try {
+    await reduced.goto(url);
+    await reduced.getByRole('button', { name: 'Open parent dialog' }).click();
+    const parent = reduced.getByRole('dialog', { name: 'Parent dialog' });
+    await parent.waitFor();
+    assert.deepEqual(await parent.evaluate(el => {
+      const s = getComputedStyle(el);
+      const ov = getComputedStyle(document.querySelector('.kiso-react-overlay'));
+      return { dialogAnim: s.animationName, dialogTrans: s.transitionProperty, overlayAnim: ov.animationName };
+    }), { dialogAnim: 'none', dialogTrans: 'none', overlayAnim: 'none' });
+    await parent.getByRole('button', { name: 'Open child alert' }).click();
+    const child = reduced.getByRole('alertdialog', { name: 'child alert' });
+    await child.waitFor();
+    assert.equal(await parent.evaluate(el => el.hasAttribute('data-nested-open')), true);
+    await reduced.keyboard.press('Escape');
+    await child.waitFor({ state: 'hidden' });
+    await reduced.keyboard.press('Escape');
+    await parent.waitFor({ state: 'hidden' });
+  } finally { await reduced.close(); }
+});

@@ -1216,6 +1216,12 @@ for (const border of ['manga', 'brush']) test(`${border} footer and header bands
       await assertFooter(page.locator('#sample'), `${border}-${theme}-${detail}-${fill}`);
     }
     await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.evaluate(() => Promise.all(
+      document.getAnimations()
+        .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(a => a.finished.catch(() => {})),
+    ));
     await assertFooter(page.getByRole('dialog'), `${border}-dialog`);
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'hidden' });

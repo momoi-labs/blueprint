@@ -28,8 +28,10 @@ Content uses `--color-elevated-surface`, `--color-foreground`,
 `--shadow-lg`. A Dialog is a panel: it carries corner marks. The scrim uses
 `--color-overlay`. Panels are square (`--radius-surface`) and carry corner marks by default. See
 [Card](card.md#corner-marks) for the shared panel contract.
-Overlay transitions use `--motion-duration-normal` and
-`--motion-easing-standard`.
+Overlay and content transitions use `--motion-duration-normal` on entry and
+stack changes, `--motion-duration-fast` on exit, and `--motion-easing-standard`.
+Under `prefers-reduced-motion: reduce`, entry and exit are immediate with no
+travel.
 
 ## Variants
 
@@ -40,9 +42,16 @@ modal focus behavior; an in-page Alert is not a Dialog variant.
 ## Nesting
 
 A Dialog or Alert Dialog can open from inside another Dialog, for example to
-confirm one step of a form. Render the inner Root inside the outer Content.
-The inner Dialog brings its own scrim, which dims the outer Dialog, and takes
-focus. `Escape` closes only the top Dialog and returns focus to the outer one.
+confirm one step of a form, or render as a sibling while another Dialog is
+open. The outer Dialog recedes in depth — scaling slightly down, lifting enough
+to keep its header visible as context, and dimming while inert — and the inner
+Dialog enters above it at full scale. The inner overlay captures outside clicks
+without double-darkening the backdrop behind the stack. When the inner Dialog
+closes, the outer Dialog steps back into place in sync with the exit.
+Full-viewport dialogs (`dashboard-panel-dialog` and screen previews) dim in
+place without shifting. `Escape` closes only the top Dialog and returns focus
+to the outer one. Under `prefers-reduced-motion: reduce`, the stacked hierarchy
+updates immediately without travel.
 
 ## Scrolling
 

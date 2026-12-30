@@ -7,7 +7,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 import { useComposedRefs } from "radix-ui/internal"
 
 import { Button } from "./button.js"
-import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js"
+import { handleOverlayContentKeyDown, useDialogStack, useOverlayLayer } from "./overlay-layer.js"
 import { PanelShadow } from "./panel-shadow.js"
 
 function AlertDialog({
@@ -61,21 +61,39 @@ function AlertDialogContent({
   className,
   children,
   onKeyDown,
+  style,
   ref,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   const registerLayer = useOverlayLayer("layer", undefined, true)
+  const [registerStack, stack] = useDialogStack("dialog", true)
+  const stackStyle = stack.level > 0 || stack.depth > 0
+    ? ({
+        ...(stack.level > 0 ? { "--kiso-overlay-level": stack.level } : null),
+        ...(stack.depth > 0 ? { "--kiso-dialog-depth": stack.depth } : null),
+        ...style,
+      } as React.CSSProperties)
+    : style
+  const overlayStyle = stack.level > 0
+    ? ({ "--kiso-overlay-level": stack.level } as React.CSSProperties)
+    : undefined
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay
+        data-nested={stack.nested ? "" : undefined}
+        style={overlayStyle}
+      />
       <AlertDialogPrimitive.Content
-        ref={useComposedRefs(ref, registerLayer)}
+        ref={useComposedRefs(ref, registerLayer, registerStack)}
         aria-modal="true"
         data-slot="alert-dialog-content"
+        data-nested={stack.nested ? "" : undefined}
+        data-nested-open={stack.depth > 0 ? "" : undefined}
         className={cn(
           "kiso-react-dialog marked",
           className
         )}
+        style={stackStyle}
         onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       >

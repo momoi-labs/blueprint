@@ -20,6 +20,7 @@ import {
   reserveOverlaySeq,
   subscribeOverlayLayers,
   suppressFocusScopeForCurrentEvent,
+  useDialogStack,
   useOverlayLayer,
   type ReactFiberNode,
 } from "./overlay-layer.js"
@@ -583,11 +584,14 @@ export function DashboardGrid({ className, onPointerMove, onPointerLeave, ...pro
   </ExpandContext.Provider>
 }
 
-function ExpandedPanelOverlay({ ref, seq }: { ref?: React.Ref<HTMLDivElement>; seq: number }) {
+function ExpandedPanelOverlay({ ref, seq, nested, level }: { ref?: React.Ref<HTMLDivElement>; seq: number; nested?: boolean; level?: number }) {
   const registerSurface = DismissableLayer.useDismissableLayerSurface()
   const registerOverlay = useOverlayLayer("surface", seq)
   const composed = useComposedRefs(ref, registerSurface, registerOverlay)
-  return <div ref={composed} data-slot="dialog-overlay" data-state="open" className="kiso-react-overlay" style={{ pointerEvents: "auto" }} />
+  const style: React.CSSProperties = level && level > 0
+    ? { pointerEvents: "auto", "--kiso-overlay-level": level } as React.CSSProperties
+    : { pointerEvents: "auto" }
+  return <div ref={composed} data-slot="dialog-overlay" data-state="open" data-nested={nested ? "" : undefined} className="kiso-react-overlay" style={style} />
 }
 
 function ExpandedPanelDialog({ title, opener, activeDialog, seed, onClose, children }: {
@@ -601,9 +605,10 @@ function ExpandedPanelDialog({ title, opener, activeDialog, seed, onClose, child
   FocusGuards.useFocusGuards()
   const [ownSeq] = React.useState(reserveOverlaySeq)
   const registerOwnLayer = useOverlayLayer("layer", ownSeq, true)
+  const [registerStack, stack] = useDialogStack("dialog", true)
   const overlayRef = React.useRef<HTMLDivElement>(null)
   const dialogRef = React.useRef<HTMLDivElement>(null)
-  const composedDialogRef = useComposedRefs(dialogRef, registerOwnLayer)
+  const composedDialogRef = useComposedRefs(dialogRef, registerOwnLayer, registerStack)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const rafRef = React.useRef(0)
   const escapeTimerRef = React.useRef(0)
@@ -1803,9 +1808,15 @@ function ExpandedPanelDialog({ title, opener, activeDialog, seed, onClose, child
   }, [])
 
   if (typeof document === "undefined") return null
+  const stackStyle = stack.level > 0 || stack.depth > 0
+    ? ({
+        ...(stack.level > 0 ? { "--kiso-overlay-level": stack.level } : null),
+        ...(stack.depth > 0 ? { "--kiso-dialog-depth": stack.depth } : null),
+      } as React.CSSProperties)
+    : undefined
   return createPortal(
     <>
-      <ExpandedPanelOverlay ref={overlayRef} seq={ownSeq} />
+      <ExpandedPanelOverlay ref={overlayRef} seq={ownSeq} nested={stack.nested} level={stack.level} />
       <FocusScope.FocusScope
         asChild
         loop={!higherLayerOpen}
@@ -1819,7 +1830,10 @@ function ExpandedPanelDialog({ title, opener, activeDialog, seed, onClose, child
           aria-labelledby={titleId}
           data-slot="dialog-content"
           data-state="open"
+          data-nested={stack.nested ? "" : undefined}
+          data-nested-open={stack.depth > 0 ? "" : undefined}
           className="kiso-react-dialog marked dashboard-panel-dialog"
+          style={stackStyle}
           disableOutsidePointerEvents={lockOutsidePointer}
           deferPointerDownOutside
           onFocusOutside={handleFocusOutside}
