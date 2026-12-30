@@ -4,6 +4,7 @@ import {
   AppWindow, ChartLine, CodeXml, FileText, Frame, Grid3x3, Layers, LayoutDashboard, Palette, PanelTop,
   Scan, Settings, Smartphone, Sparkles, Square, SquareDashed, SwatchBook, Target, TriangleAlert, X,
 } from "lucide-react";
+import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
 import { AppearanceControls, type AppearanceSectionId } from "./appearance";
 import type { AppearanceSettings } from "./appearance-settings";
 import { countProjectFields, type ProjectConfig } from "./project-config";
@@ -83,8 +84,9 @@ export function LookSettings({ settings, onChange, onPreset, tab, onTabChange, i
     void section.offsetWidth;
     section.classList.add("gen-flash");
   };
+  const narrow = useNarrow("(max-width: 899px)");
   const jumps = current.sections.filter(id => id !== "sketch");
-  return <Tabs className="gen-tabs" orientation="vertical" value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
+  return <Tabs className="gen-tabs" orientation={narrow ? "horizontal" : "vertical"} value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
     <TabsList className="gen-nav" aria-label="Settings groups">
       {shown.map(item => <TabsTrigger key={item.id} value={item.id} className={item.id === "gallery" ? "gen-nav-apart" : undefined}>{item.icon}<span>{item.label}</span></TabsTrigger>)}
     </TabsList>

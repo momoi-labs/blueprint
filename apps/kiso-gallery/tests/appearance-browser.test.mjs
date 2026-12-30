@@ -1052,7 +1052,7 @@ for (const width of [390, 1440]) test(`Use in code appears once, only in the Cod
     const list = panel.getByRole('tablist', { name: 'Settings groups', exact: true });
     assert(await list.evaluate(el => el.scrollWidth <= el.clientWidth), 'The tabs fit without sideways scrolling');
     await panel.getByRole('tab', { name: 'Look', exact: true }).click();
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press(width === 390 ? 'ArrowRight' : 'ArrowDown');
     await panel.getByRole('tab', { name: 'Layout', exact: true, selected: true }).waitFor();
   } finally { await page.close(); }
 });

@@ -68,6 +68,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
 
   const start = (name: string): Comparison => ({ A: "current", B: name, side: "B", hidden: false, base: settings });
   const [pair, setPair] = useState<Comparison | null>(null);
+  if (pair && section !== "generator") setPair(null);
   const comparison = pair?.base === settings ? pair : null;
   const comparing = !!comparison;
   const active = comparison?.[comparison.side];
