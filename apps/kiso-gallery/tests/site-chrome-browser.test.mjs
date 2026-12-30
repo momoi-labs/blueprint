@@ -311,3 +311,23 @@ test("Components clears the filter on a plain click and leaves the page alone on
   await hash(page, "#components");
   await headingFocused(page);
 }, {}, "#components"));
+
+for (const width of [390, 800, 1280]) test(`Every preset keeps the top bar above the page at ${width}px`, () => visit(async page => {
+  for (const name of expectedPresetLabels) {
+    await page.getByRole("button", { name: /^Preset: / }).click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+    await page.getByRole("button", { name: `Preset: ${name}`, exact: true }).waitFor();
+    const { bar, content, wide } = await page.evaluate(() => {
+      scrollTo(0, 0);
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return {
+        bar: box(".catalog-header").toJSON(),
+        content: box('.component-gallery > [data-slot="app-shell-main"]').toJSON(),
+        wide: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    assert(bar.top >= 0 && bar.top <= 16, `${name}: the bar starts at ${bar.top}`);
+    assert(bar.bottom <= content.top + 1, `${name}: the page starts at ${content.top}, under the bar that ends at ${bar.bottom}`);
+    assert.equal(wide, false, name);
+  }
+}, { viewport: { width, height: 844 } }));
