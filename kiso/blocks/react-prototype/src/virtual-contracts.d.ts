@@ -1,5 +1,8 @@
 declare module "virtual:kiso-contracts" {
-  import type { CatalogId } from "./catalog";
-  import type { ContractSection } from "./contract";
-  export const loadContract: Record<CatalogId, () => Promise<{ default: ContractSection[] }>>;
+  export const loadContract: Record<import("./catalog").CatalogId, () => Promise<{ default: import("./contract").ContractSection[] }>>;
+}
+
+declare module "virtual:kiso-patterns" {
+  export const patternTitles: Record<string, string>;
+  export const loadPattern: Record<string, () => Promise<{ default: import("./contract").Pattern }>>;
 }
