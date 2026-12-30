@@ -611,6 +611,29 @@ test("a stored scrolling row leaves Pane heights usable while the grid is stacke
   }
 }));
 
+test("a focused PaneGrid option cannot change once the grid is stacked", () => visit(async page => {
+  await openComponent(page, "pane-grid");
+  const row = page.locator(".demo-control-bar").getByRole("combobox", { name: "Row wider than twelve columns", exact: true });
+  const columns = count => page.waitForFunction(count => (document.querySelector(".catalog-preview .pane-grid-body").dataset.columns === "1") === (count === 1), count);
+  const wide = await drawn(page, "pane-grid");
+  await row.focus();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await columns(1);
+  await settled(page);
+  assert(await focused(row), "the option keeps focus when the grid stacks");
+  await page.keyboard.press("ArrowDown");
+  await settled(page);
+  assert.equal(await row.inputValue(), "wrap");
+  await page.keyboard.press("Tab");
+  assert(await row.isDisabled());
+  assert.equal(await row.inputValue(), "wrap");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await columns(2);
+  assert(await row.isEnabled());
+  assert.equal(await row.inputValue(), "wrap");
+  assert(await alike(page, await drawn(page, "pane-grid"), wide), "the row still wraps");
+}));
+
 test("Diagram corners show again when chosen after their size was off", () => visit(async page => {
   await openComponent(page, "diagram");
   const option = name => page.locator(".demo-control-bar").getByRole("combobox", { name, exact: true });

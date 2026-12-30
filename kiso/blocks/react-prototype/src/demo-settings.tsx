@@ -64,9 +64,9 @@ export function DemoChoice(props: DemoChoiceProps) {
   return (
     <label className="field">{label}
       <select className="select" value={value ?? inherit} disabled={disabled} onFocus={() => setFocused(true)} onBlur={(event) => setFocused(document.activeElement === event.target)}
-        onChange={(event) => onChange(event.target.value === inherit ? undefined : event.target.value)}>
-        {props.inherit && <option value={inherit}>Pane defaults</option>}
-        {options.map(([option, name]) => <option key={option} value={option} disabled={unavailable.includes(option)}>{name}</option>)}
+        onChange={(event) => { if (!props.disabled) onChange(event.target.value === inherit ? undefined : event.target.value); }}>
+        {props.inherit && <option value={inherit} disabled={props.disabled}>Pane defaults</option>}
+        {options.map(([option, name]) => <option key={option} value={option} disabled={props.disabled || unavailable.includes(option)}>{name}</option>)}
       </select>
     </label>
   );
