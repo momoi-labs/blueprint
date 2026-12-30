@@ -272,8 +272,8 @@ AppShell and ApplicationShell accept this option, independently of `layout`.
 Set `data-app-shell="inset"` on `html` to choose the frame across an
 application. Omit `variant` to follow that preference. An explicit `variant`
 overrides it for one shell. Without either setting, the default stays
-edge-to-edge. The gallery saves this choice under Appearance > Layout > Application
-frame.
+edge-to-edge. On the gallery's Theme page, set it under Layout > Shell >
+Application frame.
 
 ### Outer frame
 
@@ -291,8 +291,8 @@ The 700px breakpoint is a fixed media query. CSS custom properties cannot drive
 media queries, so set the attribute to choose another behavior. With a
 background style, `full` keeps its usual extra `--spacing-lg` canvas margin,
 `compact` replaces both with one `--spacing-sm`, and `none` removes both.
-Panels inside the main area keep their own frames in every mode. The gallery
-saves this choice under Appearance > Layout > Outer frame.
+Panels inside the main area keep their own frames in every mode. On the
+gallery's Theme page, set it under Layout > Shell > Outer spacing.
 
 ### Shell bottom
 
@@ -312,7 +312,7 @@ preview, ends at its own bottom edge. It has no effect on the default variant.
 | `none` (or omitted) | No mark. |
 | `fade` | The page content fades out over `--spacing-2xl` at the bottom, to show that more content follows. |
 
-The gallery saves these choices under Appearance > Layout > Shell bottom and
+On the gallery's Theme page, set them under Layout > Shell > Shell bottom and
 Bottom style.
 
 ### Shell right
@@ -325,8 +325,8 @@ of its shell. It has no effect on the default variant.
 | `default` (or omitted) | The outer space, end border, end corners, shadow and end corner marks stay. |
 | `fill` | The shell has no outer space at its inline-end edge. The main area runs to that edge. Its end corners are square and it has no end border. The shell clips the shadow and the end corner marks. From 1024px, a visible AppShellPanel takes the edge, and the main area keeps its frame beside it. A main area that reserves space for a floating panel toggle also keeps its frame. |
 
-`fill` combines with `data-shell-bottom="fill"`. The gallery saves this choice
-under Appearance > Layout > Shell right.
+`fill` combines with `data-shell-bottom="fill"`. On the gallery's Theme page,
+set it under Layout > Shell > Shell right.
 
 ### Brand bar
 
@@ -339,7 +339,7 @@ ConsoleShell.
 | `separate` (or omitted) | The bar stays in the sidebar column, with its own rounded corner in an inset frame. |
 | `full` | On both `default` and `inset` shells, the 2px `--color-primary` brand stripe runs continuously edge-to-edge across the brand header and the top bar. In an inset frame, the brand bar fill also spans the full row behind the top bar, the top bar gains a soft contact shadow, and on patterned backgrounds the sidebar meets the main panel while the canvas margin stays on the other sides. |
 
-The gallery saves this choice under Appearance > Layout > Brand bar.
+On the gallery's Theme page, set it under Layout > Shell > Brand bar.
 
 ### Brand stripe
 
@@ -353,13 +353,13 @@ collapsed.
 | `none` | No stripe. The header keeps its 1px `--color-border` bottom border, matching the top bar's 1px `--color-border` line on both `default` and `inset` shells. |
 
 Both values keep the bar height, so the brand header and the top bar keep a
-shared bottom edge. The gallery saves this choice under Appearance > Layout >
+shared bottom edge. On the gallery's Theme page, set it under Layout > Shell >
 Brand stripe.
 
 An embedded preview can mark its content wrapper with
 `data-slot="app-shell-main"` to receive the frame without nesting main landmarks.
 
-The inset frame uses the current Appearance settings for border style, corner
+The inset frame uses the current Theme settings for border style, corner
 size, and corner marks. Colors follow the active theme and palette. It does
 not force rounded corners. The surrounding area uses `--color-sidebar`; the
 main area uses `--color-background` and `--color-border`. With a patterned

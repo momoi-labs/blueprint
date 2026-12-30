@@ -38,7 +38,7 @@ the same children and `actions` slot. Editorial actions wrap below the text when
 Set `data-visual-style="editorial"` on `html` to use the shared editorial
 style across an application. Omit `variant` to follow that preference. An explicit
 `variant="default"` or `variant="editorial"` overrides it for one PageHeader.
-The gallery saves this choice under Appearance > Visual style. The earlier
+On the gallery's Theme page, set it under Look > Colors > Visual style. The earlier
 `data-page-header` attribute remains supported for heading-only styling.
 
 ```tsx
