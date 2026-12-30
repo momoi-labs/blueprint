@@ -1,0 +1,7 @@
+.start-page { max-inline-size: 52rem; }
+.start-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(2 * var(--spacing-xl)); margin: 0; padding: var(--spacing-md) 0 0; list-style: none; counter-reset: start-step; }
+.start-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); min-inline-size: 0; counter-increment: start-step; }
+.start-step > :is(h2, p) { margin: 0; }
+.start-step > h2::before { content: counter(start-step) ". "; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
+.start-step > p { max-inline-size: 68ch; line-height: var(--type-line-height-normal); }
+.start-result { min-inline-size: 0; overflow: hidden; }
