@@ -93,7 +93,7 @@ for (const width of fullSweep ? widths : [1440]) test(`every generator option ta
           const aim = await page.evaluate(key => window.generatorProbe.aim(key), option.key);
           assert.ok(aim.hit, `${name} / ${option.key} is covered by ${aim.over}`);
           await page.mouse.click(aim.x, aim.y);
-          await page.waitForFunction(key => window.generatorProbe.checked(key), option.key, { timeout: 5000 }).catch(() => assert.fail(`${name} / ${option.key} did not take the click`));
+          await page.waitForFunction(key => window.generatorProbe.checked(key), option.key, { timeout: 5000, polling: 100 }).catch(() => assert.fail(`${name} / ${option.key} did not take the click`));
           clicked++;
         }
       }
@@ -121,15 +121,15 @@ for (const width of widths) test(`Shell right and Brand bar reach the preview an
       await radio.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
       const box = await radio.boundingBox();
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await page.waitForFunction(([attribute, value]) => document.documentElement.dataset[attribute] === value, [attribute, value]);
+      await page.waitForFunction(([attribute, value]) => document.documentElement.dataset[attribute] === value, [attribute, value], { polling: 100 });
       assert.equal(await radio.getAttribute("aria-checked"), "true");
       assert.equal(await page.evaluate(attribute => JSON.parse(localStorage.getItem("kiso-gallery-appearance"))[attribute], attribute), value);
-      await frame().waitForFunction(([attribute, value]) => document.documentElement.dataset[attribute] === value, [attribute, value]);
+      await frame().waitForFunction(([attribute, value]) => document.documentElement.dataset[attribute] === value, [attribute, value], { polling: 100 });
     }
     await frame().waitForFunction(startLeft => {
       const box = document.querySelector(".app-shell > main, .app-shell > [data-slot='app-shell-main']").getBoundingClientRect();
       return innerWidth - box.right === 0 && box.left < startLeft;
-    }, start.left);
+    }, start.left, { polling: 100 });
     const end = await main();
     assert.ok(start.right > 0 && end.right === 0, `Shell right fill moves the main panel to the right edge: ${start.right} to ${end.right}`);
     assert.ok(end.left < start.left, `Brand bar full row joins the bar to the main panel: ${start.left} to ${end.left}`);
@@ -150,7 +150,7 @@ test("the Overview page header keeps the page gap in every preset", async () => 
     const presets = panel.locator(".appearance-composition[aria-pressed]");
     for (let index = 0; index < await presets.count(); index++) {
       await presets.nth(index).click();
-      await page.waitForFunction(index => document.querySelectorAll(".appearance-composition[aria-pressed]")[index].getAttribute("aria-pressed") === "true", index);
+      await page.waitForFunction(index => document.querySelectorAll(".appearance-composition[aria-pressed]")[index].getAttribute("aria-pressed") === "true", index, { polling: 100 });
       const label = (await presets.nth(index).innerText()).trim();
       const look = await page.evaluate(() => window.kisoAppearance.read());
       looks.push({ label, look }, { label: `${label}, editorial`, look: { ...look, visualStyle: "editorial" } });
