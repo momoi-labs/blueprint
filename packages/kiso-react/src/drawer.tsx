@@ -7,7 +7,7 @@ import { clsx as cn } from "clsx";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useComposedRefs } from "radix-ui/internal";
 
-import { handleOverlayContentKeyDown, useOverlayLayer } from "./overlay-layer.js";
+import { handleOverlayContentKeyDown, useDialogStack, useOverlayLayer } from "./overlay-layer.js";
 
 import {
   DialogBody,
@@ -43,6 +43,7 @@ function DrawerContent({
   placement = "bottom",
   children,
   onKeyDown,
+  style,
   ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -50,15 +51,32 @@ function DrawerContent({
 }) {
   const modal = React.useContext(DrawerModalContext);
   const registerLayer = useOverlayLayer("layer", undefined, modal);
+  const [registerStack, stack] = useDialogStack("drawer", modal);
+  const stackStyle = stack.level > 0 || stack.depth > 0
+    ? ({
+        ...(stack.level > 0 ? { "--kiso-overlay-level": stack.level } : null),
+        ...(stack.depth > 0 ? { "--kiso-dialog-depth": stack.depth } : null),
+        ...style,
+      } as React.CSSProperties)
+    : style;
+  const overlayStyle = stack.level > 0
+    ? ({ "--kiso-overlay-level": stack.level } as React.CSSProperties)
+    : undefined;
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay
+        data-nested={stack.nested ? "" : undefined}
+        style={overlayStyle}
+      />
       <DialogPrimitive.Content
-        ref={useComposedRefs(ref, registerLayer)}
+        ref={useComposedRefs(ref, registerLayer, registerStack)}
         aria-modal="true"
         data-slot="drawer-content"
         data-placement={placement}
+        data-nested={stack.nested ? "" : undefined}
+        data-nested-open={stack.depth > 0 ? "" : undefined}
         className={cn("kiso-react-drawer marked", className)}
+        style={stackStyle}
         onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
         {...props}
       >

@@ -29,8 +29,11 @@ Content uses `--color-elevated-surface`, `--color-foreground`,
 `--color-border`, `--spacing-lg` padding, `--radius-surface`, and
 `--shadow-lg`. The scrim uses `--color-overlay`. Panels are square (`--radius-surface`) and carry corner marks by default. See
 [Card](card.md#corner-marks) for the shared panel contract.
-Entry/exit uses `--motion-duration-normal` and `--motion-easing-standard`, with
-no travel under reduced motion.
+Entry uses `--motion-duration-normal`, exit uses `--motion-duration-fast`, and
+both use `--motion-easing-standard`, sliding from the anchored edge with no
+travel under `prefers-reduced-motion: reduce`. When a [Modal/Dialog](modal-dialog.md)
+or Alert Dialog opens over a Drawer, the Drawer dims in place without detaching
+from its edge, and the inner overlay does not double-darken the backdrop.
 
 ## Variants
 

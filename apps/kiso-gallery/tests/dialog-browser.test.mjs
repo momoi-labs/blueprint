@@ -64,6 +64,11 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
         await page.getByRole("button", { name, exact: true }).click();
         const dialog = page.getByRole(role);
         await dialog.waitFor();
+        await page.evaluate(() => Promise.all(
+          document.getAnimations()
+            .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map(a => a.finished.catch(() => {})),
+        ));
         if (screenshots) await dialog.screenshot({ path: `${screenshots}/${role}-${width}-${colorScheme}.png` });
         const gap = await dialog.evaluate(element => {
           const last = element.querySelector(".dialog-body")?.lastElementChild ?? element.querySelector(".dialog-header").lastElementChild;
@@ -73,6 +78,46 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
         await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
         await dialog.waitFor({ state: "hidden" });
       }
+    } finally { await page.close(); }
+  });
+
+  test(`Nested session revocation recedes the parent dialog and restores it on close at ${width}/${colorScheme}`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme });
+    page.setDefaultTimeout(5000);
+    await page.route("https://fonts.googleapis.com/**", route => route.abort());
+    try {
+      await page.goto(url);
+      const settle = () => page.evaluate(() => Promise.all(
+        document.getAnimations()
+          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map(a => a.finished.catch(() => {})),
+      ));
+      await page.getByRole("button", { name: "Manage sessions", exact: true }).click();
+      const parent = page.getByRole("dialog", { name: "Active sessions", exact: true });
+      await parent.waitFor();
+      await settle();
+      const beforeBox = await parent.boundingBox();
+      await parent.getByRole("button", { name: "Revoke", exact: true }).first().click();
+      const confirm = page.getByRole("alertdialog", { name: "Revoke session on workstation-eu?", exact: true });
+      await confirm.waitFor();
+      await settle();
+      if (screenshots) await page.screenshot({ path: `${screenshots}/nested-${width}-${colorScheme}.png` });
+      const recededBox = await parent.boundingBox();
+      assert.equal(await parent.evaluate(el => el.hasAttribute("data-nested-open")), true);
+      assert(recededBox.width < beforeBox.width - 4, "parent scales down behind nested AlertDialog");
+      assert(recededBox.y < beforeBox.y - 4, "parent lifts upward so its header peeks above");
+      await page.keyboard.press("Escape");
+      await confirm.waitFor({ state: "hidden" });
+      await settle();
+      assert.equal(await parent.evaluate(el => el.hasAttribute("data-nested-open")), false);
+      await parent.getByRole("button", { name: "Revoke", exact: true }).first().click();
+      await confirm.waitFor();
+      await confirm.getByRole("button", { name: "Revoke", exact: true }).click();
+      await confirm.waitFor({ state: "hidden" });
+      await settle();
+      assert.equal(await page.locator(".catalog-preview").getByRole("status").textContent(), "Session on workstation-eu revoked.");
+      await parent.getByRole("button", { name: "Done", exact: true }).click();
+      await parent.waitFor({ state: "hidden" });
     } finally { await page.close(); }
   });
 }

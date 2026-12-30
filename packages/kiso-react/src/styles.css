@@ -171,21 +171,78 @@
 .kiso-react-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: calc(50 + min(var(--kiso-overlay-level, 0), 9) * 2);
   background: var(--color-overlay);
+  transition: background-color var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-overlay[data-nested] {
+  background: transparent;
+}
+.kiso-react-overlay[data-state="open"] {
+  animation: kiso-overlay-in var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-overlay[data-state="closed"] {
+  animation: kiso-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  pointer-events: none;
 }
 .kiso-react-dialog {
+  --kiso-dialog-stack-depth: min(var(--kiso-dialog-depth, 0), 3);
+  --kiso-dialog-stack-offset: min(var(--spacing-xl), 4dvh);
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 50;
-  transform: translate(-50%, -50%);
+  z-index: calc(50 + min(var(--kiso-overlay-level, 0), 9) * 2 + var(--kiso-overlay-nested, 0));
+  transform: translate(-50%, -50%)
+    translateY(calc(-1 * var(--kiso-dialog-stack-offset) * var(--kiso-dialog-stack-depth)))
+    scale(calc(1 - var(--kiso-dialog-stack-depth) * 0.05));
   width: min(32rem, calc(100vw - 2 * var(--spacing-lg)));
   --frame-fill: var(--color-elevated-surface);
   background-color: color-mix(in srgb, var(--frame-fill) calc((1 - var(--appearance-expressive, 0)) * (1 - var(--pixel-enabled, 0)) * 100%), transparent);
   border: 1px var(--appearance-panel-border, solid) var(--appearance-border-color, var(--corner-border-color, var(--appearance-cast-border, var(--color-border))));
   border-radius: var(--appearance-corners, var(--radius-surface));
   box-shadow: var(--panel-shadow-legacy, var(--appearance-frame-shadow, var(--corner-frame-shadow, var(--shadow-md), var(--appearance-cast-shadow, 0 0 transparent)))) var(--panel-shadow-projection, var(--panel-shadow-paint));
+  transition:
+    transform var(--motion-duration-normal) var(--motion-easing-standard),
+    opacity var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-dialog[data-nested] {
+  --kiso-overlay-nested: 1;
+}
+.kiso-react-dialog[data-nested-open] {
+  opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
+  pointer-events: none;
+}
+.kiso-react-dialog:where(:not(.dashboard-panel-dialog, .layout-dialog))[data-state="open"] {
+  animation: kiso-dialog-in var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-dialog:where(:not(.dashboard-panel-dialog, .layout-dialog))[data-state="closed"] {
+  animation: kiso-dialog-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  pointer-events: none;
+}
+.kiso-react-dialog:is(.dashboard-panel-dialog, .layout-dialog)[data-state="open"] {
+  animation: kiso-overlay-in var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-dialog:is(.dashboard-panel-dialog, .layout-dialog)[data-state="closed"] {
+  animation: kiso-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  pointer-events: none;
+}
+@keyframes kiso-overlay-in {
+  from { opacity: 0; }
+}
+@keyframes kiso-overlay-out {
+  to { opacity: 0; }
+}
+@keyframes kiso-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(8px) scale(0.96);
+  }
+}
+@keyframes kiso-dialog-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(6px) scale(0.96);
+  }
 }
 .dialog-scroll {
   max-height: calc(100dvh - 2 * var(--spacing-xl));
@@ -534,23 +591,39 @@
 
 /* A Drawer is the dialog surface moved to an edge. */
 .kiso-react-drawer {
+  --kiso-dialog-stack-depth: min(var(--kiso-dialog-depth, 0), 3);
   position: fixed;
-  z-index: 50;
+  z-index: calc(50 + min(var(--kiso-overlay-level, 0), 9) * 2 + var(--kiso-overlay-nested, 0));
   display: flex;
   flex-direction: column;
   --frame-fill: var(--color-elevated-surface);
   background-color: color-mix(in srgb, var(--frame-fill) calc((1 - var(--appearance-expressive, 0)) * (1 - var(--pixel-enabled, 0)) * 100%), transparent);
   border: 1px var(--appearance-panel-border, solid) var(--appearance-border-color, var(--corner-border-color, var(--appearance-cast-border, var(--color-border))));
   box-shadow: var(--panel-shadow-legacy, var(--appearance-frame-shadow, var(--corner-frame-shadow, var(--shadow-md), var(--appearance-cast-shadow, 0 0 transparent)))) var(--panel-shadow-projection, var(--panel-shadow-paint));
+  transition: opacity var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-drawer[data-nested] {
+  --kiso-overlay-nested: 1;
+}
+.kiso-react-drawer[data-nested-open] {
+  opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
+  pointer-events: none;
 }
 .kiso-react-drawer[data-placement="side"] {
+  --kiso-drawer-enter-x: 100%;
+  --kiso-drawer-enter-y: 0;
   inset-block: 0;
   inset-inline-end: 0;
   width: min(28rem, calc(100vw - var(--spacing-xl)));
   border-start-start-radius: var(--radius-surface);
   border-end-start-radius: var(--radius-surface);
 }
+.kiso-react-drawer[data-placement="side"]:dir(rtl) {
+  --kiso-drawer-enter-x: -100%;
+}
 .kiso-react-drawer[data-placement="bottom"] {
+  --kiso-drawer-enter-x: 0;
+  --kiso-drawer-enter-y: 100%;
   inset-inline: 0;
   inset-block-end: 0;
   max-height: 85dvh;
@@ -561,10 +634,44 @@
 /* The shell's navigation opens from the edge its sidebar sat on, and leaves
    a strip of the page showing so it reads as over the page, not a new one. */
 .kiso-react-drawer.app-shell-drawer[data-placement="side"] {
+  --kiso-drawer-enter-x: -100%;
   inset-inline-start: 0;
   inset-inline-end: auto;
   width: min(20rem, calc(100vw - var(--spacing-3xl)));
   border-radius: 0 var(--radius-surface) var(--radius-surface) 0;
+}
+.kiso-react-drawer.app-shell-drawer[data-placement="side"]:dir(rtl) {
+  --kiso-drawer-enter-x: 100%;
+}
+.kiso-react-drawer[data-state="open"] {
+  animation: kiso-drawer-in var(--motion-duration-normal) var(--motion-easing-standard);
+}
+.kiso-react-drawer[data-state="closed"] {
+  animation: kiso-drawer-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
+  pointer-events: none;
+}
+@keyframes kiso-drawer-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--kiso-drawer-enter-x, 0), var(--kiso-drawer-enter-y, 100%));
+  }
+}
+@keyframes kiso-drawer-out {
+  to {
+    opacity: 0;
+    transform: translate(var(--kiso-drawer-enter-x, 0), var(--kiso-drawer-enter-y, 100%));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiso-react-overlay,
+  .kiso-react-overlay[data-state],
+  .kiso-react-dialog,
+  .kiso-react-dialog[data-state],
+  .kiso-react-drawer,
+  .kiso-react-drawer[data-state] {
+    animation: none;
+    transition: none;
+  }
 }
 /* Header and footer stay put; the body takes the leftover height. */
 .kiso-react-drawer [data-slot="dialog-body"] {

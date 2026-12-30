@@ -359,3 +359,146 @@ export function useOverlayLayer(kind: OverlayKind = "layer", fixedSeq?: number, 
     }
   }, [watchNode, syncNode])
 }
+
+export type DialogStackKind = "dialog" | "drawer"
+
+export type DialogStackState = {
+  level: number
+  depth: number
+  nested: boolean
+}
+
+type DialogStackEntry = {
+  id: number
+  seq: number
+  kind: DialogStackKind
+  node: HTMLElement
+}
+
+let nextDialogStackId = 0
+const dialogStackEntries = new Map<number, DialogStackEntry>()
+const dialogStackListeners = new Set<() => void>()
+
+function notifyDialogStack() {
+  for (const listener of [...dialogStackListeners]) listener()
+}
+
+function getOrderedDialogStack(): DialogStackEntry[] {
+  const active: DialogStackEntry[] = []
+  for (const entry of dialogStackEntries.values()) {
+    if (entry.node.isConnected && entry.node.getAttribute("data-state") !== "closed") {
+      active.push(entry)
+    }
+  }
+  active.sort((a, b) => a.seq - b.seq)
+  return active
+}
+
+const defaultDialogStackState: DialogStackState = { level: 0, depth: 0, nested: false }
+
+export function useDialogStack(
+  kind: DialogStackKind,
+  enabled = true,
+): [React.RefCallback<HTMLElement>, DialogStackState] {
+  const idRef = React.useRef(0)
+  if (idRef.current === 0) idRef.current = ++nextDialogStackId
+  const nodeRef = React.useRef<HTMLElement | null>(null)
+  const observerRef = React.useRef<MutationObserver | null>(null)
+  const enabledRef = React.useRef(enabled)
+  enabledRef.current = enabled
+  const lastActiveRef = React.useRef<{ level: number; nested: boolean }>({ level: 0, nested: false })
+  const [state, setState] = React.useState<DialogStackState>(defaultDialogStackState)
+
+  const readState = React.useCallback((): DialogStackState => {
+    if (!enabledRef.current) return defaultDialogStackState
+    const ordered = getOrderedDialogStack()
+    const index = ordered.findIndex(entry => entry.id === idRef.current)
+    if (index !== -1) {
+      const level = index
+      const depth = ordered.length - 1 - index
+      const nested = level > 0
+      lastActiveRef.current = { level, nested }
+      return { level, depth, nested }
+    }
+    const node = nodeRef.current
+    if (node && node.getAttribute("data-state") === "closed") {
+      // Keep stack z-index and nested overlay suppression stable while exit animation plays.
+      return { level: lastActiveRef.current.level, depth: 0, nested: lastActiveRef.current.nested }
+    }
+    return defaultDialogStackState
+  }, [])
+
+  const updateState = React.useCallback(() => {
+    const next = readState()
+    setState(prev =>
+      prev.level === next.level && prev.depth === next.depth && prev.nested === next.nested
+        ? prev
+        : next,
+    )
+  }, [readState])
+
+  const syncEntry = React.useCallback((node: HTMLElement | null) => {
+    const id = idRef.current
+    const active = enabledRef.current && node !== null && node.getAttribute("data-state") !== "closed"
+    const existing = dialogStackEntries.get(id)
+    if (!active) {
+      if (existing) {
+        dialogStackEntries.delete(id)
+        notifyDialogStack()
+      } else {
+        updateState()
+      }
+      return
+    }
+    if (existing && existing.node === node && existing.kind === kind) {
+      updateState()
+      return
+    }
+    dialogStackEntries.set(id, { id, seq: reserveOverlaySeq(), kind, node })
+    notifyDialogStack()
+  }, [kind, updateState])
+
+  const watchNode = React.useCallback((node: HTMLElement) => {
+    if (observerRef.current || typeof MutationObserver === "undefined") return
+    const mo = new MutationObserver(() => syncEntry(node))
+    mo.observe(node, { attributes: true, attributeFilter: ["data-state"] })
+    observerRef.current = mo
+  }, [syncEntry])
+
+  useIsomorphicLayoutEffect(() => {
+    dialogStackListeners.add(updateState)
+    if (nodeRef.current) {
+      watchNode(nodeRef.current)
+      syncEntry(nodeRef.current)
+    } else {
+      updateState()
+    }
+    return () => {
+      dialogStackListeners.delete(updateState)
+      observerRef.current?.disconnect()
+      observerRef.current = null
+      if (dialogStackEntries.delete(idRef.current)) {
+        notifyDialogStack()
+      }
+    }
+  }, [updateState, watchNode, syncEntry])
+
+  useIsomorphicLayoutEffect(() => {
+    syncEntry(nodeRef.current)
+  }, [enabled, syncEntry])
+
+  const refCallback = React.useCallback((node: HTMLElement | null) => {
+    if (node === nodeRef.current) return
+    observerRef.current?.disconnect()
+    observerRef.current = null
+    nodeRef.current = node
+    if (node) {
+      watchNode(node)
+      syncEntry(node)
+    } else if (dialogStackEntries.delete(idRef.current)) {
+      notifyDialogStack()
+    }
+  }, [watchNode, syncEntry])
+
+  return [refCallback, state]
+}

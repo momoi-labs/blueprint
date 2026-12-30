@@ -30,6 +30,11 @@ for (const width of [390, 1280]) {
       const search = dialog.getByRole("searchbox", { name: "Filter settings" });
       const focused = locator => locator.evaluate(element => element === document.activeElement);
       await search.waitFor();
+      await page.evaluate(() => Promise.all(
+        document.getAnimations()
+          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map(a => a.finished.catch(() => {})),
+      ));
       const height = (await dialog.boundingBox()).height;
       await dialog.getByRole("button", { name: "Restore Guest link lifetime" }).focus();
       await page.keyboard.press("Enter");
