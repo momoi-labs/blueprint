@@ -15,7 +15,7 @@ import {
 import { groupEntries, searchCatalog } from "../catalog";
 import type { TopPage } from "../routes";
 import { pageIcons } from "./page-icons";
-import { focusHeading } from "./use-route-focus";
+import { focusPage } from "./use-route-focus";
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 
@@ -48,7 +48,7 @@ export function SiteSearch({ pages, content }: { pages: readonly TopPage[]; cont
   function focusResultAfterPalette() {
     if (!chosen.current) return;
     chosen.current = false;
-    setTimeout(() => setTimeout(() => focusHeading(content.current, { preventScroll: true })));
+    setTimeout(() => setTimeout(() => focusPage(content.current, { preventScroll: true })));
   }
 
   function change(next: boolean) {

@@ -258,3 +258,26 @@ for (const colorScheme of ["light", "dark"]) test(`axe finds nothing serious in 
   found.list = await serious(page);
   assert.deepEqual(found, { search: [], presets: [], menu: [], list: [] });
 }, { colorScheme }, "#components/table"));
+
+for (const [name, options] of [["desktop", {}], ["phone", phone]]) test(`Leaving and opening Terminal places the focus on ${name}`, () => visit(async page => {
+  const input = page.getByRole("combobox", { name: "Search pages and components" });
+  const screen = page.locator(".tui-screen");
+  const openTerminal = async () => {
+    await page.keyboard.press("Control+k");
+    await input.fill("terminal");
+    await page.getByRole("option", { name: "Terminal", exact: true }).click();
+    await input.waitFor({ state: "detached" });
+    await hash(page, "#tui");
+  };
+  await openTerminal();
+  await focused(page, screen);
+  await page.goBack();
+  await hash(page, "#start");
+  await headingFocused(page);
+  assert(await page.evaluate(() => document.activeElement.checkVisibility()), "Back focuses the visible heading");
+  await openTerminal();
+  await page.waitForTimeout(300);
+  await focused(page, screen);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction(() => location.hash.startsWith("#tui/"));
+}, options, "#start"));
