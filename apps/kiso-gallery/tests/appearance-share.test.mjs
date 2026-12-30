@@ -18,7 +18,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const source = readFileSync(new URL("../public/appearance-init.js", import.meta.url), "utf8");
 const window = { matchMedia: () => ({ matches: false, addEventListener() {} }) };
 runInNewContext(source, { window, document: { documentElement: { dataset: {} } }, localStorage: { getItem: () => null, setItem() {} } });
-const { defaults, options } = window.kisoAppearance;
+const { defaults, firstVisitDefaults, options } = window.kisoAppearance;
 const kit = { defaults, options };
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -248,7 +248,7 @@ for (const [width, colorScheme] of [[1440, "light"], [1440, "dark"], [390, "ligh
       await menu.click();
       await page.getByRole("menuitem", { name: "Copy settings" }).click();
       await page.getByText("Settings copied", { exact: true }).waitFor();
-      assert.equal(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).s.cornerSize, "large", "Copied settings include values equal to the defaults");
+      assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).s, { ...firstVisitDefaults }, "Copied settings include values equal to the defaults");
       await page.evaluate(() => navigator.clipboard.writeText('{"v":1,"s":{"accent":"red","bogus":"x"}}'));
       await menu.click();
       await page.getByRole("menuitem", { name: "Paste settings" }).click();

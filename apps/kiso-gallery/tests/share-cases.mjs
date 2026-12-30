@@ -33,7 +33,7 @@ const readLook = page => page.evaluate(() => {
   };
 });
 
-function recordToasts() {
+export function recordToasts() {
   window.galleryTestToasts = [];
   const seen = new WeakSet();
   new MutationObserver(records => {
@@ -48,7 +48,7 @@ function recordToasts() {
     }
   }).observe(document, { childList: true, subtree: true });
 }
-const toasted = page => page.waitForFunction(() => window.galleryTestToasts.length > 0);
+export const toasted = page => page.waitForFunction(() => window.galleryTestToasts.length > 0);
 
 async function readExports(page) {
   const panel = await openGenerator(page);

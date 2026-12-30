@@ -1,6 +1,6 @@
 // Runs before styles and React so saved preferences apply on first paint.
 (() => {
-  const { options, phoneKeys, defaults, presetDefaults } = __APPEARANCE_FIELDS__;
+  const { options, phoneKeys, defaults, firstVisitDefaults, presetDefaults } = __APPEARANCE_FIELDS__;
   const phoneKey = key => `phone${key[0].toUpperCase()}${key.slice(1)}`;
   const phone = window.matchMedia?.("(max-width: 699px)");
   const attributes = Object.fromEntries(Object.keys(options).filter(key => !key.startsWith("phone")).map(key => [key, key]));
@@ -35,8 +35,12 @@
     if ((settings.cornerStyle !== "square" || ["rounded", "asym", "pixel"].includes(settings.outerCornerStyle)) && settings.cornerSize === "off") settings.cornerSize = defaults.cornerSize;
     return settings;
   }
-  function read() {
+  function read(unsaved = firstVisitDefaults) {
     let saved = {};
+    try {
+      const keys = ["kiso-gallery-appearance", "kiso-theme", "kiso-accent", "kiso-gallery-project-config"];
+      if (keys.every(key => localStorage.getItem(key) === null)) return { ...unsaved };
+    } catch { return { ...unsaved }; }
     try {
       const parsed = JSON.parse(localStorage.getItem("kiso-gallery-appearance") || "null");
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && (
@@ -81,7 +85,7 @@
     try { localStorage.setItem("kiso-gallery-appearance", JSON.stringify({ ...settings, version: 3 })); } catch {}
     return settings;
   }
-  window.kisoAppearance = { defaults, presetDefaults, options, read, save, apply };
+  window.kisoAppearance = { defaults, firstVisitDefaults, presetDefaults, options, read, save, apply };
   apply(read());
   phone?.addEventListener?.("change", () => apply(current ?? read()));
 })();

@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from "re
 import { AppShell, AppShellMain, Toasts } from "@momoi-labs/kiso-react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { appearanceDefaults, type AppearanceSettings } from "./appearance-settings";
+import { legacyDefaults, type AppearanceSettings } from "./appearance-settings";
 import { ShopApp, readShopPath, shopPages } from "./templates/shop";
 import "@momoi-labs/kiso-react/styles.css";
 import "./app.css";
@@ -77,7 +77,7 @@ export async function mountPhoneFrame(root: Root = createRoot(document.getElemen
   const comparison = params.get("terminal-comparison");
   if (comparison === "light" || comparison === "dark") {
     initialFrameLook = window.kisoAppearance.apply({
-      ...appearanceDefaults,
+      ...legacyDefaults,
       theme: comparison, accent: "stone", neutral: "snes",
       appShell: "default", appShellOuter: "auto", headerVariant: "default", brandStripe: "none",
       cornerStyle: "square", cornerMarks: "ticks", cornerSize: "small",

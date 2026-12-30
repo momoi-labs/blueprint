@@ -130,18 +130,24 @@ export const presetDefaults = {
   cornerStyle: "pixel", cornerSize: "small", appShell: "inset", backgroundStyle: "fibers", visualStyle: "editorial",
 } as unknown as AppearanceSettings;
 
-export const appearanceDefaults = {
+export const legacyDefaults = {
   ...presetDefaults,
   theme: "system", accent: "violet", neutral: "snes", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", frameDetail: "medium", paperTone: "theme", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full",
 } as unknown as AppearanceSettings;
+
+export const firstVisitDefaults: AppearanceSettings = {
+  ...presetDefaults,
+  theme: "system", accent: "violet", neutral: "warm", technicalText: "sans", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "square", cornerSize: "medium", visualStyle: "default", appShell: "default", frameScope: "panels", backgroundStyle: "solid", panelFill: "solid",
+};
 
 declare global {
   interface Window {
     kisoAppearance: {
       defaults: AppearanceSettings;
+      firstVisitDefaults: AppearanceSettings;
       presetDefaults: AppearanceSettings;
       options: Record<keyof AppearanceSettings, readonly string[]>;
-      read: () => AppearanceSettings;
+      read: (unsaved?: AppearanceSettings) => AppearanceSettings;
       save: (settings: AppearanceSettings) => AppearanceSettings;
       apply: (settings: AppearanceSettings) => AppearanceSettings;
     };

@@ -8,7 +8,7 @@ export function applyFrameShare(params: URLSearchParams): AppearanceSettings | n
   if (code === null) return null;
   const result = readShare(code, window.kisoAppearance, demoSchema);
   const look = result?.project
-    ? settingsFromProject(result.project, projectPreviewDefaults(window.kisoAppearance.options, window.kisoAppearance.read()))
+    ? settingsFromProject(result.project, projectPreviewDefaults(window.kisoAppearance.options, window.kisoAppearance.read(window.kisoAppearance.defaults)))
     : result?.settings ?? null;
   return look ? window.kisoAppearance.apply(look) : null;
 }

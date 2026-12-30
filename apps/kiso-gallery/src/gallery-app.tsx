@@ -58,7 +58,7 @@ let incomingProject: ProjectConfig | null = null;
     if (incomingLook.project) {
       incomingProject = incomingLook.project;
       saveProject(incomingProject);
-      incomingSettings = window.kisoAppearance.save(resolveSettings(window.kisoAppearance.read(), incomingProject));
+      incomingSettings = window.kisoAppearance.save(resolveSettings(window.kisoAppearance.read(window.kisoAppearance.defaults), incomingProject));
     } else if (incomingLook.settings) {
       saveProject(null);
       incomingSettings = window.kisoAppearance.save(incomingLook.settings);
@@ -180,7 +180,7 @@ function App() {
     return () => window.removeEventListener("storage", follow);
   }, [setDemosSync]);
   const reset = useCallback(() => {
-    const next = { ...window.kisoAppearance.defaults };
+    const next = { ...window.kisoAppearance.firstVisitDefaults };
     skipPersistRef.current = false;
     saveProject(null);
     window.kisoAppearance.save(next);
