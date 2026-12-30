@@ -5,13 +5,14 @@ import { createRoot, type Root } from "react-dom/client";
 import "@momoi-labs/kiso-react/styles.css";
 import "./app.css";
 import { ComponentGallery } from "../../../kiso/blocks/react-prototype/src/gallery";
-import { LayoutExamples, layouts } from "./layout-examples";
+import { LayoutExamples } from "./layout-examples";
 import { KisoBrand } from "./kiso-brand";
 import { Intro } from "./intro";
+import { patternExamples, templates } from "./templates/catalog";
 import { TuiGallery, useTuiGallery } from "./tui-gallery";
-import { Accents } from "./accents";
 import { ThemeGenerator } from "./theme-generator";
 import { GallerySettings } from "./gallery-settings";
+import { PresetMenu } from "./preset-menu";
 import type { AppearanceSettings } from "./appearance-settings";
 import { readShare, shareParam, type ShareResult } from "./appearance-share";
 import { announceShare, demoSchema } from "./appearance-share-ui";
@@ -21,6 +22,7 @@ import {
 } from "./project-config";
 import type { DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
 import "../../../kiso/blocks/react-prototype/src/gallery.css";
+import "../../../kiso/blocks/react-prototype/src/shell/shell.css";
 import "./appearance.css";
 import "./gallery-settings.css";
 
@@ -130,19 +132,18 @@ function App() {
   }, []);
   const onThemeChange = useCallback((theme: string) => update({ theme }), [update]);
   const onAccentChange = useCallback((accent: AppearanceSettings["accent"]) => update({ accent }), [update]);
-  const example = <LayoutExamples route={route} accent={settings.accent} theme={settings.theme} onThemeChange={onThemeChange} />;
-  const [compareWith, setCompareWith] = useState<string>();
-  const intro = <Intro settings={settings} onChange={update} onPreset={projectConfig ? applyPreset : undefined} onCompare={setCompareWith} />;
+  const onPreset = projectConfig ? applyPreset : undefined;
+  const layouts = <LayoutExamples route={route} accent={settings.accent} theme={settings.theme} onThemeChange={onThemeChange} />;
+  const home = <Intro settings={settings} onChange={update} onPreset={onPreset} />;
   const tui = useTuiGallery(route === "tui" || route.startsWith("tui/"));
   const terminal = <TuiGallery route={route} data={tui} accent={settings.accent} theme={settings.theme} />;
-  const terminalPages = tui && tui !== "failed" ? tui.pages.map((page) => ({ id: page.id, label: page.name })) : [];
+  const [area, screen] = route.split("/");
+  const title = area === "example" ? templates.find(({ id }) => id === screen)?.label
+    : area === "tui" && tui && tui !== "failed" ? tui.pages.find(({ id }) => id === screen)?.name
+    : undefined;
 
   useEffect(() => {
-    const navigate = () => {
-      const next = window.location.hash.slice(1) || "intro";
-      if (next !== "theme") setCompareWith(undefined);
-      setRoute(next);
-    };
+    const navigate = () => setRoute(window.location.hash.slice(1) || "intro");
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
@@ -216,29 +217,24 @@ function App() {
   }, [route]);
 
   return (
-    <GallerySettings settings={settings} onChange={update} onPreset={applyPreset} projectConfig={projectConfig} onClearProject={clearProject}
-      demos={demos} onDemosChange={updateDemos} lookDisabled={route === "theme" || route === "appearance"}
-      lookNote={route === "tui" || route.startsWith("tui/") ? "The terminal follows the accent and light or dark. Other settings change the page around it." : undefined}>
-      {(panel, chip) => <ComponentGallery
-        panel={panel}
-        tools={route === "theme" || route === "appearance" ? undefined : chip}
+    <GallerySettings settings={settings} onChange={update} demos={demos} onDemosChange={updateDemos}>
+      <ComponentGallery
         route={route === "appearance" ? "theme" : route}
         brand={<KisoBrand />}
+        title={title}
         version={import.meta.env.VITE_KISO_VERSION}
         theme={settings.theme}
         onThemeChange={onThemeChange}
         accent={settings.accent}
         onAccentChange={onAccentChange}
-        example={example}
-        examples={layouts}
+        home={home}
+        layouts={layouts}
+        patternExamples={patternExamples}
         terminal={terminal}
-        terminalPages={terminalPages}
-        intro={intro}
-        accents={<Accents />}
-        generator={<ThemeGenerator compareWith={compareWith} settings={settings} onChange={update} onPreset={applyPreset} onReset={reset} demos={demos} onShare={applyShare}
+        generator={<ThemeGenerator section={route === "accents" ? "accents" : "generator"} settings={settings} onChange={update} onPreset={applyPreset} onReset={reset} demos={demos} onShare={applyShare}
           projectConfig={projectConfig} onImport={importProject} onClearProject={clearProject} />}
-        settingsEnabled
-      />}
+        tools={<PresetMenu settings={settings} onChange={update} onPreset={onPreset} />}
+      />
     </GallerySettings>
   );
 }

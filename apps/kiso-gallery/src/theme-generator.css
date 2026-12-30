@@ -6,12 +6,15 @@
 }
 .catalog-generator .catalog-heading .btn { gap: var(--spacing-xs); }
 .component-gallery .catalog-main.catalog-generator { padding-inline: var(--catalog-page-gutter); scrollbar-gutter: auto; }
+.theme-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-lg); min-width: 0; }
+.catalog-generator > .catalog-heading { margin-block-end: var(--spacing-md); }
 @media (min-width: 900px) {
-  .component-gallery:has(> [data-slot="app-shell-main"] > .catalog-generator) { height: 100dvh; min-height: 0; }
-  .component-gallery > [data-slot="app-shell-main"]:has(> .catalog-generator) { display: flex; flex-direction: column; min-height: 0; }
-  .component-gallery > [data-slot="app-shell-main"] > .catalog-generator { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-  .catalog-generator > .catalog-heading { flex: none; }
-  .catalog-generator > .gen-workspace { flex: 1; min-height: 0; }
+  .component-gallery:has(.theme-sections[data-section="generator"]) { height: 100dvh; min-height: 0; }
+  .component-gallery:has(.theme-sections[data-section="generator"]) > [data-slot="app-shell-main"] { display: flex; flex-direction: column; min-height: 0; }
+  .catalog-generator:has(> .theme-sections[data-section="generator"]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .catalog-generator > .catalog-heading, .theme-sections > .tabs { flex: none; }
+  .theme-sections[data-section="generator"] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .theme-generator:not([hidden]) { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 }
 .gen-workspace > .card { min-height: 0; min-width: 0; padding: 0; }
 .gen-rail .gen-panel-title { display: none; }
@@ -64,16 +67,6 @@
 .gen-nav.tabs button:has(+ .gen-nav-apart) { margin-block-end: var(--spacing-md); }
 .gen-nav.tabs .gen-nav-apart::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(-1 * var(--spacing-sm)); border-block-start: 1px solid var(--color-border); }
 
-.gen-tabs[data-variant="stacked"] { display: flex; flex-direction: column; flex: 1; }
-.gen-tabs[data-variant="stacked"] > .gen-nav.tabs { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0 var(--spacing-sm) var(--spacing-xs); border-inline-end: 0; border-bottom: 1px solid var(--color-border); }
-.gen-tabs[data-variant="stacked"] > .gen-nav.tabs button { width: auto; min-width: 0; }
-.gen-tabs[data-variant="stacked"] > .gen-nav.tabs button:has(+ .gen-nav-apart) { margin-block-end: 0; }
-.gen-tabs[data-variant="stacked"] > .gen-nav.tabs .gen-nav-apart::before { inset-inline: 0 auto; inset-block: var(--spacing-xs); border-block-start: 0; border-inline-start: 1px solid var(--color-border); }
-.gen-tabs[data-variant="stacked"] > .gen-nav.tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--color-link); }
-.gen-tabs[data-variant="stacked"] > .gen-panel { flex: 1; }
-.gen-tabs[data-variant="stacked"] .gen-panel-title { display: none; }
-.gen-tabs[data-variant="stacked"] .gen-panel-head:not(:has(.gen-jumps)) { display: none; }
-.gen-tabs[data-variant="stacked"] .gen-panel-head, .gen-tabs[data-variant="stacked"] .gen-scroll { padding-inline: var(--spacing-lg); }
 
 .gen-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .gen-panel-head { flex: none; display: grid; gap: var(--spacing-sm); padding: var(--spacing-md) var(--spacing-md) var(--spacing-sm); border-bottom: 1px solid var(--color-border); }
@@ -129,6 +122,6 @@
   .gen-nav.tabs button:has(+ .gen-nav-apart) { margin-block-end: 0; }
   .gen-nav.tabs .gen-nav-apart::before { inset-inline: 0 auto; inset-block: var(--spacing-xs); border-block-start: 0; border-inline-start: 1px solid var(--color-border); }
   .gen-nav.tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--color-link); }
-  .gen-tabs[data-variant="rail"] .gen-scroll { overflow: visible; }
+  .gen-tabs .gen-scroll { overflow: visible; }
   .gen-frame { height: 640px; flex: none; }
 }

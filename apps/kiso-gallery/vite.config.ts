@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import { readdirSync, readFileSync } from "node:fs";
 import { componentContracts } from "../../kiso/blocks/react-prototype/component-contracts.ts";
 
-const kiso = JSON.parse(readFileSync(new URL("../../packages/kiso/package.json", import.meta.url), "utf8"));
+const packageVersion = (name: string): string =>
+  JSON.parse(readFileSync(new URL(`../../packages/${name}/package.json`, import.meta.url), "utf8")).version;
 
 // Kiso's contracts in reading order, as paths under kiso/. Catalog folders
 // list their README first, then each contract by name.
@@ -28,7 +29,7 @@ const contracts = () => [
 // agent can load the whole system in one request.
 function llmsFull(): Plugin {
   const render = () => [
-    `# Kiso\n\nKiso is the Momoi Labs design system. This file joins every Kiso contract on the main branch, which can be ahead of the last release, ${kiso.version}. Each contract starts with its source path; relative links resolve from it.`,
+    `# Kiso\n\nKiso is the Momoi Labs design system. This file joins every Kiso contract on the main branch, which can be ahead of the last release, ${packageVersion("kiso")}. Each contract starts with its source path; relative links resolve from it.`,
     ...contracts().map(path => `Source: https://github.com/momoi-labs/blueprint/blob/main/kiso/${path}\n\n${readFileSync(new URL(path, kisoDir), "utf8").trim()}`),
   ].join("\n\n---\n\n") + "\n";
   return {
@@ -275,7 +276,7 @@ function splitEntryDispatch(): Plugin {
 
 export default defineConfig({
   plugins: [react(), componentContracts(), llmsFull(), bucketCssSelectors(), splitEntryDispatch()],
-  define: { "import.meta.env.VITE_KISO_VERSION": JSON.stringify(kiso.version) },
+  define: { "import.meta.env.VITE_KISO_VERSION": JSON.stringify(packageVersion("kiso-react")) },
   build: {
     cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
     rolldownOptions: {

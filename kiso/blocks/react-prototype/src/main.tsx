@@ -3,9 +3,10 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DemoOptionsContext, type DemoOptions } from "./demo-settings";
 import { ComponentGallery } from "./gallery";
-import { Toasts, type Accent } from "@momoi-labs/kiso-react";
+import { AccentSelector, Toasts, type Accent } from "@momoi-labs/kiso-react";
 import "@momoi-labs/kiso-react/styles.css";
 import "./gallery.css";
+import "./shell/shell.css";
 
 function App() {
   const [route, setRoute] = useState(
@@ -46,6 +47,7 @@ function App() {
         onThemeChange={setTheme}
         accent={accent}
         onAccentChange={setAccent}
+        tools={<AccentSelector accent={accent} onChange={setAccent} preview={false} />}
       />
     </DemoOptionsContext.Provider>
   );

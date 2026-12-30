@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Badge, Card, Navigation, NavigationItem, NavigationLink, NavigationList, RadioGroup, RadioGroupItem } from "@momoi-labs/kiso-react";
+import {
+  Badge, Card, FormField, Navigation, NavigationItem, NavigationLink, NavigationList, RadioGroup, RadioGroupItem, Select, SelectContent, SelectItem,
+  SelectTrigger, SelectValue,
+} from "@momoi-labs/kiso-react";
 import galleryUrl from "./generated/tui-gallery.json?url";
 
 // The tui-kiso gallery, written by `cargo run --manifest-path
@@ -272,6 +275,7 @@ export function TuiGallery({
   // at once. It runs before the shell's own focus move, which then leaves
   // it, as the screen keeps focus.
   const screenRef = useRef<HTMLDivElement>(null);
+  const switched = useRef(false);
   const [pixels, setPixels] = useState(true);
   const [broken, setBroken] = useState("");
   function selectPixels(next: boolean) {
@@ -405,12 +409,18 @@ export function TuiGallery({
 
   return (
     <section className="tui-gallery" aria-label={page.name}>
-      {/* The tabs of the states share the row of the name, which every page
-          has, so the screen stays at the same height from page to page. */}
       <div className="layout-preview-caption tui-caption">
-        <p className="muted t-label">
-          <strong>{page.name}</strong>
-        </p>
+        <Select value={page.id} onValueChange={id => { switched.current = true; window.location.hash = `tui/${id}`; }}>
+          <FormField label="Screen" layout="inline" id="tui-screen"><SelectTrigger><SelectValue /></SelectTrigger></FormField>
+          <SelectContent onCloseAutoFocus={event => {
+            if (!switched.current) return;
+            switched.current = false;
+            event.preventDefault();
+            screenRef.current?.focus({ preventScroll: true });
+          }}>
+            {pages.map(({ id, name: label }) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
+          </SelectContent>
+        </Select>
         {page.states.length > 1 && (
           <Navigation aria-label={`${page.name} states`}>
             <NavigationList className="nav-row">

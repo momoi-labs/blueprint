@@ -5,20 +5,22 @@ export function focusHeading(content: HTMLElement | null, options?: FocusOptions
   [...content?.querySelectorAll<HTMLElement>("h1") ?? []].find((heading) => heading.checkVisibility())?.focus(options);
 }
 
+const articleOf = (page: GalleryRoute["page"], selected: string) =>
+  page === "component" || page === "guide" ? `${page}/${selected}` : undefined;
+
 // Moving focus to the new page's heading is for in-app navigation only; on
 // first load the document starts unfocused like any other page.
 export function useRouteFocus(hash: string, { page, selected, section }: GalleryRoute, content: RefObject<HTMLElement | null>, onRouteChange: () => void) {
-  const previous = useRef({ hash, selected: page === "component" ? selected : undefined });
+  const previous = useRef({ hash, article: articleOf(page, selected) });
   useEffect(() => {
     if (previous.current.hash === hash) return;
-    const component = page === "component" ? selected : undefined;
-    const sameComponent = component !== undefined && component === previous.current.selected;
-    previous.current = { hash, selected: component };
+    const article = articleOf(page, selected);
+    const sameArticle = article !== undefined && article === previous.current.article;
+    previous.current = { hash, article };
     onRouteChange();
-    if (sameComponent && section) return;
+    if (sameArticle && section) return;
     // A control that changes the route in place keeps the focus.
     if (
-      document.activeElement?.getAttribute("aria-label") === "Find a component" ||
       document.activeElement?.getAttribute("role") === "tab" ||
       document.activeElement?.hasAttribute("data-keeps-focus")
     )

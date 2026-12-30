@@ -71,6 +71,11 @@ export type PresetActions = {
   onPreset?: (defined: Partial<AppearanceSettings>) => void;
 };
 
+export function applyPresetLook({ look, defined }: Pick<ReturnType<typeof presetLooks>[number], "look" | "defined">, { settings, onChange, onPreset }: PresetActions) {
+  if (onPreset) onPreset(defined);
+  else onChange({ ...look, theme: settings.theme });
+}
+
 export function suggestedPreset(settings: AppearanceSettings) {
   return presetName(settings) === "Momoi signature" ? "SNES" : "Momoi signature";
 }
@@ -90,9 +95,7 @@ export function usePresetPreview({ settings, onChange, onPreset }: PresetActions
   }, [preview, preset, look, settings]);
 
   function apply() {
-    if (!preset) return;
-    if (onPreset) onPreset(preset.defined);
-    else onChange(look);
+    if (preset) applyPresetLook(preset, { settings, onChange, onPreset });
   }
   return { look, apply, applied: sameLook(look, settings) };
 }

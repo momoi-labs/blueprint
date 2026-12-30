@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CodeBlock, Dialog, DialogBody, DialogClose,
   DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, FormField, PageHeader,
-  PageHeaderTitle, RadioGroup, RadioGroupItem, Switch, Textarea, useToast,
+  PageHeaderTitle, RadioGroup, RadioGroupItem, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, useToast,
 } from "@momoi-labs/kiso-react";
 import { CodeXml, FileJson, Monitor, RotateCcw, Smartphone, SquareTerminal, TriangleAlert, Upload } from "lucide-react";
 import type { DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
+import { Accents } from "./accents";
 import { PresetComparison, PresetPicker, presetName, suggestedPreset, usePresetPreview } from "./appearance";
 import { LookSettings, ProjectModeBar, type LookTab } from "./look-settings";
 import type { AppearanceSettings } from "./appearance-settings";
@@ -41,8 +42,16 @@ function presetSummary(look: AppearanceSettings) {
 
 type Comparison = { A: string; B: string; side: "A" | "B"; hidden: boolean; base: AppearanceSettings };
 
-export function ThemeGenerator({ compareWith, settings, onChange, onPreset, onReset, demos, onShare, projectConfig, onImport, onClearProject }: {
-  compareWith?: string;
+export type ThemeSection = "generator" | "accents";
+
+const sectionHrefs: Record<ThemeSection, string> = { generator: "theme", accents: "accents" };
+
+function openSection(section: ThemeSection) {
+  window.location.hash = sectionHrefs[section];
+}
+
+export function ThemeGenerator({ section, settings, onChange, onPreset, onReset, demos, onShare, projectConfig, onImport, onClearProject }: {
+  section: ThemeSection;
   settings: AppearanceSettings;
   onChange: (patch: Partial<AppearanceSettings>) => void;
   onPreset: (defined: Partial<AppearanceSettings>) => void;
@@ -58,7 +67,7 @@ export function ThemeGenerator({ compareWith, settings, onChange, onPreset, onRe
   const [device, setDevice] = useState<Device>("desktop");
 
   const start = (name: string): Comparison => ({ A: "current", B: name, side: "B", hidden: false, base: settings });
-  const [pair, setPair] = useState(() => compareWith ? start(compareWith) : null);
+  const [pair, setPair] = useState<Comparison | null>(null);
   const comparison = pair?.base === settings ? pair : null;
   const comparing = !!comparison;
   const active = comparison?.[comparison.side];
@@ -118,41 +127,55 @@ export function ThemeGenerator({ compareWith, settings, onChange, onPreset, onRe
         <Button size="sm" onClick={onReset}><RotateCcw className="icon" aria-hidden="true" />Reset</Button>
         <AppearanceShare settings={settings} demos={demos} onApply={onShare} />
         <ImportDialog settings={settings} onImport={onImport} />
-        <Button variant="primary" size="sm" disabled={tab === "code"} onClick={() => changeTab("code")}><CodeXml className="icon" aria-hidden="true" />Export</Button>
+        <Button variant="primary" size="sm" disabled={section === "generator" && tab === "code"} onClick={() => {
+          changeTab("code");
+          if (section !== "generator") openSection("generator");
+        }}><CodeXml className="icon" aria-hidden="true" />Export</Button>
       </>}>
-        <PageHeaderTitle tabIndex={-1}>Theme generator</PageHeaderTitle>
+        <PageHeaderTitle tabIndex={-1}>Theme</PageHeaderTitle>
       </PageHeader>
     </div>
-    <div className="gen-workspace" onKeyDown={event => {
-      if (comparison && event.key === "Escape" && !event.defaultPrevented) stop();
-    }}>
-    <Card className="gen-rail">
-      {projectConfig && <ProjectModeBar config={projectConfig} onClear={onClearProject} />}
-      <PresetComparison.Provider value={compare}>
-        <LookSettings settings={settings} onChange={onChange} onPreset={projectConfig ? onPreset : undefined}
-          tab={tab} onTabChange={changeTab} idPrefix="gen" variant="rail"
-          phoneHint="Switch the preview to Phone to see the result."
-          code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={device} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
-      </PresetComparison.Provider>
-    </Card>
-    <Card className="gen-preview" role="region" aria-label="Live preview">
-      <div className="gen-preview-head">
-        <RadioGroup label="Preview page" variant="segmented" value={page.split("/")[0]} onValueChange={setPage}>
-          {shopPages.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
-        </RadioGroup>
-        <RadioGroup label="Preview device" variant="segmented" value={device} onValueChange={value => setDevice(value as Device)}>
-          <RadioGroupItem value="desktop" label="Desktop" icon={<Monitor className="icon" aria-hidden="true" />} />
-          <RadioGroupItem value="phone" label="Phone" icon={<Smartphone className="icon" aria-hidden="true" />} />
-          <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />
-        </RadioGroup>
-        {(look.borderStyle === "manga" || look.outerBorderStyle === "manga") &&
-          <span className="badge-burst"><Badge>Chapter 1</Badge></span>}
-      </div>
-      <div className="gen-frame" ref={frame} onLoadCapture={syncFrame}>
-        <ThemePreview page={page} device={device} accent={look.accent} theme={look.theme} onPage={setPage} />
-      </div>
-    </Card>
-    </div>
+    <Tabs className="theme-sections" data-section={section} value={section} onValueChange={value => openSection(value as ThemeSection)}>
+      <TabsList aria-label="Theme sections">
+        <TabsTrigger value="generator">Generator</TabsTrigger>
+        <TabsTrigger value="accents">Accents</TabsTrigger>
+      </TabsList>
+      <TabsContent value="generator" className="theme-generator">
+        <div className="gen-workspace" onKeyDown={event => {
+          if (comparison && event.key === "Escape" && !event.defaultPrevented) stop();
+        }}>
+        <Card className="gen-rail">
+          {projectConfig && <ProjectModeBar config={projectConfig} onClear={onClearProject} />}
+          <PresetComparison.Provider value={compare}>
+            <LookSettings settings={settings} onChange={onChange} onPreset={projectConfig ? onPreset : undefined}
+              tab={tab} onTabChange={changeTab} idPrefix="gen"
+              phoneHint="Switch the preview to Phone to see the result."
+              code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={device} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
+          </PresetComparison.Provider>
+        </Card>
+        <Card className="gen-preview" role="region" aria-label="Live preview">
+          <div className="gen-preview-head">
+            <RadioGroup label="Preview page" variant="segmented" value={page.split("/")[0]} onValueChange={setPage}>
+              {shopPages.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
+            </RadioGroup>
+            <RadioGroup label="Preview device" variant="segmented" value={device} onValueChange={value => setDevice(value as Device)}>
+              <RadioGroupItem value="desktop" label="Desktop" icon={<Monitor className="icon" aria-hidden="true" />} />
+              <RadioGroupItem value="phone" label="Phone" icon={<Smartphone className="icon" aria-hidden="true" />} />
+              <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />
+            </RadioGroup>
+            {(look.borderStyle === "manga" || look.outerBorderStyle === "manga") &&
+              <span className="badge-burst"><Badge>Chapter 1</Badge></span>}
+          </div>
+          <div className="gen-frame" ref={frame} onLoadCapture={syncFrame}>
+            <ThemePreview page={page} device={device} accent={look.accent} theme={look.theme} onPage={setPage} />
+          </div>
+        </Card>
+        </div>
+      </TabsContent>
+      <TabsContent value="accents">
+        <Accents />
+      </TabsContent>
+    </Tabs>
   </>;
 }
 
