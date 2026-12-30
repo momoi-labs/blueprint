@@ -1,7 +1,8 @@
 import { rust, tsx } from "../../../kiso/blocks/react-prototype/src/code-highlight";
 import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Monitor, Smartphone, SquareArrowOutUpRight, SquareTerminal, X } from "lucide-react";
+import { BookOpen, Monitor, Smartphone, SquareArrowOutUpRight, SquareTerminal, X } from "lucide-react";
+import { patternTitles } from "virtual:kiso-patterns";
 import { TuiScreen, useTuiGallery, type TuiData } from "./tui-gallery";
 import { TuiStorePreview } from "./tui-store-preview";
 import screensUrl from "./generated/tui-screens.json?url";
@@ -47,6 +48,10 @@ export const layouts = templates.map(({ id, label, description }) => ({ id, labe
 
 const appTemplates = templates.filter(template => template.id !== "landing");
 const landing = templates.find(template => template.id === "landing")!;
+
+function PatternLink({ pattern }: { pattern: Template["pattern"] }) {
+  return <Link href={`#patterns/${pattern}`}>{patternTitles[pattern]}</Link>;
+}
 
 function PageSelect({ page }: { page: string }) {
   const id = useId();
@@ -291,7 +296,7 @@ export function LayoutExamples({ route: requestedRoute, accent, theme, onThemeCh
       return "desktop";
     }
   });
-  const [, requested] = route.split("/");
+  const requested = route.startsWith("example/") ? route.split("/")[1] : undefined;
   const open = templates.find(template => template.id === requested);
   useEffect(() => {
     try {
@@ -365,6 +370,7 @@ function TemplateList() {
               <TableRow>
                 <TableHead>Page</TableHead>
                 <TableHead>What it shows</TableHead>
+                <TableHead>Pattern guide</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -374,6 +380,7 @@ function TemplateList() {
                     <Link href={standaloneUrl(`example/${template.id}`)} {...opener} onClick={open(template.id)}>{template.label}</Link>
                   </TableCell>
                   <TableCell className="muted">{template.description}</TableCell>
+                  <TableCell><PatternLink pattern={template.pattern} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -388,7 +395,7 @@ function TemplateList() {
             </Button>
             <Button asChild variant="ghost" size="sm">
               <a href={standaloneUrl("example/login")} {...opener} onClick={open("login", "tui")}
-                aria-label={`Open ${shopName} in a terminal`}><SquareTerminal className="icon icon-sm" aria-hidden="true" />TUI</a>
+                aria-label={`Open ${shopName} in a TUI`}><SquareTerminal className="icon icon-sm" aria-hidden="true" />TUI</a>
             </Button>
           </div>
         </div>
@@ -418,6 +425,9 @@ function TemplateList() {
             <Button asChild variant="ghost" size="sm">
               <a href={standaloneUrl("example/landing")} {...opener} onClick={open("landing", "phone")}
                 aria-label={`Open ${landing.label} on a phone`}><Smartphone className="icon icon-sm" aria-hidden="true" />Phone</a>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <a href={`#patterns/${landing.pattern}`}><BookOpen className="icon icon-sm" aria-hidden="true" />{patternTitles[landing.pattern]} guide</a>
             </Button>
           </div>
         </div>
@@ -509,7 +519,7 @@ function TemplateComponents({ template }: { template: Template }) {
       </TableBody>
     </Table>
     <p className="t-label">
-      Pattern: <Link href={`${docsUrl}patterns/${template.pattern}`} target="_blank" rel="noopener noreferrer">patterns/{template.pattern}</Link>
+      Pattern guide: <PatternLink pattern={template.pattern} />
     </p>
   </>;
 }

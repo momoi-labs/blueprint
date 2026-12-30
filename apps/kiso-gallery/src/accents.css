@@ -2,7 +2,7 @@
    sample sets its own data-accent and data-theme, so it renders the shipped
    tokens, and paints the momoi-repeat glyphs with the canvas variables. */
 .accents-page { display: grid; gap: var(--spacing-2xl); }
-.accents-section { display: grid; gap: var(--spacing-md); }
+.accents-section { container: accents / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); }
 .accent-heading { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); }
 .accent-heading code { font-size: var(--type-size-label); }
 .accent-heading p { flex-basis: 100%; }
@@ -96,6 +96,6 @@
 .aresta-preview-keys { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
 .aresta-preview-header { display: flex; align-items: center; gap: var(--spacing-sm); }
 .aresta-preview-header h3 { margin: 0; font-weight: var(--type-weight-bold); }
-@media (max-width: 40rem) {
+@container accents (max-width: 60rem) {
   .aresta-preview { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,6 +1,3 @@
-/* The gallery is an AppShell: Sidebar owns brand, categories and theme; the
-   Header owns the page row and search. Only the gallery's own arrangement is
-   declared here; surfaces, rails and the current marker come from ui.css. */
 .component-gallery {
   min-height: 100dvh;
 }
@@ -14,51 +11,6 @@
   color: var(--color-muted-foreground);
   font-weight: var(--type-weight-regular);
 }
-.catalog-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  gap: var(--spacing-sm);
-  padding-inline: var(--spacing-sm);
-  height: auto;
-  flex-wrap: wrap;
-}
-/* The page row shares the Header's bottom edge, so the marker lands on it. */
-.catalog-header > nav {
-  align-self: stretch;
-}
-.catalog-header .nav-row {
-  height: 100%;
-  border-bottom: 0;
-  /* Each link pads itself, so hover fills meet without a strip between. */
-  gap: 0;
-}
-.catalog-header .nav-row .nav-item {
-  height: 100%;
-}
-/* The brand is the Header title, separate from page navigation. */
-.catalog-header-brand {
-  display: flex;
-  flex: none;
-  white-space: nowrap;
-}
-.catalog-tools .theme-row {
-  gap: var(--spacing-md);
-}
-.catalog-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
-  margin-inline-start: auto;
-}
-.catalog-tools > [data-slot="search"] {
-  width: 240px;
-}
-.catalog-version { flex: none; white-space: nowrap; }
-.catalog-sidebar .theme-row {
-  justify-content: space-between;
-  padding-inline: var(--spacing-sm);
-}
 .catalog-main {
   min-width: 0;
   padding: var(--spacing-xl);
@@ -68,7 +20,7 @@
     max(var(--spacing-xl), calc(var(--spacing-xl) + var(--page-free, 0px) * var(--page-free-end, 1)));
   container: catalog / inline-size;
 }
-.component-gallery, .catalog-header, .catalog-main {
+.component-gallery, .catalog-main {
   --catalog-mark-room: calc(var(--corner-mark, 1) * var(--appearance-marks-enabled, 1) * (2 * var(--corner-mark-tick) + var(--corner-mark-gap) + var(--appearance-effect-clearance, 0px) + var(--appearance-cast-clearance, 0px) + var(--appearance-sheet-clearance, 0px)));
 }
 .catalog-heading {
@@ -181,56 +133,17 @@
 .gallery-select-trigger {
   width: 16rem;
 }
-.catalog-menu {
-  display: none;
-}
 @media (pointer: coarse) {
   .catalog-preview .check-label {
     min-height: var(--size-touch-min);
   }
-  .catalog-brand, .catalog-version, .catalog-code summary {
+  .catalog-brand, .catalog-code summary {
     display: inline-flex;
     align-items: center;
     min-height: var(--size-touch-min);
   }
 }
 @media (max-width: 1023px) {
-  .catalog-sidebar { display: none; }
-  .catalog-menu {
-    display: inline-flex;
-  }
-  .catalog-header {
-    /* Relative, not static: the Pixel border layer needs the header as its box. */
-    position: relative;
-    height: auto;
-    flex-wrap: wrap;
-    padding: var(--spacing-md);
-    padding-inline: var(--spacing-lg);
-    gap: var(--spacing-md);
-  }
-  .catalog-header-brand {
-    display: flex;
-  }
-  /* The wrapped page row pulls itself down onto the Header's bottom border so
-     the current marker still sits on a real edge. */
-  .catalog-header > nav {
-    order: 1;
-    width: 100%;
-    margin-bottom: calc(-1 * var(--spacing-md));
-  }
-  .catalog-header .nav-row .nav-item {
-    height: var(--size-control-lg);
-  }
-  .catalog-tools {
-    flex: 1 1 240px;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-  .catalog-tools > [data-slot="search"] {
-    flex: 1 1 120px;
-    width: auto;
-    min-width: 0;
-  }
   .catalog-main {
     padding: var(--spacing-lg);
   }
@@ -238,26 +151,12 @@
     padding: max(var(--spacing-md), var(--catalog-mark-room));
   }
 }
-/* On a phone the header is one row: brand, search and settings. The pages
-   are in the BottomNav and the categories in its sheet. */
 @media (max-width: 699px) {
-  .catalog-header { flex-wrap: nowrap; gap: var(--spacing-sm); padding-block: var(--spacing-xs); padding-inline: max(var(--spacing-lg), var(--catalog-mark-room)); }
-  .catalog-header .catalog-tools { gap: var(--spacing-xs); }
-  .catalog-header > .btn-icon,
-  .catalog-header .catalog-tools > .btn-icon {
-    flex: none;
-    width: var(--size-touch-min);
-    min-width: var(--size-touch-min);
-    height: var(--size-touch-min);
-    min-height: var(--size-touch-min);
-  }
   .catalog-main { padding-block-start: var(--spacing-xs); }
   /* Panels meet the page padding, and their corner marks reach beyond them.
      The page keeps the marks' reach plus one mark length from the screen edge. */
   .catalog-main { padding-inline: max(var(--spacing-lg), var(--catalog-mark-room)); }
   .catalog-heading { gap: 0; }
-  .catalog-header > [data-slot="search"] { flex: 1; min-width: 0; }
-  .catalog-sheet [data-slot="dialog-body"] { display: grid; gap: var(--spacing-lg); align-content: start; }
 }
 @media (max-width: 400px) {
   .catalog-main { padding: var(--spacing-sm); padding-block-start: var(--spacing-xs); padding-inline: max(var(--spacing-lg), var(--catalog-mark-room)); }
@@ -366,16 +265,12 @@
 .filter-demo-table td:nth-child(4), .filter-demo-table th:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
 .filter-demo > details > .filter-input { margin-top: var(--spacing-md); }
 
-/* Both gallery rails can release their space to the preview. */
 .catalog-sidebar-toggle { flex: none; }
 .settings-demo-number { inline-size: 6rem; }
 .demo-settings-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--spacing-md); }
 .demo-settings-inline > .field { flex: 1; min-width: min(100%, 140px); }
 .demo-settings-inline > fieldset.field { flex-basis: 100%; }
 .demo-control-bar { padding-block-end: var(--spacing-md); border-block-end: 1px solid var(--color-border); }
-@media (max-width: 1023px) {
-  .catalog-sidebar-toggle { display: none; }
-}
 
 /* Illustrations in the DetailSelect reference example. */
 .detail-select-demo-flow { display: grid; justify-items: center; gap: var(--spacing-xs); color: var(--color-muted-foreground); font-size: var(--type-size-label); }
@@ -389,7 +284,6 @@
 .media-preview-demo-list { display: grid; max-width: 20rem; padding: var(--spacing-xs); border: 1px solid var(--color-border); border-radius: var(--radius-md); background-color: var(--color-popover); }
 .media-preview-demo-list:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 
-/* Floating chrome and page content share the same width and alignment. */
 .component-gallery {
   --catalog-page-gutter: var(--spacing-xl);
   --catalog-page-start: max(var(--catalog-page-gutter), calc(var(--catalog-page-gutter) + var(--page-free, 0px) * var(--page-free-start, 0)));
@@ -398,13 +292,6 @@
 .component-gallery .catalog-main {
   padding-inline: var(--catalog-page-start) var(--catalog-page-end);
 }
-:where([data-header-variant="floating"]) .component-gallery.app-shell > [data-slot="app-shell-main"] > .catalog-header:not([data-variant]),
-.component-gallery.app-shell > [data-slot="app-shell-main"] > .catalog-header[data-variant="floating"] {
-  width: auto;
-  margin-inline: var(--catalog-page-start) var(--catalog-page-end);
-  margin-block: var(--spacing-xl) 0;
-  top: var(--spacing-xl);
-}
 @media (max-width: 1023px) {
   .component-gallery { --catalog-page-gutter: var(--spacing-lg); }
 }
@@ -412,113 +299,11 @@
   .component-gallery { --catalog-page-gutter: max(var(--spacing-lg), var(--catalog-mark-room)); }
 }
 
-.catalog-header-identity {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  flex: none;
-}
-.component-gallery > [data-slot="app-shell-main"] {
-  container: gallery-shell / inline-size;
-}
-@container gallery-shell (min-width: 1100px) {
-  .catalog-header {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-    align-items: center;
-  }
-  .catalog-header > nav { justify-self: center; }
-  .catalog-header .catalog-tools { justify-self: end; }
-}
-.catalog-compact-search { display: none; }
-@media (min-width: 700px) {
-  @container gallery-shell (max-width: 1099px) {
-    .catalog-header {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-    }
-    .catalog-header .catalog-version { display: none; }
-    .catalog-header > nav { order: 0; width: auto; margin: 0; min-width: 0; }
-    .catalog-header > nav .nav-row { justify-content: center; gap: 0; }
-    .catalog-header .catalog-tools { flex: none; flex-wrap: nowrap; }
-    .catalog-header .catalog-tools > [data-slot="search"] { width: calc(4 * var(--size-control-lg)); flex: none; }
-  }
-  @container gallery-shell (max-width: 900px) {
-    .catalog-header .catalog-tools > [data-slot="search"] { display: none; }
-    .catalog-header .catalog-compact-search { display: inline-flex; }
-  }
-}
-
-/* Let the floating navigation extend beyond the page measure equally. */
-@media (min-width: 700px) {
-  :where([data-header-width="outset"][data-header-variant="floating"]) .component-gallery.app-shell > [data-slot="app-shell-main"] > .catalog-header:not([data-variant]),
-  :where([data-header-width="outset"]) .component-gallery.app-shell > [data-slot="app-shell-main"] > .catalog-header[data-variant="floating"] {
-    margin-inline:
-      max(var(--spacing-sm), calc(var(--catalog-page-start) - (var(--spacing-lg) + var(--spacing-xs)) / 2))
-      max(var(--spacing-sm), calc(var(--catalog-page-end) - (var(--spacing-lg) + var(--spacing-xs)) / 2));
-  }
-}
-
-.catalog-header:has(> [data-slot="search"]) { display: flex; }
-
 /* Balance the space reserved for the content scrollbar on both sides. */
 @media (min-width: 1024px) {
   .component-gallery .catalog-main { scrollbar-gutter: stable both-edges; }
 }
 
-/* The current page fills the header's height as a primary button. */
-.catalog-header > nav {
-  margin-block: calc(-1 * var(--header-padding-block, var(--spacing-xs)));
-}
-.catalog-header .nav-row > li { display: flex; align-items: stretch; }
-.catalog-header .nav-row .nav-item {
-  height: auto;
-  align-self: stretch;
-  padding-inline: var(--spacing-lg);
-  border-radius: 0;
-}
-/* Kiso's row hover only darkens muted text; these items already use the
-   foreground, so a tint shows they can be clicked. */
-.catalog-header .nav-row .nav-item:not([aria-current="page"]):hover {
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  color: var(--color-foreground);
-}
-/* The fill covers the Header's lines. Under Pixel corners a raised layer
-   draws them, so the selected page sits above it. */
-.catalog-header .nav-row .nav-item[aria-current="page"] {
-  z-index: 2;
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
-  box-shadow: 0 -1px var(--color-primary), 0 1px var(--color-primary);
-}
-.catalog-header .nav-row .nav-item[aria-current="page"]:hover {
-  background: var(--color-primary-hover);
-  color: var(--color-primary-foreground);
-  box-shadow: 0 -1px var(--color-primary-hover), 0 1px var(--color-primary-hover);
-}
-/* A status badge would vanish on the primary fill, so it takes the tab's ink. */
-.catalog-header .nav-row .nav-item[aria-current="page"] .badge {
-  background: transparent;
-  border-color: currentColor;
-  color: inherit;
-}
-.catalog-header .nav-row::after,
-.catalog-header .nav-row .nav-item::before { content: none; }
-
-@media (max-width: 699px) {
-  :where([data-header-variant="floating"]) .component-gallery.app-shell > [data-slot="app-shell-main"] > .catalog-header:not([data-variant]) {
-    margin-block: var(--spacing-sm) 0;
-    top: var(--spacing-sm);
-  }
-}
-
-@media (max-width: 699px) {
-  .component-gallery .catalog-header { padding-inline: var(--spacing-sm); }
-  :where([data-header-variant="floating"]) .component-gallery .catalog-header:not([data-variant]),
-  .component-gallery .catalog-header[data-variant="floating"] { padding-inline-start: var(--spacing-lg); }
-  .catalog-header .catalog-tools { flex: none; }
-}
 @media (max-width: 699px) {
   .catalog-heading .page-header { padding-block-start: var(--spacing-xs); }
 }
@@ -528,283 +313,11 @@
 .site-demo-phone { inline-size: min(100%, 360px); block-size: 260px; }
 .chart-spark-demo > .card { flex: 1 1 16rem; min-width: 0; }
 
-/* The sidebar header holds the brand and the collapse toggle. It is as high
-   as the top bar, so both share one bottom line. */
-.catalog-sidebar > .catalog-sidebar-header {
-  box-sizing: border-box;
-  height: var(--header-min-height, calc(var(--size-control-lg) + var(--spacing-lg) + var(--spacing-xs)));
-  align-items: center;
-  padding-block: 0;
-  padding-inline: var(--spacing-md) var(--spacing-sm);
-  border-bottom: 1px solid var(--color-border);
-}
-.catalog-sidebar .sidebar-body { padding-block-start: var(--spacing-lg); }
-.catalog-sidebar-header .catalog-brand { display: flex; align-items: center; }
-.btn.catalog-quiet-icon { color: var(--color-muted-foreground); }
-.btn.catalog-quiet-icon:hover { color: var(--color-foreground); }
-/* Kiso's rail keeps the mark: it is the expand control, and shows the expand
-   icon on hover or focus. */
-.catalog-sidebar[data-collapsed="true"] > .catalog-sidebar-header { padding: 0; justify-items: center; }
-.catalog-sidebar[data-collapsed="true"] > .catalog-sidebar-header > .sidebar-expanded-content { display: none; }
-.catalog-sidebar-toggle > .sidebar-rail-mark { width: var(--size-control-xs); }
-/* Without the mark (the floating pill holds it), the expand icon always shows. */
-.catalog-sidebar-toggle:not(:has(> .sidebar-rail-mark)) > .sidebar-rail-open { display: block; }
-
-/* From 1024px the brand is in the sidebar, so the page links start the top
-   bar at the content's left padding, and the tools sit at its end. */
-@media (min-width: 1024px) {
-  .component-gallery .catalog-header-identity:not(:has(> .catalog-brand)) { display: none; }
-  .component-gallery .catalog-header-identity > .catalog-menu { display: none; }
-  .component-gallery .catalog-header:not(:has(> [data-slot="search"])) { display: flex; }
-  /* A floating bar already sits on the content's edges, with its own inset. */
-  :root:not([data-header-variant="floating"]) .component-gallery[data-catalog-layout="section"] .catalog-header:not([data-variant="floating"]) {
-    padding-inline-start: var(--catalog-page-start);
-  }
-  .component-gallery .catalog-header > nav { justify-self: start; }
-  .component-gallery .catalog-header .catalog-tools { margin-inline-start: auto; }
-  /* An inset frame starts the bar below the frame's outer gap and its 1px
-     edge (no edge when the outer border or the outer frame is "none"). The
-     sidebar header grows by the same amount to keep one bottom line. A
-     patterned background lets the sidebar reach the top edge, so the header
-     also takes the outer gap; a solid one already starts the sidebar there. */
-  .component-gallery { --catalog-card-edge: 1px; }
-  :root:is([data-outer-border-style="none"], [data-border-style="none"], [data-app-shell-outer="none"]) .component-gallery { --catalog-card-edge: 0px; }
-  :root[data-app-shell="inset"] .component-gallery { --catalog-frame-top: calc(var(--app-shell-outer, 0px) + var(--catalog-card-edge)); }
-  :root[data-app-shell="inset"]:is(:not([data-background-style]), [data-background-style="solid"]) .component-gallery { --catalog-frame-top: var(--catalog-card-edge); }
-  :root[data-app-shell="inset"]:not([data-header-variant="floating"]) .component-gallery:not([data-variant]):not(:has(.catalog-header[data-variant="floating"])) > .catalog-sidebar > .catalog-sidebar-header {
-    height: calc(var(--header-min-height, calc(var(--size-control-lg) + var(--spacing-lg) + var(--spacing-xs))) + var(--catalog-frame-top));
-    padding-block: var(--catalog-frame-top) 0;
-  }
-}
-
-/* The navigation drawer opens with the brand where the bar has it, a quiet
-   close button, and the bar's height and bottom line. */
-.catalog-sheet > [data-slot="dialog-header"] {
-  box-sizing: border-box;
-  height: var(--catalog-bar-height, auto);
-  padding-block: 0;
-  padding-inline: var(--spacing-lg) var(--spacing-sm);
-  border-bottom: 1px solid var(--color-border);
-}
-.catalog-sheet.app-shell-drawer > [data-slot="dialog-body"] { padding-block-start: var(--spacing-lg); }
-/* The phone bar is one row of touch targets; its drawer header matches it. */
-@media (max-width: 699px) {
-  :root { --catalog-bar-height: calc(var(--size-touch-min) + 2 * var(--header-padding-block, calc((var(--spacing-lg) + var(--spacing-xs)) / 2)) + 1px); }
-  .catalog-sheet > [data-slot="dialog-header"] .btn-icon { width: var(--size-touch-min); height: var(--size-touch-min); }
-}
-
-/* Shell layout from 1024px. Home (#intro) has no sidebar; section pages keep
-   it. The logo keeps one place per variant: the rail centers the mark, and
-   the open sidebar header and the home bar start the logo at that inset.
-   The top bar and the sidebar header share one height. */
-@media (min-width: 1024px) {
-  .component-gallery {
-    --catalog-bar: var(--header-min-height, calc(var(--size-control-lg) + var(--spacing-lg) + var(--spacing-xs)));
-    --catalog-brand-inset: calc((var(--size-touch-min) + 2 * var(--spacing-md) - var(--size-control-xs)) / 2);
-  }
-  /* One fixed bar height in both layouts, so the logo's center matches. */
-  .component-gallery .catalog-header {
-    box-sizing: border-box;
-    height: var(--catalog-bar);
-    min-height: 0;
-    padding-block: 0;
-  }
-  .component-gallery .catalog-header:not(:has(> [data-slot="search"])) { gap: 0; }
-  .component-gallery .catalog-header > nav { margin-block: 0; margin-inline-start: 0; }
-  .catalog-sidebar:not([data-collapsed="true"]) > .catalog-sidebar-header { padding-inline-start: var(--catalog-brand-inset); }
-  /* The rail's 1px border moves its center by half a pixel, so the mark is
-     pinned to the inset instead of centered. */
-  .catalog-sidebar[data-collapsed="true"] > .catalog-sidebar-header {
-    justify-items: start;
-    padding-inline-start: calc(var(--catalog-brand-inset) - (var(--size-control-sm) - var(--size-control-xs)) / 2);
-  }
-  .catalog-sidebar[data-collapsed="true"] > .catalog-sidebar-header:has(.sidebar-rail-mark) { padding-inline-start: var(--catalog-brand-inset); }
-  .catalog-sidebar-toggle:has(> .sidebar-rail-mark) { border-inline-width: 0; }
-
-  /* Home: the logo starts the bar at the inset, and the tabs follow it with
-     the gap between two tab labels. */
-  :root .component-gallery[data-catalog-layout="home"] .catalog-header { padding-inline-start: var(--catalog-brand-inset); }
-  .component-gallery .catalog-header-identity:has(> .catalog-brand) + nav { margin-inline-start: var(--spacing-lg); }
-
-  /* A page bar is a grid row above the sidebar and the main column. The
-     background canvas follows main to row 2, so the bar row shows the shell
-     surface across the full width. */
-  .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) { grid-template-rows: auto minmax(0, 1fr); --canvas-row: 2; }
-  .component-gallery > .catalog-header[data-catalog-bar="page"] {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    box-sizing: border-box;
-    height: var(--catalog-bar);
-    min-height: 0;
-    padding-block: 0;
-    padding-inline: var(--catalog-brand-inset) var(--spacing-md);
-  }
-  .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > :not(.catalog-header) { grid-row: 2; }
-  /* The settings panel docks in the last column. A canvas that covers every
-     cell would otherwise push it into a new implicit column, and main and
-     the bar would shrink to the first tracks. */
-  .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > .app-shell-panel { grid-column: -2; }
-  :root .component-gallery[data-catalog-layout="home"]:has(> .app-shell-panel:not([hidden])) > .catalog-header[data-catalog-bar="page"] { grid-column: 1 / -2; }
-  :root .component-gallery[data-catalog-layout="home"]:has(> .catalog-header[data-catalog-bar="page"]) > .app-shell-panel:not([hidden]) {
-    grid-row: 1 / -1;
-    top: 0;
-    height: 100dvh;
-  }
-
-  /* Inset home with a non-floating header: the bar sits on the outer surface
-     at the sidebar header's row, so the logo keeps its section place. */
-  :root[data-app-shell="inset"]:not([data-header-variant="floating"]) .component-gallery > .catalog-header[data-catalog-bar="page"] {
-    margin-block-start: var(--catalog-frame-top);
-    background: transparent;
-    border-bottom: 0;
-    box-shadow: none;
-  }
-  /* A contained page: the bar background spans the page, and its row follows
-     the home content column, measured in
-     shell/use-home-bar-columns.ts. */
-  :root[data-page-width="contained"][data-app-shell="inset"]:not([data-header-variant="floating"]) .component-gallery > .catalog-header[data-catalog-bar="page"] {
-    padding-inline: var(--catalog-col-start, var(--catalog-brand-inset)) var(--catalog-col-end, var(--spacing-md));
-  }
-
-  /* Floating: the pill holds the logo on every page and keeps its gap when
-     the page scrolls. Both rails start below it; the sidebar holds only the toggle. */
-  :root[data-header-variant="floating"] .component-gallery > .catalog-header[data-catalog-bar="page"] { top: var(--spacing-md); }
-  /* With no sidebar, the home canvas runs behind the pill too: one surface. */
-  :root[data-header-variant="floating"] .component-gallery[data-catalog-layout="home"]:has(> .catalog-header[data-catalog-bar="page"])::before { grid-area: 1 / 1 / -1 / -1; }
-  :root[data-header-variant="floating"] .component-gallery[data-catalog-layout="section"]:has(> .catalog-header[data-catalog-bar="page"])::before { position: fixed; inset: 0; align-self: stretch; height: auto; }
-  :root[data-header-variant="floating"] .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > :is(.catalog-sidebar, .gallery-settings-panel) {
-    border: 1px solid var(--color-border);
-    border-radius: var(--appearance-corners, var(--radius-surface));
-    box-shadow: none;
-    top: calc(var(--catalog-bar) + 2 * var(--spacing-md));
-    height: calc(100dvh - var(--catalog-bar) - 3 * var(--spacing-md));
-  }
-  :root[data-header-variant="floating"][data-corner-style="pixel"]:not([data-frame-scope="outer"], [data-border-style="manga"], [data-border-style="brush"]) .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > :is(.catalog-sidebar, .gallery-settings-panel),
-  :root[data-header-variant="floating"][data-corner-style="pixel"]:not([data-frame-scope="outer"], [data-border-style="manga"], [data-border-style="brush"]) body > .gallery-settings-panel[data-gallery-snapshot] {
-    --pixel-r: round(calc(12px * var(--appearance-scale, 1)), 1px);
-    --pixel-step: round(calc(4px * var(--appearance-scale, 1)), 1px);
-    clip-path: polygon(var(--pixel-r) 0, calc(100% - var(--pixel-r)) 0, calc(100% - var(--pixel-r)) var(--pixel-step), calc(100% - var(--pixel-step)) var(--pixel-step), calc(100% - var(--pixel-step)) var(--pixel-r), 100% var(--pixel-r), 100% calc(100% - var(--pixel-r)), calc(100% - var(--pixel-step)) calc(100% - var(--pixel-r)), calc(100% - var(--pixel-step)) calc(100% - var(--pixel-step)), calc(100% - var(--pixel-r)) calc(100% - var(--pixel-step)), calc(100% - var(--pixel-r)) 100%, var(--pixel-r) 100%, var(--pixel-r) calc(100% - var(--pixel-step)), var(--pixel-step) calc(100% - var(--pixel-step)), var(--pixel-step) calc(100% - var(--pixel-r)), 0 calc(100% - var(--pixel-r)), 0 var(--pixel-r), var(--pixel-step) var(--pixel-r), var(--pixel-step) var(--pixel-step), var(--pixel-r) var(--pixel-step));
-  }
-  :root[data-header-variant="floating"][data-corner-style="pixel"]:not([data-frame-scope="outer"], [data-border-style="manga"], [data-border-style="brush"]) .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > :is(.catalog-sidebar, .gallery-settings-panel)::before,
-  :root[data-header-variant="floating"][data-corner-style="pixel"]:not([data-frame-scope="outer"], [data-border-style="manga"], [data-border-style="brush"]) body > .gallery-settings-panel[data-gallery-snapshot]::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    background: var(--corner-ink-color, var(--color-border));
-    clip-path: var(--corner-ink-clip);
-    pointer-events: none;
-    z-index: 1;
-  }
-  :root[data-header-variant="floating"] .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > .catalog-sidebar { margin-inline-start: var(--spacing-md); }
-  :root[data-header-variant="floating"] .component-gallery:has(> .catalog-header[data-catalog-bar="page"]) > .gallery-settings-panel { margin-inline-end: var(--spacing-md); }
-  :root[data-header-variant="floating"] .component-gallery > .catalog-sidebar > .catalog-sidebar-header {
-    height: auto;
-    min-height: 0;
-    padding-block: var(--spacing-sm) 0;
-    justify-content: end;
-    justify-items: end;
-    border-bottom: 0;
-  }
-  :root[data-header-variant="floating"] .component-gallery > .catalog-sidebar[data-collapsed="true"] > .catalog-sidebar-header { justify-items: center; padding-inline: 0; }
-  :root[data-header-variant="floating"] .component-gallery > .catalog-sidebar .sidebar-body { padding-block-start: var(--spacing-sm); }
-  :root[data-header-variant="floating"] .component-gallery > .catalog-sidebar .nav-item.sidebar-link-with-icon {
-    padding-inline-start: calc((var(--size-touch-min) + var(--spacing-md) - 2px - 2 * var(--spacing-sm) - var(--size-icon-md)) / 2);
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] {
-    overflow: clip;
-    overflow-clip-margin: border-box;
-    z-index: 2;
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] > .catalog-sidebar-header,
-  .component-gallery > .catalog-sidebar[data-panel-motion] > .sidebar-footer {
-    overflow: hidden;
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] > .catalog-sidebar-header > .sidebar-expanded-content {
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] > .sidebar-body {
-    overflow-x: hidden;
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] > .sidebar-body > nav {
-    width: var(--catalog-sidebar-expanded-body-width);
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] .nav-group > .t-caps {
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .component-gallery > .catalog-sidebar[data-panel-motion] :is(.nav-group > .t-caps, .sidebar-link-with-icon .sidebar-link-label, .sidebar-link-trailing) {
-    opacity: var(--catalog-sidebar-label-opacity);
-  }
-  .component-gallery > .catalog-sidebar[data-collapsed="true"][data-panel-motion="collapsing"] .nav-group > .t-caps {
-    visibility: visible;
-    inline-size: auto;
-    padding-inline: var(--spacing-sm);
-  }
-  .component-gallery > .catalog-sidebar[data-collapsed="true"][data-panel-motion="collapsing"] .sidebar-link-with-icon .sidebar-link-label {
-    position: static;
-    width: auto;
-    height: auto;
-    padding: 0;
-    margin: 0;
-    clip-path: none;
-  }
-  .component-gallery > .catalog-sidebar[data-collapsed="true"][data-panel-motion="collapsing"] .sidebar-link-trailing {
-    display: inline-flex;
-  }
-  :root[data-header-variant="floating"] .component-gallery > .catalog-sidebar[data-collapsed="true"][data-panel-motion="collapsing"] > .catalog-sidebar-header {
-    justify-items: end;
-    padding-inline: var(--spacing-md) var(--spacing-sm);
-  }
-  .gallery-settings-panel[data-panel-motion] {
-    justify-self: end;
-  }
-  .gallery-settings-panel[data-panel-motion] > * {
-    width: var(--gallery-settings-expanded-width);
-  }
-}
-
-@property --catalog-sidebar-label-opacity {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-
-/* Floating pill: the content clears the rounded ends, and the tabs sit
-   inside the pill as rounded segments instead of blocks that cut the outline.
-   --appearance-corners holds two radii, so the math uses the surface radius. */
-:root[data-header-variant="floating"] .component-gallery .catalog-header {
-  --catalog-pill-r: var(--radius-surface);
-  --catalog-tab-inset: var(--spacing-sm);
-}
-@media (min-width: 1024px) {
-  :root[data-header-variant="floating"] .component-gallery .catalog-header:not(:has(> [data-slot="search"])) {
-    padding-inline: max(var(--catalog-brand-inset), var(--catalog-pill-r)) max(var(--spacing-md), var(--catalog-pill-r));
-  }
-}
-:root[data-header-variant="floating"] .component-gallery .catalog-header .nav-row .nav-item {
-  margin-block: var(--catalog-tab-inset);
-  border-radius: max(0px, calc(var(--catalog-pill-r) - var(--catalog-tab-inset)));
-}
-:root[data-header-variant="floating"] .component-gallery .catalog-header .nav-row .nav-item[aria-current="page"],
-:root[data-header-variant="floating"] .component-gallery .catalog-header .nav-row .nav-item[aria-current="page"]:hover {
-  box-shadow: none;
-}
-
-/* The sticky bar paints above the page content: the inset card has z-index 1,
-   and a page bar sits beside it. */
-.component-gallery .catalog-header { z-index: 25; }
-/* A plain header stays in the flow, also as the home bar outside main. */
-:root[data-header-variant="plain"] .component-gallery .catalog-header { position: static; }
-
 .slide-demo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
   gap: var(--spacing-md);
 }
-
-.catalog-skip { position: absolute; inset-block-start: var(--spacing-sm); inset-inline-start: var(--spacing-sm); z-index: 60; }
-.catalog-skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; }
 
 .catalog-sidebar .sidebar-body:has(> .component-filter),
 .catalog-sheet > [data-slot="dialog-body"]:has(> .component-filter) {
@@ -888,6 +401,7 @@
 .contract-text :is(p, li) { max-width: 72ch; line-height: var(--type-leading-body, 1.6); }
 .contract-text :is(ul, ol) { display: grid; gap: var(--spacing-xs); margin: 0; padding-inline-start: var(--spacing-lg); }
 .contract-text :is(p, li) code { overflow-wrap: anywhere; }
+.contract-text blockquote { margin: 0; padding-inline-start: var(--spacing-lg); border-inline-start: 2px solid var(--color-border-strong); }
 .contract-text h3 { margin-block-start: var(--spacing-md); }
 .contract-table :is(th, td):first-child, .contract-table code { white-space: nowrap; }
 .contract-table :is(th, td):not(:first-child) { min-width: 14rem; white-space: normal; vertical-align: top; }

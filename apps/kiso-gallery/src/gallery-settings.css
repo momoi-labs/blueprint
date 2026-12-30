@@ -1,7 +1,4 @@
-.component-gallery { --app-shell-panel-width: 320px; }
-.component-gallery:has(> .app-shell-panel) .catalog-detail { max-width: none; }
-
-.gallery-settings-panel, .gallery-settings-drawer, .catalog-sheet {
+.catalog-sheet {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -9,64 +6,13 @@
   border-color: var(--color-sidebar-border);
   color: var(--color-foreground);
 }
-.gallery-settings-drawer[data-placement="side"],
-.catalog-sheet.app-shell-drawer[data-placement="side"] {
-  width: min(320px, calc(100vw - var(--spacing-lg)));
-  padding: 0;
-  gap: 0;
-}
-.gallery-settings-heading, .catalog-sheet > [data-slot="dialog-header"] {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md) var(--spacing-lg);
-}
-.gallery-look { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.gen-project-bar.gallery-look-project {
-  flex-direction: column;
-  align-items: flex-start;
-  border-top: 1px solid var(--color-sidebar-border);
-  border-bottom-color: var(--color-sidebar-border);
-  border-radius: 0;
-  padding: var(--spacing-xs) var(--spacing-lg);
-  margin-bottom: var(--spacing-xs);
-}
-.gen-project-bar.gallery-look-project .btn {
-  margin-inline-start: calc(-1 * var(--spacing-sm));
-}
-.gallery-look-note { flex: none; margin: 0; padding: 0 var(--spacing-lg) var(--spacing-sm); }
-.gallery-look-more { flex: none; margin: 0; padding: var(--spacing-sm) var(--spacing-lg); border-top: 1px solid var(--color-sidebar-border); }
-@media (pointer: coarse) {
-  .gallery-look-more a { display: inline-flex; align-items: center; min-height: var(--size-touch-min); }
-}
-.look-chip { flex: none; gap: var(--spacing-xs); max-width: 12rem; }
-.look-chip-dot { flex: none; color: var(--color-primary); }
-.look-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (min-width: 1200px) {
-  .component-gallery:has(> .app-shell-panel:not([hidden])) .catalog-header { flex-wrap: wrap; gap: var(--spacing-sm); }
-  .component-gallery:has(> .app-shell-panel:not([hidden])) .catalog-tools { flex: 1; justify-content: end; }
-  .component-gallery:has(> .app-shell-panel:not([hidden])) .catalog-tools > [data-slot="search"] { width: min(100%, 240px); }
-  /* With both rails open, the page links and tools only fit on one row
-     without the version link. A floating bar spans the screen and keeps it. */
-  :root:not([data-header-variant="floating"]) .component-gallery:has(> .app-shell-panel:not([hidden])) .catalog-version { display: none; }
-}
-@media (max-width: 1199px) {
-  .catalog-header .catalog-version { display: none; }
-}
+.preset-menu-trigger { flex: none; max-width: 12rem; }
+.preset-menu-name { min-width: 0; }
+.preset-menu { max-height: var(--radix-dropdown-menu-content-available-height); overflow-y: auto; }
+.preset-menu [aria-checked="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+.preset-menu [aria-checked="true"] .icon { color: inherit; }
 @media (max-width: 699px) {
-  .catalog-header .catalog-tools { display: flex; flex: none; }
-  .look-chip { max-width: 8.5rem; min-height: var(--size-touch-min); }
+  .preset-menu-trigger { flex: 0 1 auto; min-width: 0; }
 }
 
-/* The layout previews cover most of the page signature and leave a fragment
-   in the margin, so the page skips it there. */
 [data-background-style="momoi"] .component-gallery:has(.catalog-layouts)::before { content: none; }
-
-/* The inset main owns the frame between the canvas and both rails. */
-[data-app-shell="inset"] .component-gallery > .gallery-settings-panel {
-  border-inline-start: 0;
-}
-
-.catalog-sheet > [data-slot="dialog-body"] { padding: 0 var(--spacing-lg) var(--spacing-lg); }

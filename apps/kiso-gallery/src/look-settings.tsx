@@ -41,10 +41,9 @@ const icons: Partial<Record<AppearanceSectionId, ReactNode>> = {
   phone: <Smartphone className="icon" aria-hidden="true" />,
 };
 
-export function ProjectModeBar({ config, onClear, className }: {
+export function ProjectModeBar({ config, onClear }: {
   config: ProjectConfig;
   onClear: () => void;
-  className?: string;
 }) {
   const fields = countProjectFields(config);
   const preserved = config.rest?.length ?? 0;
@@ -52,7 +51,7 @@ export function ProjectModeBar({ config, onClear, className }: {
   if (preserved > 0) parts.push(`${preserved} preserved`);
   if (config.tui) parts.push("TUI");
   return (
-    <div className={className ? `gen-project-bar ${className}` : "gen-project-bar"} role="status">
+    <div className="gen-project-bar" role="status">
       <div className="gen-project-meta">
         <Badge variant="info">Project config</Badge>
         <span className="muted t-label">{parts.join(" · ")}</span>
@@ -64,14 +63,13 @@ export function ProjectModeBar({ config, onClear, className }: {
   );
 }
 
-export function LookSettings({ settings, onChange, onPreset, tab, onTabChange, idPrefix, variant, phoneHint, code }: {
+export function LookSettings({ settings, onChange, onPreset, tab, onTabChange, idPrefix, phoneHint, code }: {
   settings: AppearanceSettings;
   onChange: (patch: Partial<AppearanceSettings>) => void;
   onPreset?: (defined: Partial<AppearanceSettings>) => void;
   tab: LookTab;
   onTabChange: (tab: LookTab) => void;
   idPrefix: string;
-  variant: "rail" | "stacked";
   phoneHint: string;
   code?: ReactNode;
 }) {
@@ -86,7 +84,7 @@ export function LookSettings({ settings, onChange, onPreset, tab, onTabChange, i
     section.classList.add("gen-flash");
   };
   const jumps = current.sections.filter(id => id !== "sketch");
-  return <Tabs className="gen-tabs" data-variant={variant} orientation={variant === "rail" ? "vertical" : "horizontal"} value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
+  return <Tabs className="gen-tabs" orientation="vertical" value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
     <TabsList className="gen-nav" aria-label="Settings groups">
       {shown.map(item => <TabsTrigger key={item.id} value={item.id} className={item.id === "gallery" ? "gen-nav-apart" : undefined}>{item.icon}<span>{item.label}</span></TabsTrigger>)}
     </TabsList>

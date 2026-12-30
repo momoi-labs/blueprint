@@ -108,7 +108,7 @@ export const templates = [
     id: "login",
     label: "Login",
     description: "Staff sign in to the back office, with access help and recoverable errors.",
-    pattern: "login-authentication.md",
+    pattern: "login-authentication",
     states: ["Success", "Credentials refused", "Service failure", "Connection failure"],
     components: (["Card", "FormField", "PasswordInput", "Alert", "Button", "Spinner", "Disclosure", "Link"] as const).map(component),
     files: [react("login.tsx", login), ...app, rust("login")],
@@ -117,7 +117,7 @@ export const templates = [
     id: "dashboard",
     label: "Overview",
     description: "Sales and orders this month, and the products that need a restock.",
-    pattern: "dashboard.md",
+    pattern: "dashboard",
     states: [],
     components: (["ConsoleShell", "PageHeader", "TimeRangeControl", "Stat", "DashboardGrid", "Chart", "Meter", "BarGauge", "Table", "Badge", "Link"] as const).map(component),
     files: [react("dashboard.tsx", dashboard), ...app, rust("dashboard")],
@@ -126,7 +126,7 @@ export const templates = [
     id: "crud",
     label: "Products",
     description: "List, open, create and edit products. Every screen keeps its title in place.",
-    pattern: "crud.md",
+    pattern: "crud",
     states: ["List", "Empty list", "Edit", "Edit with changes", "Create", "Detail"],
     components: (["ConsoleShell", "ListPage", "FormPage", "DetailPage", "Search", "Table", "StatusBadge", "FormField", "KV", "Link"] as const).map(component),
     files: [react("crud.tsx", crud), ...app, rust("crud")],
@@ -135,7 +135,7 @@ export const templates = [
     id: "charts",
     label: "Charts",
     description: "Sales and stock trends for a time range, and a map of the shop systems.",
-    pattern: "report.md",
+    pattern: "report",
     states: [],
     components: (["ConsoleShell", "PageHeader", "TimeRangeControl", "DashboardGrid", "Chart", "BarGauge", "Meter", "Sparkline", "Diagram"] as const).map(component),
     files: [react("charts.tsx", charts), ...app, rust("charts")],
@@ -144,7 +144,7 @@ export const templates = [
     id: "reports",
     label: "Reports",
     description: "The monthly reports of the shop. Each row opens one to read or print.",
-    pattern: "report.md",
+    pattern: "report",
     states: [],
     components: (["ConsoleShell", "PageHeader", "Table", "Link"] as const).map(component),
     files: [react("reports.tsx", reports), ...app, rust("reports")],
@@ -153,7 +153,7 @@ export const templates = [
     id: "report",
     label: "Monthly report",
     description: "A report read in order and printed. Print it to see the paper layout.",
-    pattern: "report.md",
+    pattern: "report",
     states: [],
     components: (["ConsoleShell", "PageHeader", "Button", "Card", "Stat", "Disclosure", "DashboardGrid", "Chart", "Meter", "Table", "Badge"] as const).map(component),
     files: [react("report.tsx", report), ...app, rust("report")],
@@ -162,7 +162,7 @@ export const templates = [
     id: "landing",
     label: "Landing page",
     description: "The public page of Tabi & Smoke: a hero with the shelf of the week, three products in the opposite theme and a closing call to action with the staff sign in.",
-    pattern: "page-layout.md",
+    pattern: "page-layout",
     webOnly: true,
     states: [],
     components: (["Button", "Card", "Table", "StatusBadge"] as const).map(component),
@@ -171,3 +171,6 @@ export const templates = [
 ] as const;
 
 export type Template = (typeof templates)[number];
+
+export const patternExamples: Record<string, { href: string; label: string }[]> = {};
+for (const { id, label, pattern } of templates) (patternExamples[pattern] ??= []).push({ href: `#example/${id}`, label });
