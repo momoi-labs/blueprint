@@ -147,3 +147,36 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"]) test(`Ho
     assert.equal(await page.locator("h1:visible").count(), 1);
   } finally { await page.close(); }
 });
+
+const homeWithBands = async (landingBands, look, width = 1440) => {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  try {
+    await page.addInitScript(look => localStorage.setItem("kiso-gallery-appearance", JSON.stringify(look)), { ...look, landingBands });
+    await page.goto(`${url}#intro`);
+    await page.locator(".home-window").waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${landingBands} fits ${width}px`);
+    return await page.evaluate(() => {
+      const main = document.querySelector('.component-gallery > [data-slot="app-shell-main"]');
+      const style = getComputedStyle(main), box = main.getBoundingClientRect();
+      const edges = selector => { const { left, right } = document.querySelector(selector).getBoundingClientRect(); return { left, right }; };
+      return {
+        band: edges(".catalog-intro"), page: edges(".home-page"),
+        frame: { left: box.left + parseFloat(style.borderLeftWidth), right: box.right - parseFloat(style.borderRightWidth) },
+      };
+    });
+  } finally { await page.close(); }
+};
+
+for (const width of [1024, 1440, 1920]) test(`landing bands move Home past a framed shell at ${width}px`, async () => {
+  const look = { appShell: "inset", appShellOuter: "auto", outerBorderStyle: "brush", shadowStyle: "soft" };
+  const inside = await homeWithBands("inside", look, width);
+  const full = await homeWithBands("full", look, width);
+  assert(inside.band.left >= inside.frame.left && inside.band.right <= inside.frame.right, `Inside stays in the frame: ${JSON.stringify(inside)}`);
+  assert(full.band.left < full.frame.left && full.band.right > full.frame.right, `Full crosses the frame: ${JSON.stringify(full)}`);
+  assert(full.page.left <= inside.page.left - 8 && full.page.right >= inside.page.right + 8, `Full widens the content: ${JSON.stringify({ inside, full })}`);
+});
+
+for (const width of [390, 1440]) test(`landing bands leave the default shell alone at ${width}px`, async () => {
+  const look = { appShell: "default" };
+  assert.deepEqual(await homeWithBands("full", look, width), await homeWithBands("inside", look, width));
+});

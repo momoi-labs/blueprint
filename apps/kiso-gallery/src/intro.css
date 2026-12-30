@@ -6,6 +6,11 @@
   max-inline-size: var(--size-content-max);
   margin-inline: auto;
 }
+:root[data-landing-bands="full"] .component-gallery.catalog-landing .catalog-main.catalog-intro {
+  inline-size: calc(100% + 2 * var(--app-shell-outer, 0px));
+  margin-inline: calc(-1 * var(--app-shell-outer, 0px));
+}
+:root[data-landing-bands="full"] .home-page { max-inline-size: calc(var(--size-content-max) + 2 * var(--app-shell-outer, 0px)); }
 .home-copy { display: grid; justify-items: start; gap: var(--spacing-lg); min-inline-size: 0; }
 .home-copy > :is(h1, p) { margin: 0; text-wrap: pretty; }
 .home-copy > p { max-inline-size: 46ch; }
