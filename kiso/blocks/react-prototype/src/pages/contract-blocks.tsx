@@ -51,6 +51,7 @@ export function ContractBlocks({ blocks, label }: { blocks: ContractBlock[]; lab
   return blocks.map((block, index) => {
     if (block.type === "table") return <ContractTable key={index} head={block.head} rows={block.rows} label={label} />;
     if (block.type === "code") return <CodeBlock key={index} code={block.text} highlight={tsx} copy="example" />;
+    if (block.type === "quote") return <blockquote key={index}><ContractBlocks blocks={block.blocks} label={label} /></blockquote>;
     if (block.type === "list") {
       const List = block.ordered ? "ol" : "ul";
       return <List key={index}>{block.items.map((item, position) => <ListItem key={position} blocks={item} label={label} />)}</List>;
