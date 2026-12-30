@@ -16,7 +16,7 @@ import { AppearanceUsage } from "./appearance-usage";
 import { ThemePreview, type Device } from "./layout-examples";
 import {
   checkTuiDivergence, exportProjectHtml, exportRustSnippet, importProjectHtml, projectFromSettings,
-  projectPreviewDefaults, settingsFromProject, type ProjectConfig,
+  sharedProjectSettings, type ProjectConfig,
 } from "./project-config";
 import { shopPages } from "./templates/shop";
 import "./theme-generator.css";
@@ -126,7 +126,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
       <PageHeader actions={<>
         <Button size="sm" onClick={onReset}><RotateCcw className="icon" aria-hidden="true" />Reset</Button>
         <AppearanceShare settings={settings} demos={demos} onApply={onShare} />
-        <ImportDialog settings={settings} onImport={onImport} />
+        <ImportDialog onImport={onImport} />
         <Button variant="primary" size="sm" disabled={section === "generator" && tab === "code"} onClick={() => {
           changeTab("code");
           if (section !== "generator") openSection("generator");
@@ -179,8 +179,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
   </>;
 }
 
-function ImportDialog({ settings, onImport }: {
-  settings: AppearanceSettings;
+function ImportDialog({ onImport }: {
   onImport: (config: ProjectConfig, nextSettings: AppearanceSettings, nextDemos: DemoOptions) => void;
 }) {
   const notify = useToast();
@@ -214,7 +213,7 @@ function ImportDialog({ settings, onImport }: {
         setError(`${result.error ?? "Could not read HTML."} Paste an <html> tag from index.html, then retry.`);
         return;
       }
-      const nextSettings = settingsFromProject(result.config, projectPreviewDefaults(window.kisoAppearance.options, settings));
+      const nextSettings = sharedProjectSettings(result.config, window.kisoAppearance);
       onImport(result.config, nextSettings, {});
       setOpen(false);
       setText("");
@@ -229,7 +228,7 @@ function ImportDialog({ settings, onImport }: {
     }
     const config = result.project ?? projectFromSettings(result.settings, result.demos);
     const nextSettings = result.project
-      ? settingsFromProject(result.project, projectPreviewDefaults(window.kisoAppearance.options, settings))
+      ? sharedProjectSettings(result.project, window.kisoAppearance)
       : result.settings;
     onImport(config, nextSettings, result.demos);
     setOpen(false);

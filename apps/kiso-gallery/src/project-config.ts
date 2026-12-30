@@ -117,6 +117,10 @@ export function projectPreviewDefaults(options: Options, current: AppearanceSett
   } as unknown as AppearanceSettings;
 }
 
+export function sharedProjectSettings(config: ProjectConfig, source: Window["kisoAppearance"]): AppearanceSettings {
+  return settingsFromProject(config, projectPreviewDefaults(source.options, source.read(source.defaults)));
+}
+
 export function settingsFromProject(config: ProjectConfig, defaults: AppearanceSettings): AppearanceSettings {
   const next = { ...defaults } as unknown as Record<string, string>;
   for (const group of [config.appearance, config.structure]) {

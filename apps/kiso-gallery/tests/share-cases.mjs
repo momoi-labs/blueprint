@@ -103,7 +103,15 @@ async function importProject(page, input) {
   return message;
 }
 
-export async function observe(browser, url, { look, code, saved = {}, hash = "#theme", demos, exports, input }) {
+async function pasteCode(page, code) {
+  await page.evaluate(code => Object.defineProperty(navigator, "clipboard", { value: { readText: async () => code } }), code);
+  const panel = await openGenerator(page);
+  await panel.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Paste settings", exact: true }).click();
+  await toasted(page);
+}
+
+export async function observe(browser, url, { look, code, saved = {}, hash = "#theme", demos, exports, input, pasted }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "light", reducedMotion: "reduce" });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
@@ -121,6 +129,7 @@ export async function observe(browser, url, { look, code, saved = {}, hash = "#t
     await page.locator(".component-gallery").waitFor();
     if (shared !== undefined) await toasted(page);
     const rejected = input === undefined ? undefined : await importProject(page, input);
+    if (pasted !== undefined) await pasteCode(page, pasted);
     const seen = await readLook(page);
     const stored = seen.storage["kiso-gallery-appearance"];
     if (isPlain(stored)) seen.storage["kiso-gallery-appearance"] = { overSettings: difference(seen.settings, stored) };
