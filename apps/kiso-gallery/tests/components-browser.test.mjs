@@ -924,7 +924,7 @@ test("Table filters, sorts, selects and pages by keyboard", () => visit(async pa
   await reads(range, "5 to 8 of 9 parameters");
   assert.equal(await page2.getAttribute("aria-current"), "page");
   const [previous, next] = ["Previous", "Next"].map(name => demo.getByRole("button", { name, exact: true }));
-  for (const [button, key, presses, text] of [[next, "Tab", 1, "9 to 9 of 9 parameters"], [previous, "Shift+Tab", 2, "1 to 4 of 9 parameters"]]) {
+  for (const [button, key, presses, text] of [[previous, "Shift+Tab", 1, "1 to 4 of 9 parameters"], [next, "Tab", 2, "9 to 9 of 9 parameters"]]) {
     await tabTo(page, button, key);
     for (let press = 0; press < presses; press++) await page.keyboard.press("Enter");
     await reads(range, text);
