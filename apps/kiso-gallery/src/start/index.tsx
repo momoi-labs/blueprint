@@ -44,6 +44,10 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
   return <li className="start-step"><h2 className="t-h3">{title}</h2>{children}</li>;
 }
 
+function FirstScreenPreview() {
+  return <div className="page">{FirstScreen().props.children}</div>;
+}
+
 function ReactPath() {
   return (
     <ol className="start-steps">
@@ -67,7 +71,7 @@ function ReactPath() {
         <p>Open the address that Vite prints. You should see this screen:</p>
         <WindowFrame title="localhost:5173">
           <div className="start-result" role="img" aria-label="The first screen: a Products page with a search field and a table of three products">
-            <div inert><FirstScreen /></div>
+            <div inert><FirstScreenPreview /></div>
           </div>
         </WindowFrame>
       </Step>
