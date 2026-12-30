@@ -53,6 +53,9 @@ for (const width of [1280, 390]) {
     assert.equal(texts[1], "npm install @momoi-labs/kiso-react");
     assert.match(texts[2], /import "@momoi-labs\/kiso-react\/styles\.css";/);
     assert.equal(texts[3], (await readFile(new URL("../src/start/first-screen.tsx", import.meta.url), "utf8")).trimEnd());
+    assert(texts[3].includes('<main className="page">'), "The copied screen is a whole page");
+    assert.equal(await page.locator("main").count(), 1, "The preview adds no second main");
+    assert.equal(await page.locator(".start-result .page").getByText("Products", { exact: true }).count(), 1);
     assert.equal(texts[4], "npm run dev");
     assert.match(texts[5], /family=Inter.*JetBrains\+Mono/s);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
