@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
-import { difference, observe } from "./share-cases.mjs";
+import { difference, encode, observe } from "./share-cases.mjs";
 import { test } from "./shard.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -36,9 +36,27 @@ test("an earlier visit without a saved look matches the fixture", async () => {
 });
 
 for (const { group, name, expected, ...input } of fixture.cases) {
-  const appliesCode = (input.look ?? input.code) !== undefined && group !== "invalid codes";
+  const applies = [input.look, input.code, input.input].some(value => value !== undefined) && group !== "invalid codes" && !expected.rejected;
   test(`${group}: ${name}`, async () => {
-    const seen = input.saved || appliesCode ? await observe(browser, url, input) : await observeEarlierVisit(input);
+    const seen = input.saved || applies ? await observe(browser, url, input) : await observeEarlierVisit(input);
     assert.deepEqual(difference(fixture.base, seen), expected);
+  });
+}
+
+const bareProject = { v: 3, appearance: {}, structure: {} };
+const saved = { "kiso-gallery-appearance": { theme: "dark", headerWidth: "outset", landingBands: "inside" } };
+
+for (const [visit, entries] of [["a fresh visit", {}], ["a visit with a saved look", saved]]) {
+  test(`a bare project gives the same look by share link, import and pasted code on ${visit}`, async () => {
+    const link = await observe(browser, url, { look: bareProject, saved: entries });
+    const imported = await observe(browser, url, { input: JSON.stringify(bareProject), saved: entries });
+    const pasted = await observe(browser, url, { pasted: encode(bareProject), saved: entries });
+    for (const seen of [imported, pasted]) {
+      assert.deepEqual(seen.settings, link.settings);
+      assert.deepEqual(seen.attributes, link.attributes);
+      assert.deepEqual(seen.storage, link.storage);
+    }
+    const { theme, headerWidth, landingBands } = link.settings;
+    assert.deepEqual({ theme, headerWidth, landingBands }, entries["kiso-gallery-appearance"] ?? { theme: "system", headerWidth: "page", landingBands: "full" });
   });
 }

@@ -19,7 +19,7 @@ import { readShare, shareParam, type ShareResult } from "./appearance-share";
 import { announceShare, demoSchema } from "./appearance-share-ui";
 import {
   applyPresetToProjectConfig, exportedPatch, parseProjectConfig, projectConfigStorageKey,
-  projectPreviewDefaults, settingsFromProject, type ProjectConfig,
+  projectPreviewDefaults, settingsFromProject, sharedProjectSettings, type ProjectConfig,
 } from "./project-config";
 import type { DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
 import "../../../kiso/blocks/react-prototype/src/gallery.css";
@@ -61,7 +61,7 @@ let incomingProject: ProjectConfig | null = null;
     if (incomingLook.project) {
       incomingProject = incomingLook.project;
       saveProject(incomingProject);
-      incomingSettings = window.kisoAppearance.save(resolveSettings(window.kisoAppearance.read(window.kisoAppearance.defaults), incomingProject));
+      incomingSettings = window.kisoAppearance.save(sharedProjectSettings(incomingProject, window.kisoAppearance));
     } else if (incomingLook.settings) {
       saveProject(null);
       incomingSettings = window.kisoAppearance.save(incomingLook.settings);
@@ -94,8 +94,6 @@ function App() {
   );
   const demosRef = useRef(demos);
   demosRef.current = demos;
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const skipPersistRef = useRef(!projectConfig);
   const setDemosSync = useCallback((next: DemoOptions) => {
     demosRef.current = next;
@@ -194,7 +192,7 @@ function App() {
   const applyShare = useCallback((next: AppearanceSettings, nextDemos: DemoOptions, project?: ProjectConfig) => {
     skipPersistRef.current = false;
     const nextProject = project ?? null;
-    const resolved = nextProject ? resolveSettings(settingsRef.current, nextProject) : next;
+    const resolved = nextProject ? sharedProjectSettings(nextProject, window.kisoAppearance) : next;
     saveProject(nextProject);
     window.kisoAppearance.save(resolved);
     setProjectConfig(nextProject);
