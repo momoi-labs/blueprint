@@ -163,3 +163,53 @@ for (const width of [390, 1280]) test(`preview, compare and edit a project at ${
     assert.equal(JSON.parse(await page.locator(".gen-export-json code").innerText()).structure.shellRight, "fill");
   } finally { await page.close(); }
 });
+
+test("leaving the Generator ends the comparison and restores the look", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(10000);
+  const data = () => page.evaluate(() => ({ ...document.documentElement.dataset }));
+  const compare = page.getByRole("switch", { name: "Compare", exact: true });
+  const accents = page.locator(".accents-section").first();
+  try {
+    await page.goto(url + "#accents");
+    await accents.waitFor();
+    const look = await data();
+    await page.evaluate(() => { location.hash = "theme"; });
+    for (const [name, leave] of [
+      ["tab", () => page.getByRole("tab", { name: "Accents", exact: true }).click()],
+      ["address", () => page.evaluate(() => { location.hash = "accents"; })],
+      ["Back", () => page.goBack()],
+    ]) {
+      await compare.click();
+      assert.notDeepEqual(await data(), look, `${name}: Compare previews another look`);
+      await leave();
+      await accents.waitFor();
+      assert.deepEqual(await data(), look, name);
+      await page.evaluate(() => { location.hash = "theme"; });
+      await compare.waitFor();
+      assert.equal(await compare.isChecked(), false, name);
+      assert.deepEqual(await data(), look, name);
+    }
+    assert.equal(await page.evaluate(() => localStorage.length), 0);
+  } finally { await page.close(); }
+});
+
+for (const [width, orientation, next, previous] of [[390, "horizontal", "ArrowRight", "ArrowLeft"], [1280, "vertical", "ArrowDown", "ArrowUp"]]) {
+  test(`the settings tabs move with the ${orientation} arrows at ${width}px`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(10000);
+    const list = page.getByRole("tablist", { name: "Settings groups", exact: true });
+    const selected = name => list.getByRole("tab", { name, exact: true, selected: true }).waitFor();
+    try {
+      await page.goto(url + "#theme");
+      await list.getByRole("tab", { name: "Look", exact: true }).focus();
+      assert.equal(await list.getAttribute("aria-orientation"), orientation);
+      const [look, layout] = await list.getByRole("tab").evaluateAll(tabs => tabs.slice(0, 2).map(tab => tab.getBoundingClientRect().toJSON()));
+      assert.equal(orientation === "horizontal" ? layout.x > look.x : layout.y > look.y, true, "The arrows match the layout on the screen");
+      await page.keyboard.press(next);
+      await selected("Layout");
+      await page.keyboard.press(previous);
+      await selected("Look");
+    } finally { await page.close(); }
+  });
+}
