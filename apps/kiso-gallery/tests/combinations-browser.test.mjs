@@ -340,7 +340,7 @@ async function validateCombination(name, state) {
 
       await applyCombinationToStorage(pool.gallery, state);
       await pool.gallery.reload();
-      await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Theme generator" }).waitFor();
+      await pool.gallery.locator('.catalog-heading [data-slot="page-header-title"]', { hasText: "Theme" }).waitFor();
       if (state.projectConfig) await pool.gallery.locator(".gen-project-bar").waitFor();
       else assert.equal(await pool.gallery.locator(".gen-project-bar").count(), 0, `${name} [${viewport.name}] #theme: no project bar for preset`);
       await pool.gallery.frameLocator(".gen-frame iframe").locator(".layout-stats").waitFor();

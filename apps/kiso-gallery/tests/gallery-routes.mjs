@@ -23,7 +23,12 @@ export const components = literal(holders[0], "const catalog = [", "\n] as const
   .map(([id, name, category, description]) => ({ id, name, category, description }));
 
 const templates = readFileSync(new URL("templates/catalog.ts", app), "utf8").split("export const templates = [")[1];
-export const layouts = [...templates.matchAll(/^    id: "([^"]+)",\n    label: "([^"]+)",/gm)].map(([, id, label]) => ({ id, label }));
+export const layouts = [...templates.matchAll(/^    id: "([^"]+)",\n    label: "([^"]+)",[\s\S]*?^    pattern: "([^"]+)",/gm)]
+  .map(([, id, label, pattern]) => ({ id, label, pattern }));
+
+const guides = new URL("../../../kiso/docs/patterns/", import.meta.url);
+export const patterns = readdirSync(guides).filter(file => file.endsWith(".md") && file !== "README.md")
+  .map(file => ({ id: file.slice(0, -3), title: readFileSync(new URL(file, guides), "utf8").match(/^# (.+)$/m)[1] }));
 
 export const screens = literal(readFileSync(new URL("templates/crud.tsx", app), "utf8"), "export const consoleScreens = [", "\n] as const;")
   .map(([id, label]) => ({ id, label }));

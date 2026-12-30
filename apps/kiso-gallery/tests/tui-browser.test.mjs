@@ -41,10 +41,12 @@ const hex = rgb => `#${rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString
 test("The TUI tab lists every gallery page and draws the first", async () => {
   const page = await open("tui");
   try {
-    // Every section page shares one navigation state, open by default.
-    assert.equal(await page.locator("#component-navigation:not([data-collapsed])").count(), 1, "The navigation starts open");
-    const links = page.getByRole("navigation", { name: "Terminal components" }).getByRole("link");
-    assert.deepEqual(await links.allTextContents(), data.pages.map(p => p.name));
+    assert.equal(await page.locator("#component-navigation").count(), 0, "The component list stays inside Components");
+    const switcher = page.getByRole("combobox", { name: "Screen", exact: true });
+    await switcher.click();
+    assert.deepEqual(await page.getByRole("option").allTextContents(), data.pages.map(p => p.name));
+    await page.keyboard.press("Escape");
+    await page.getByRole("listbox").waitFor({ state: "detached" });
     assert.match(await page.locator(".tui-term").textContent(), /Token colors at this depth/);
     const columns = await page.locator(".tui-row").first().evaluate(row =>
       [...row.children].reduce((sum, span) => sum + parseFloat(span.style.width), 0));
@@ -76,16 +78,24 @@ test("Keys on the screen move through pages and states, and keep the focus", asy
     await page.getByRole("group", { name: /FormField, Default/ }).waitFor();
     assert.equal(new URL(page.url()).hash, "#tui/formfield");
     assert(await focused(), "The screen keeps the focus");
-    const components = page.getByRole("navigation", { name: "Terminal components" });
-    await components.getByRole("link", { name: "Modal", exact: true }).click();
+    const choose = async name => {
+      await page.getByRole("combobox", { name: "Screen", exact: true }).click();
+      await page.getByRole("option", { name, exact: true }).click();
+    };
+    await choose("Modal");
     await page.getByRole("group", { name: /Modal, Default/ }).waitFor();
     await page.getByRole("navigation", { name: "Modal states" }).getByRole("link", { name: "Help over a page" }).click();
     await page.getByRole("group", { name: /Modal, Help over a page/ }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Help over a page" }).getAttribute("aria-current"), "page");
     assert(await focused(), "A state link gives the focus to the screen");
-    await components.getByRole("link", { name: "DropdownMenu", exact: true }).click();
+    await choose("DropdownMenu");
     await page.getByRole("group", { name: /DropdownMenu, Default/ }).waitFor();
-    assert(await focused(), "A component link gives the focus to the screen");
+    await page.waitForFunction(() => document.activeElement?.matches(".tui-screen"));
+    const switcher = page.getByRole("combobox", { name: "Screen", exact: true });
+    await switcher.click();
+    await page.getByRole("option", { name: "Modal", exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(el => el === document.activeElement, await switcher.elementHandle());
   } finally {
     await page.close();
   }
@@ -140,7 +150,7 @@ test("A TUI page named as a component does not open that component's options", a
   const page = await open("tui/table", { width: 1440 });
   try {
     await page.waitForTimeout(300);
-    assert.equal(await page.locator("#gallery-settings").isVisible(), false, "Demo options stay closed");
+    assert.equal(await page.locator(".demo-control-bar").count(), 0, "No demo options are drawn");
     assert.equal(await page.locator(".component-index, .catalog-section").count(), 0, "No component demo is drawn");
   } finally {
     await page.close();
@@ -197,14 +207,14 @@ test("The screen keeps what a theme changes on its own", async () => {
   }
 });
 
-test("A phone opens the TUI gallery from Browse and scrolls the screen, not the page", async () => {
+test("A phone opens Terminal from the menu and scrolls the screen, not the page", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
   page.setDefaultTimeout(5000);
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   try {
     await page.goto(`${url}#intro`);
-    await page.getByRole("button", { name: "Browse" }).click();
-    await page.getByRole("navigation", { name: "More pages" }).getByRole("link", { name: /TUI gallery/ }).click();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Terminal", exact: true }).click();
     await page.getByRole("radiogroup", { name: "Terminal rendering" }).getByRole("radio", { name: "Text" }).click();
     await page.locator(".tui-term").waitFor();
     assert.equal(new URL(page.url()).hash, "#tui");

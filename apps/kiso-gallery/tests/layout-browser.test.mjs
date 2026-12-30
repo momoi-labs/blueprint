@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, after } from "node:test";
-import { components } from "./gallery-routes.mjs";
+import { components, patterns } from "./gallery-routes.mjs";
 import { test } from "./shard.mjs";
 import { field, tab } from "./settings-tabs.mjs";
 import { fileURLToPath } from "node:url";
@@ -37,15 +37,6 @@ async function open(width, frame = "default", theme = "dark", hasTouch = false, 
   await page.addInitScript(({ frame, theme, saved }) => { if (window === window.top) localStorage.setItem("kiso-gallery-appearance", JSON.stringify({ appShell: frame, theme, ...saved })); }, { frame, theme, saved });
   return page;
 }
-async function look(page, open) {
-  const panel = page.locator("#gallery-settings");
-  if (await panel.isVisible() !== open) {
-    if (open) await page.locator(".look-chip").click();
-    else await panel.getByRole("button", { name: "Close look", exact: true }).click();
-  }
-  await panel.waitFor({ state: open ? "visible" : "hidden" });
-}
-const lookChipFocused = page => page.waitForFunction(() => document.activeElement?.classList.contains("look-chip"));
 async function layoutIssues(page, selector) {
   return page.locator(selector).evaluateAll(roots => {
     const issues = [];
@@ -83,19 +74,16 @@ async function layoutIssues(page, selector) {
     return issues;
   });
 }
-async function assertOptionsPanel(page) {
-  const main = await page.locator('.component-gallery > [data-slot="app-shell-main"]').boundingBox();
-  assert.equal(await page.locator(".gallery-settings-trigger").count(), 0, "The header has no settings gear");
-  const panel = page.locator(".component-gallery > .app-shell-panel");
-  if (await panel.isVisible()) {
-    const frameMargin = await page.locator('.component-gallery > [data-slot="app-shell-main"]').evaluate(el => parseFloat(getComputedStyle(el).marginRight));
-    assert.equal(main.x + main.width + frameMargin, (await panel.boundingBox()).x, "Only the frame's reserved margin separates preview and options");
-  }
+async function assertChrome(page, route, width) {
+  assert.equal(await page.locator(".component-gallery > .app-shell-panel").count(), 0, `${route}: no settings panel beside the page`);
+  assert.equal(await page.locator(".component-gallery > .catalog-sidebar").count(), width >= 1024 && route.startsWith("components") ? 1 : 0, `${route}: the component list stays inside Components`);
 }
 
 const widths = [320, 390, 768, 1024, 1199, 1200, 1440, 1920];
 for (const [index, width] of widths.entries()) test(`Every catalog detail and layout fits at ${width}px`, async () => {
-  const allRoutes = [...routes, "intro", "example", "example/login", "example/crud", "example/dashboard", "example/charts"];
+  const pages = { intro: ".catalog-intro", start: ".catalog-start", "start/agent": ".catalog-start", example: ".catalog-layouts", "example/login": ".layout-dialog", "example/crud": ".layout-dialog", "example/dashboard": ".layout-dialog", "example/charts": ".layout-dialog",
+    ...Object.fromEntries(patterns.map(({ id }) => [`patterns/${id}`, ".catalog-guide"])), theme: ".gen-workspace", accents: ".accents-section", tui: ".tui-screen" };
+  const allRoutes = [...routes, ...Object.keys(pages)];
   const mid = Math.ceil(allRoutes.length / 2);
   const batches = [allRoutes.slice(0, mid), allRoutes.slice(mid)];
   const outcomes = await Promise.all(batches.map(async (batch, bIdx) => {
@@ -110,9 +98,9 @@ for (const [index, width] of widths.entries()) test(`Every catalog detail and la
           await page.goto(`${url}#${route}`);
         }
         if (titles[route]) await page.locator('.catalog-heading [data-slot="page-header-title"]').filter({ hasText: titles[route] }).waitFor();
-        else await page.locator(route === "intro" ? ".catalog-intro" : ".catalog-layouts").waitFor();
+        else await page.locator(pages[route]).first().waitFor();
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-        await assertOptionsPanel(page);
+        await assertChrome(page, route, width);
         const issues = await layoutIssues(page, route.startsWith("components/") ? ".catalog-preview" : ".catalog-main");
         if (issues.length) failures.push({ route, issues });
       }
@@ -144,10 +132,10 @@ for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog 
     for (const width of [1920, 1200, 1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await drawn();
-      await assertOptionsPanel(page);
+      await assertChrome(page, "components", width);
       for (const collapsed of width >= 1200 ? [false, true] : [false]) {
         if (width >= 1200) {
-          const button = page.getByRole("button", { name: collapsed ? "Collapse navigation" : "Expand navigation", exact: true });
+          const button = page.getByRole("button", { name: collapsed ? "Collapse component list" : "Expand component list", exact: true });
           if (await button.isVisible()) await button.click();
         }
         await drawn();
@@ -180,28 +168,30 @@ for (const frame of fullSweep ? ["default", "inset"] : ["inset"]) test(`Catalog 
   } finally { await page.close(); }
 });
 
-test("Resizing between panel and drawer retains values, focus and page scrolling", async () => {
+test("Resizing between sidebar and drawer retains values, focus and page scrolling", async () => {
   const page = await open(1440, "inset");
   try {
     await page.goto(`${url}#components/table`);
     const density = page.locator(".catalog-preview .demo-control-bar label", { hasText: "Density" }).locator("select");
     await density.selectOption("spacious");
     await page.getByRole("button", { name: /work_mem/ }).first().click();
-    await look(page, true);
-    for (const width of [1199, 1200, 390, 1440]) {
+    const trigger = page.getByRole("button", { name: "All components", exact: true });
+    const drawer = page.getByRole("dialog", { name: "Components", exact: true });
+    const sidebar = page.locator(".component-gallery > .catalog-sidebar");
+    for (const width of [1023, 1024, 390, 1440, 900]) {
       await page.setViewportSize({ width, height: 900 });
-      await look(page, true);
+      await (width < 1024 ? trigger : sidebar).waitFor();
       assert.equal(await density.inputValue(), "spacious");
-      if (width < 1200) {
-        const dialog = page.getByRole("dialog", { name: "Look", exact: true });
-        await dialog.waitFor();
-        assert(await dialog.evaluate(el => el.contains(document.activeElement)), "Drawer receives focus after resizing");
-      }
-      await look(page, false);
-      await lookChipFocused(page);
+      if (width < 1024) {
+        await trigger.click();
+        await drawer.waitFor();
+        assert(await drawer.evaluate(el => el.contains(document.activeElement)), "The drawer receives focus after resizing");
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "detached" });
+        await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+      } else assert.equal(await trigger.count(), 0);
       assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
       assert.notEqual(await page.locator("body").evaluate(el => getComputedStyle(el).overflow), "hidden");
-      await look(page, true);
     }
   } finally { await page.close(); }
 });
@@ -273,14 +263,19 @@ test("The workspace remains usable at an equivalent 200% layout zoom", async () 
     await page.goto(`${url}#components/table`);
     const density = page.locator(".catalog-preview .demo-control-bar label", { hasText: "Density" }).locator("select");
     await density.selectOption("spacious");
-    await assertOptionsPanel(page);
+    await assertChrome(page, "components/table", 960);
     await page.getByRole("button", { name: /work_mem/ }).first().click();
     assert.equal(await page.getByRole("button", { name: /work_mem/ }).first().getAttribute("aria-expanded"), "true");
     assert.deepEqual(await layoutIssues(page, ".catalog-preview"), []);
-    await look(page, true);
-    assert.equal(await density.inputValue(), "spacious");
-    await page.keyboard.press("Escape");
-    await lookChipFocused(page);
+    for (const [name, drawer] of [["All components", "Components"], ["Open menu", "Navigation"]]) {
+      const trigger = page.getByRole("button", { name, exact: true });
+      await trigger.click();
+      await page.getByRole("dialog", { name: drawer, exact: true }).waitFor();
+      assert.deepEqual(await layoutIssues(page, "[role='dialog']"), []);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+      assert.equal(await density.inputValue(), "spacious");
+    }
   } finally { await page.close(); }
 });
 
@@ -320,11 +315,11 @@ for (const width of [390, 320]) test(`The phone chrome is compact and touchable 
   const page = await browser.newPage({ ...devices["iPhone 13"], viewport: { width, height: 844 } });
   page.setDefaultTimeout(5000);
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
-  const small = () => page.evaluate(() => [...document.querySelectorAll(".catalog-header :is(a, button, input, summary), .bottom-nav :is(a, button), .catalog-heading :is(a, button, summary), .catalog-code summary, [role=dialog] :is(a, button, summary, input)")]
+  const small = () => page.evaluate(() => [...document.querySelectorAll(".catalog-header :is(a, button, input, summary), .catalog-list-trigger, .catalog-heading :is(a, button, summary), .catalog-code summary, [role=dialog] :is(a, button, summary, input)")]
     .filter(el => el.getBoundingClientRect().width && getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).opacity !== "0" && el.getBoundingClientRect().height < 44)
     .map(el => `${el.className} ${(el.getAttribute("aria-label") || el.textContent).trim()}`));
   try {
-    for (const route of ["components", "components/button"]) {
+    for (const route of ["intro", "start", "components", "components/button", "example", "theme", "tui"]) {
       await page.goto(`${url}#${route}`);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await page.locator("h1:visible").first().waitFor();
@@ -333,17 +328,20 @@ for (const width of [390, 320]) test(`The phone chrome is compact and touchable 
         const css = getComputedStyle(document.documentElement);
         return parseFloat(css.getPropertyValue("--size-touch-min")) + parseFloat(css.getPropertyValue("--spacing-sm"));
       });
-      assert((await page.locator("h1:visible").first().boundingBox()).y <= header.y + header.height + trailRoom,
-        `${route}: the heading follows the header with room for one touchable breadcrumb row`);
+      const list = page.locator(".catalog-list-trigger");
+      const listRoom = route.startsWith("components") ? await list.evaluate(el => el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBlockEnd)) : 0;
+      assert((await page.locator("h1:visible").first().boundingBox()).y <= header.y + header.height + trailRoom + listRoom,
+        `${route}: the heading follows the header with room for one touchable breadcrumb row and the component list button`);
       assert.deepEqual(await small(), [], `${route}: chrome targets`);
     }
-    await page.getByRole("button", { name: "Browse", exact: true }).click();
-    await page.getByRole("navigation", { name: "All components" }).waitFor();
-    assert.deepEqual(await small(), [], "Browse sheet targets");
-    await page.keyboard.press("Escape");
     await page.goto(`${url}#components/table`);
-    await look(page, true);
-    assert.deepEqual(await small(), [], "Look drawer targets");
+    await page.getByRole("button", { name: "All components", exact: true }).click();
+    await page.getByRole("navigation", { name: "All components" }).waitFor();
+    assert.deepEqual(await small(), [], "Component list targets");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Terminal", exact: true }).waitFor();
+    assert.deepEqual(await small(), [], "Menu targets");
   } finally { await page.close(); }
 });
 
@@ -410,8 +408,8 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) test(`La
 for (const width of [390, 900]) test(`Navigation overlays the page from the left at ${width}px`, async () => {
   const page = await open(width, "inset");
   try {
-    await page.goto(`${url}#intro`);
-    const trigger = page.getByRole("button", { name: width < 700 ? "Browse" : "Open navigation", exact: true });
+    await page.goto(`${url}#components`);
+    const trigger = page.getByRole("button", { name: "All components", exact: true });
     await trigger.waitFor();
     const main = page.locator(".component-gallery > main");
     const before = await main.boundingBox();
@@ -420,7 +418,7 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     await drawer.waitFor();
     const drawerStyle = el => {
       const s = getComputedStyle(el);
-      const header = getComputedStyle(el.querySelector('[data-slot="dialog-header"], .gallery-settings-heading'));
+      const header = getComputedStyle(el.querySelector('[data-slot="dialog-header"]'));
       return { width: s.width, background: s.backgroundColor, headerPadding: header.padding };
     };
     const navigationStyle = await drawer.evaluate(drawerStyle);
@@ -434,16 +432,16 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     await page.getByRole("dialog", { name: "Components", exact: true }).getByRole("link", { name: "Form", exact: true }).click();
     await drawer.waitFor({ state: "hidden" });
     assert(page.url().endsWith("#components/form"), "Choosing a component navigates and closes the drawer");
-    await page.goto(`${url}#components/table`);
-    await look(page, true);
-    const lookDrawer = page.getByRole("dialog", { name: "Look", exact: true });
-    await lookDrawer.waitFor();
-    assert.deepEqual(await lookDrawer.evaluate(drawerStyle), navigationStyle, "Both drawers share width, paper and header spacing");
-    const bounds = await lookDrawer.boundingBox();
-    assert(Math.abs(bounds.x + bounds.width - width) < 1, "The look opens at the right edge");
+    await page.goto(`${url}#intro`);
+    const menu = page.getByRole("button", { name: "Open menu", exact: true });
+    await menu.click();
+    const pagesDrawer = page.getByRole("dialog", { name: "Navigation", exact: true });
+    await pagesDrawer.waitFor();
+    assert.deepEqual(await pagesDrawer.evaluate(drawerStyle), navigationStyle, "Both drawers share width, paper and header spacing");
+    assert.equal((await pagesDrawer.boundingBox()).x, 0, "The menu opens at the left edge");
     await page.keyboard.press("Escape");
-    await lookDrawer.waitFor({ state: "hidden" });
-    await lookChipFocused(page);
+    await pagesDrawer.waitFor({ state: "hidden" });
+    await page.waitForFunction(el => el === document.activeElement, await menu.elementHandle());
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });
@@ -455,7 +453,7 @@ for (const frame of ["inset", "default"]) for (const theme of ["light", "dark"])
   try {
     await page.goto(`${url}#components`);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await page.locator(".catalog-header[data-catalog-bar='page'] .catalog-header-brand").waitFor();
+    await page.locator(".catalog-header .catalog-brand").waitFor();
     const x = await page.evaluate(() => {
       const sidebar = document.querySelector(".component-gallery > .catalog-sidebar").getBoundingClientRect();
       return { sidebar: Math.round(sidebar.right - 4), main: Math.round(sidebar.right + 4) };
@@ -474,41 +472,33 @@ for (const frame of ["inset", "default"]) for (const theme of ["light", "dark"])
   } finally { await page.close(); }
 });
 
-test("gallery lockups stay compact and use the accent with navigation open", async () => {
+test("the top bar keeps one compact lockup in the accent", async () => {
   const page = await open(1440);
   try {
     await page.goto(`${url}#components`);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    // With a default or plain header, the sidebar header owns the brand.
-    await page.evaluate(() => window.kisoAppearance.save({ ...window.kisoAppearance.read(), headerVariant: "default" }));
-    const navigation = page.locator(".catalog-sidebar");
-    await navigation.locator(".kiso-brand").waitFor();
-    assert.equal(await page.locator(".catalog-header-brand").count(), 0, "An open desktop sidebar owns the brand");
-    for (const theme of ["light", "dark"]) for (const accent of ["snes", "gold"]) {
-      await page.evaluate(({ theme, accent }) => window.kisoAppearance.save({ ...window.kisoAppearance.read(), theme, accent }), { theme, accent });
-      const brand = navigation.locator(".kiso-brand");
+    const sidebar = page.locator(".catalog-sidebar");
+    const brand = page.locator(".catalog-header .catalog-brand .kiso-brand");
+    for (const headerVariant of ["default", "plain", "floating"]) for (const theme of ["light", "dark"]) for (const accent of ["snes", "gold"]) {
+      await page.evaluate(look => window.kisoAppearance.save({ ...window.kisoAppearance.read(), ...look }), { headerVariant, theme, accent });
       await brand.waitFor();
       const actual = await brand.evaluate(el => ({
         height: el.getBoundingClientRect().height,
         symbol: getComputedStyle(el.querySelector(".kiso-brand-symbol path")).fill,
         ink: getComputedStyle(el).color,
       }));
-      assert.equal(actual.height, 24, `${theme}/${accent}`);
+      assert.equal(actual.height, 24, `${headerVariant}/${theme}/${accent}`);
       assert.notEqual(actual.symbol, actual.ink, `${theme}/${accent}: the symbol retains the accent`);
     }
-    await page.getByRole("button", { name: "Collapse navigation", exact: true }).click();
-    // The closed sidebar is the icon rail, and the rail keeps the mark.
-    await page.locator(".component-gallery .catalog-sidebar[data-collapsed='true'] .sidebar-rail-mark .kiso-brand").waitFor();
-    assert.equal(await page.locator(".catalog-header-brand").count(), 0, "The rail owns the brand on desktop");
-    // The floating header keeps the brand in the full-width pill instead.
-    await page.evaluate(() => window.kisoAppearance.save({ ...window.kisoAppearance.read(), headerVariant: "floating" }));
-    await page.locator(".catalog-header[data-catalog-bar='page'] .catalog-header-brand .kiso-brand").waitFor();
-    assert.equal(await page.locator(".catalog-sidebar .kiso-brand").count(), 0, "The floating rail has no mark");
+    assert.equal(await sidebar.locator(".kiso-brand").count(), 0, "The top bar owns the brand");
+    await page.getByRole("button", { name: "Collapse component list", exact: true }).click();
+    await page.locator(".component-gallery .catalog-sidebar[data-collapsed='true']").waitFor();
+    assert.equal(await page.locator(".component-gallery .kiso-brand").count(), 1);
     for (const width of [768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await page.locator(".catalog-header-brand .kiso-brand").waitFor();
-      assert.equal(await navigation.isVisible(), false);
+      await brand.waitFor();
+      assert.equal(await sidebar.isVisible(), false);
     }
   } finally { await page.close(); }
 });
@@ -820,80 +810,43 @@ test("Sidebar icons keep their position when collapsing and expanding", async ()
     return { collapsed, icons, mark: markBox ? { x: markBox.x, y: markBox.y } : null };
   }, { rootSelector, expandedMark, collapsedMark });
 
-  const runConsole = async () => {
-    const page = await open(1440, "default", "light");
-    try {
-      await page.goto(`${url}?frame#example/dashboard`);
-      await page.locator(".app-shell[data-shell-layout] .sidebar .sidebar-link-icon").first().waitFor();
-      for (const appShell of ["default", "inset"]) {
-        for (const backgroundStyle of ["solid", "construction"]) {
-          for (const brandBar of ["separate", "full"]) {
-            await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { appShell, backgroundStyle, brandBar });
-            if (await page.locator(".app-shell[data-shell-layout] > .sidebar").getAttribute("data-collapsed") === "true") {
-              await page.locator(".topbar .sidebar-toggle").first().click();
-            }
-            await settle(page);
-            const before = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-            assert(before.icons.length >= 4, "ConsoleShell renders its navigation icons");
+  const page = await open(1440, "default", "light");
+  try {
+    await page.goto(`${url}?frame#example/dashboard`);
+    await page.locator(".app-shell[data-shell-layout] .sidebar .sidebar-link-icon").first().waitFor();
+    for (const appShell of ["default", "inset"]) {
+      for (const backgroundStyle of ["solid", "construction"]) {
+        for (const brandBar of ["separate", "full"]) {
+          await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { appShell, backgroundStyle, brandBar });
+          if (await page.locator(".app-shell[data-shell-layout] > .sidebar").getAttribute("data-collapsed") === "true") {
             await page.locator(".topbar .sidebar-toggle").first().click();
-            await settle(page);
-            const after = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-            assert.equal(after.collapsed, true);
-            const tag = `ConsoleShell ${appShell}/${backgroundStyle}/${brandBar}`;
-            assert(Math.abs(after.mark.x - before.mark.x) <= 0.5 && Math.abs(after.mark.y - before.mark.y) <= 0.5, `${tag} brand mark shifted`);
-            for (let i = 0; i < before.icons.length; i++) {
-              const dx = after.icons[i].x - before.icons[i].x;
-              const dy = after.icons[i].y - before.icons[i].y;
-              assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
-            }
-            await page.locator(".topbar .sidebar-toggle").first().click();
-            await settle(page);
-            const reopened = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
-            for (let i = 0; i < before.icons.length; i++) {
-              const dx = reopened.icons[i].x - before.icons[i].x;
-              const dy = reopened.icons[i].y - before.icons[i].y;
-              assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} reopen ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
-            }
-          }
-        }
-      }
-    } finally { await page.close(); }
-  };
-
-  const runGallery = async (headerVariant) => {
-    const page = await open(1440, "default", "light");
-    try {
-      await page.goto(`${url}#example`);
-      await page.locator(".catalog-sidebar .sidebar-link-icon").first().waitFor();
-      for (const appShell of ["default", "inset"]) {
-        for (const backgroundStyle of ["solid", "construction"]) {
-          await page.evaluate(cfg => window.kisoAppearance.save({ ...window.kisoAppearance.defaults, theme: "light", ...cfg }), { headerVariant, appShell, backgroundStyle });
-          if (await page.locator(".catalog-sidebar").getAttribute("data-collapsed") === "true") {
-            await page.locator(".catalog-sidebar-toggle").first().click();
           }
           await settle(page);
-          const before = await measure(page, ".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
-          assert(before.icons.length > 0, "Gallery sidebar renders its navigation icons");
-          await page.locator(".catalog-sidebar-toggle").first().click();
+          const before = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
+          assert(before.icons.length >= 4, "ConsoleShell renders its navigation icons");
+          await page.locator(".topbar .sidebar-toggle").first().click();
           await settle(page);
-          const after = await measure(page, ".component-gallery", ".catalog-sidebar-header .sidebar-expanded-content .kiso-brand-symbol", ".sidebar-rail-mark .kiso-brand-symbol");
+          const after = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
           assert.equal(after.collapsed, true);
-          const tag = `Gallery ${headerVariant}/${appShell}/${backgroundStyle}`;
-          if (headerVariant === "default") {
-            assert(Math.abs(after.mark.x - before.mark.x) <= 0.5 && Math.abs(after.mark.y - before.mark.y) <= 0.5, `${tag} brand mark shifted`);
-          }
+          const tag = `ConsoleShell ${appShell}/${backgroundStyle}/${brandBar}`;
+          assert(Math.abs(after.mark.x - before.mark.x) <= 0.5 && Math.abs(after.mark.y - before.mark.y) <= 0.5, `${tag} brand mark shifted`);
           for (let i = 0; i < before.icons.length; i++) {
             const dx = after.icons[i].x - before.icons[i].x;
             const dy = after.icons[i].y - before.icons[i].y;
             assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
           }
-          await page.locator(".catalog-sidebar-toggle").first().click();
+          await page.locator(".topbar .sidebar-toggle").first().click();
+          await settle(page);
+          const reopened = await measure(page, ".app-shell[data-shell-layout]", ".sidebar-header .sidebar-expanded-content .shop-mark", ".sidebar-rail-mark .shop-mark");
+          for (let i = 0; i < before.icons.length; i++) {
+            const dx = reopened.icons[i].x - before.icons[i].x;
+            const dy = reopened.icons[i].y - before.icons[i].y;
+            assert(Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5, `${tag} reopen ${before.icons[i].label} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
+          }
         }
       }
-    } finally { await page.close(); }
-  };
-
-  await Promise.all([runConsole(), runGallery("default"), runGallery("floating")]);
+    }
+  } finally { await page.close(); }
 });
 
 test("Background canvas stays visible across narrow and tall scrolling pages", async () => {

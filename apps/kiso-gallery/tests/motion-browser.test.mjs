@@ -24,7 +24,7 @@ async function open(mode = 'animate', saved = null, hash = '#components') {
     window.railAnimations = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = mode === 'unsupported' ? undefined : function(...args) {
-      const rail = this.matches('.catalog-sidebar, .gallery-settings-panel');
+      const rail = this.matches('.catalog-sidebar');
       if (rail && mode === 'reduce') throw Error('Reduced motion must update without a transition');
       const animation = animate.apply(this, args);
       if (rail) window.railAnimations.push(animation);
@@ -38,7 +38,7 @@ async function settled(page) {
   await page.waitForFunction(() => window.railAnimations.every(animation => ["finished", "idle"].includes(animation.playState)));
 }
 
-test('Both rails animate, accept interrupted toggles and retain demo values', async () => {
+test('The component list animates, accepts interrupted toggles and retains demo values', async () => {
   const page = await open('animate', null, '#components/textarea');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -58,16 +58,8 @@ test('Both rails animate, accept interrupted toggles and retain demo values', as
     await settled(page);
     assert.equal(await page.locator(selector).getAttribute('aria-expanded'), initial, 'Two rapid clicks return to the initial state');
     assert.equal(await notes.inputValue(), 'Keep this draft');
-    await page.evaluate(() => { location.hash = '#components/table'; });
-    const look = page.locator('#gallery-settings');
-    await page.locator('.look-chip').click();
-    await look.waitFor();
-    await settled(page);
-    await look.getByRole('button', { name: 'Close look', exact: true }).click();
-    await look.waitFor({ state: 'hidden' });
-    await settled(page);
     const animations = await page.evaluate(() => window.railAnimations.map(animation => ({ name: animation.id, duration: animation.effect.getTiming().duration })));
-    for (const name of ['gallery-settings-in', 'gallery-settings-out', 'gallery-navigation-in', 'gallery-navigation-out']) {
+    for (const name of ['gallery-navigation-in', 'gallery-navigation-out']) {
       assert(animations.some(animation => animation.name === name && animation.duration > 0 && animation.duration <= 250), `${name} runs as a short transition`);
     }
     assert.deepEqual(errors, []);
@@ -110,44 +102,38 @@ for (const mode of ['reduce', 'unsupported']) test(`Rail toggles respond without
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.evaluate(() => { location.hash = '#components/table'; });
-    await page.locator('.look-chip').click();
-    await page.getByRole('button', { name: 'Close look', exact: true }).focus();
-    await page.keyboard.press('Escape');
-    await page.locator('#gallery-settings').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.activeElement?.matches('.look-chip'));
-    await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
+    await page.getByRole('button', { name: 'Collapse component list', exact: true }).click();
     await page.locator("#component-navigation[data-collapsed='true']").waitFor();
-    await page.getByRole('button', { name: 'Expand navigation', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand component list', exact: true }).click();
     await page.locator('#component-navigation:not([data-collapsed])').waitFor();
     assert.equal(await page.evaluate(() => window.railAnimations.length), 0);
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });
 
-test('Sidebar collapse and expand preserve geometry, corners, and icon positions mid-animation', async () => {
+test('Sidebar collapse and expand preserve geometry and corners mid-animation', async () => {
   const presets = [
     {
       name: 'snes-floating',
-      hash: '#example',
+      hash: '#components',
       pixel: false,
       saved: { theme: 'light', accent: 'snes', headerVariant: 'floating', appShell: 'inset', backgroundStyle: 'glow', panelFill: 'glass', cornerStyle: 'rounded', cornerSize: 'large' },
     },
     {
       name: 'default',
-      hash: '#example',
+      hash: '#components',
       pixel: false,
       saved: { theme: 'light', accent: 'violet', headerVariant: 'default', appShell: 'default', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'rounded' },
     },
     {
-      name: 'component-list',
+      name: 'plain',
       hash: '#components',
       pixel: false,
-      list: true,
-      saved: { theme: 'light', accent: 'violet', headerVariant: 'default', appShell: 'default', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'rounded' },
+      saved: { theme: 'light', accent: 'violet', headerVariant: 'plain', appShell: 'default', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'rounded' },
     },
     {
       name: 'floating-pixel',
-      hash: '#example',
+      hash: '#components',
       pixel: true,
       saved: { theme: 'light', accent: 'snes', headerVariant: 'floating', appShell: 'inset', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'pixel', borderStyle: 'solid', frameScope: 'all' },
     },
@@ -159,10 +145,7 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
     const sidebarStyle = getComputedStyle(sidebar);
     const headerStyle = getComputedStyle(header);
     const toggleBox = toggle.getBoundingClientRect();
-    const icons = [...sidebar.querySelectorAll('.nav-item .sidebar-link-icon')].map(el => {
-      const rect = (el.querySelector('svg') || el).getBoundingClientRect();
-      return { x: rect.x, y: rect.y };
-    });
+    const toggleIcon = toggle.querySelector('svg').getBoundingClientRect();
     return {
       width: sidebar.getBoundingClientRect().width,
       borderRadius: sidebarStyle.borderRadius,
@@ -172,17 +155,16 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
       toggleClickable: toggle.contains(document.elementFromPoint(toggleBox.right - 4, toggleBox.top + toggleBox.height / 2)),
       bodyClones: document.querySelectorAll('body > .catalog-sidebar').length,
       overflow: document.documentElement.scrollWidth - innerWidth,
-      icons,
+      toggleTop: toggleIcon.top,
     };
   });
 
   for (const preset of presets) {
     const page = await open('animate', preset.saved, preset.hash);
     try {
-      await page.locator(`.component-gallery > .catalog-sidebar ${preset.list ? '.component-filter' : '.sidebar-link-icon'}`).first().waitFor();
+      await page.locator(`.component-gallery > .catalog-sidebar .component-filter`).first().waitFor();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const baseline = await measure(page);
-      assert.equal(baseline.icons.length > 0, !preset.list, `${preset.name}: renders navigation icons, except in the component list`);
       if (preset.name === 'snes-floating') assert.notEqual(baseline.borderRadius, '0px', `${preset.name}: floating sidebar has rounded corners`);
 
       for (const phase of ['collapse', 'expand']) {
@@ -206,22 +188,14 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
           else assert(!snap.clipPath.startsWith('polygon('), `${preset.name}/${phase}@${t}ms: no L-shaped polygon notch`);
           assert(snap.toggleClickable, `${preset.name}/${phase}@${t}ms: toggle stays clickable`);
           assert(snap.overflow <= 0, `${preset.name}/${phase}@${t}ms: no horizontal overflow`);
-          for (let i = 0; i < baseline.icons.length; i++) {
-            const dx = Math.abs(snap.icons[i].x - baseline.icons[i].x);
-            const dy = Math.abs(snap.icons[i].y - baseline.icons[i].y);
-            assert(dx <= 0.5 && dy <= 0.5, `${preset.name}/${phase}@${t}ms icon ${i} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
-          }
+          assert(Math.abs(snap.toggleTop - baseline.toggleTop) <= 0.5, `${preset.name}/${phase}@${t}ms: toggle icon keeps its height`);
         }
         await page.evaluate(() => {
           for (const a of window.railAnimations) if (a.playState === 'paused') a.play();
         });
         await settled(page);
         const finalSnap = await measure(page);
-        for (let i = 0; i < baseline.icons.length; i++) {
-          const dx = Math.abs(finalSnap.icons[i].x - baseline.icons[i].x);
-          const dy = Math.abs(finalSnap.icons[i].y - baseline.icons[i].y);
-          assert(dx <= 0.5 && dy <= 0.5, `${preset.name}/${phase}@settled icon ${i} shifted (${dx.toFixed(2)}, ${dy.toFixed(2)})`);
-        }
+        assert(Math.abs(finalSnap.toggleTop - baseline.toggleTop) <= 0.5, `${preset.name}/${phase}@settled: toggle icon keeps its height`);
       }
 
       await page.evaluate(() => {
@@ -234,14 +208,14 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
         for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 1; }
       });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-      const reversedState = await page.evaluate(label => {
+      const reversedState = await page.evaluate(() => {
         const sidebar = document.querySelector('.component-gallery > .catalog-sidebar');
         return {
           motion: sidebar.dataset.panelMotion,
           expandedWidth: sidebar.style.getPropertyValue('--catalog-sidebar-expanded-body-width'),
-          labelOpacity: parseFloat(getComputedStyle(sidebar.querySelector(label)).opacity),
+          labelOpacity: parseFloat(getComputedStyle(sidebar.querySelector('.nav-group > .t-caps')).opacity),
         };
-      }, preset.list ? '.nav-group > .t-caps' : '.sidebar-link-with-icon .sidebar-link-label');
+      });
       assert.equal(reversedState.motion, 'expanding', `${preset.name}: cancelled cleanup must not clear replacement data-panel-motion`);
       assert(parseFloat(reversedState.expandedWidth) > 0, `${preset.name}: cancelled cleanup must not clear replacement width var`);
       assert(reversedState.labelOpacity < 0.2, `${preset.name}: reversed expand starts from faded label opacity (${reversedState.labelOpacity})`);
@@ -256,107 +230,6 @@ test('Sidebar collapse and expand preserve geometry, corners, and icon positions
       });
       await settled(page);
       assert.equal(await page.locator('.component-gallery .catalog-sidebar-toggle').getAttribute('aria-expanded'), 'true');
-    } finally { await page.close(); }
-  }
-});
-
-test('Floating settings panel keeps its rounded and pixel surfaces while opening and closing', async () => {
-  const cases = [
-    {
-      name: 'snes-rounded',
-      pixel: false,
-      saved: { theme: 'light', accent: 'snes', headerVariant: 'floating', appShell: 'inset', backgroundStyle: 'glow', panelFill: 'glass', cornerStyle: 'rounded', cornerSize: 'large' },
-    },
-    {
-      name: 'floating-pixel',
-      pixel: true,
-      saved: { theme: 'light', accent: 'snes', headerVariant: 'floating', appShell: 'inset', backgroundStyle: 'solid', panelFill: 'solid', cornerStyle: 'pixel', borderStyle: 'solid', frameScope: 'all' },
-    },
-  ];
-  for (const preset of cases) {
-    const page = await open('animate', preset.saved, '#components/table');
-    try {
-      const panel = page.locator('#gallery-settings');
-      await page.locator('.look-chip').click();
-      await panel.waitFor();
-      await settled(page);
-      const before = await panel.evaluate(el => {
-        const style = getComputedStyle(el);
-        const pseudo = getComputedStyle(el, '::before');
-        return {
-          borderRadius: style.borderRadius,
-          borderTopWidth: style.borderTopWidth,
-          clipPath: style.clipPath,
-          pseudoContent: pseudo.content,
-          pseudoClip: pseudo.clipPath,
-        };
-      });
-      if (preset.pixel) {
-        assert(before.clipPath.startsWith('polygon('), `${preset.name}: open panel has pixel polygon`);
-        assert.notEqual(before.pseudoContent, 'none', `${preset.name}: open panel has pixel border pseudo-element`);
-      } else {
-        assert.notEqual(before.borderRadius, '0px', `${preset.name}: open panel has rounded corners`);
-      }
-
-      await page.evaluate(() => {
-        document.querySelector('#gallery-settings button[aria-label="Close look"]').click();
-        for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 80; }
-      });
-      const clone = await page.evaluate(() => {
-        const el = document.querySelector('body > .gallery-settings-panel[inert]');
-        if (!el) return null;
-        const style = getComputedStyle(el);
-        const pseudo = getComputedStyle(el, '::before');
-        return {
-          borderRadius: style.borderRadius,
-          borderTopWidth: style.borderTopWidth,
-          clipPath: style.clipPath,
-          pseudoContent: pseudo.content,
-          pseudoClip: pseudo.clipPath,
-          overflow: document.documentElement.scrollWidth - innerWidth,
-        };
-      });
-      assert(clone, `${preset.name}: closing snapshot exists during gallery-settings-out`);
-      assert.equal(clone.borderRadius, before.borderRadius, `${preset.name}: closing snapshot preserves border-radius`);
-      assert.equal(clone.borderTopWidth, before.borderTopWidth, `${preset.name}: closing snapshot preserves border`);
-      assert(clone.overflow <= 0, `${preset.name}: closing snapshot causes no horizontal overflow`);
-      if (preset.pixel) {
-        assert(clone.clipPath.startsWith('polygon('), `${preset.name}: closing snapshot preserves pixel polygon`);
-        assert.notEqual(clone.pseudoContent, 'none', `${preset.name}: closing snapshot preserves pixel border pseudo-element`);
-        assert(clone.pseudoClip.startsWith('polygon('), `${preset.name}: closing snapshot preserves pixel border clip`);
-      }
-      await page.evaluate(() => {
-        for (const a of window.railAnimations) if (a.playState === 'paused') a.play();
-      });
-      await settled(page);
-      assert.equal(await page.locator('body > [inert]').count(), 0);
-
-      await page.evaluate(() => {
-        document.querySelector('.look-chip').click();
-        for (const a of window.railAnimations) if (a.playState === 'running') { a.pause(); a.currentTime = 80; }
-      });
-      const opening = await panel.evaluate(el => {
-        const style = getComputedStyle(el);
-        const pseudo = getComputedStyle(el, '::before');
-        return {
-          borderRadius: style.borderRadius,
-          clipPath: style.clipPath,
-          pseudoContent: pseudo.content,
-          pseudoClip: pseudo.clipPath,
-          overflow: document.documentElement.scrollWidth - innerWidth,
-        };
-      });
-      assert.equal(opening.borderRadius, before.borderRadius, `${preset.name}: opening panel preserves border-radius`);
-      assert(opening.overflow <= 0, `${preset.name}: opening panel causes no horizontal overflow`);
-      if (preset.pixel) {
-        assert(opening.clipPath.startsWith('polygon('), `${preset.name}: opening panel preserves pixel polygon`);
-        assert.notEqual(opening.pseudoContent, 'none', `${preset.name}: opening panel preserves pixel border pseudo-element`);
-        assert(opening.pseudoClip.startsWith('polygon('), `${preset.name}: opening panel preserves pixel border clip`);
-      }
-      await page.evaluate(() => {
-        for (const a of window.railAnimations) if (a.playState === 'paused') a.play();
-      });
-      await settled(page);
     } finally { await page.close(); }
   }
 });
