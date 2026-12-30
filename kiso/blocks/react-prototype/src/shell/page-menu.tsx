@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { MouseEvent, RefObject } from "react";
 import { Menu, X } from "lucide-react";
 import {
   Button,
@@ -26,7 +26,7 @@ export function PageMenu({ pages, current, version, content, open, onOpenChange,
   content: RefObject<HTMLElement | null>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onShowAll: () => void;
+  onShowAll: (event: MouseEvent) => void;
 }) {
   const focus = useDrawerFocus(content, () => onOpenChange(false));
   return (

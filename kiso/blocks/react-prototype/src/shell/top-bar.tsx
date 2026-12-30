@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Header, Navigation, NavigationItem, NavigationLink, NavigationList } from "@momoi-labs/kiso-react";
 import type { TopPage } from "../routes";
 import { ReleaseLink, RepositoryLink } from "./project-links";
@@ -12,7 +12,7 @@ export function TopBar({ brand, pages, current, desktop, version, search, tools,
   search: ReactNode;
   tools: ReactNode;
   menu: ReactNode;
-  onShowAll: () => void;
+  onShowAll: (event: MouseEvent) => void;
 }) {
   return (
     <Header className="catalog-header">

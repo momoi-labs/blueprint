@@ -281,3 +281,33 @@ for (const [name, options] of [["desktop", {}], ["phone", phone]]) test(`Leaving
   await page.keyboard.press("ArrowDown");
   await page.waitForFunction(() => location.hash.startsWith("#tui/"));
 }, options, "#start"));
+
+test("Components clears the filter on a plain click and leaves the page alone on a modified one", () => visit(async page => {
+  const filter = page.locator(".catalog-main [data-index-filter]");
+  const link = page.locator(".catalog-header").getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Components", exact: true });
+  await filter.fill("spark");
+  await page.locator(".component-index").getByRole("link", { name: /Sparkline/ }).click();
+  await hash(page, "#components/sparkline");
+  await page.evaluate(() => {
+    window.left = [];
+    window.addEventListener("click", event => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
+      window.left.push(!event.defaultPrevented);
+      event.preventDefault();
+    });
+  });
+  for (const modifier of ["Control", "Meta", "Shift"]) await link.click({ modifiers: [modifier] });
+  assert.deepEqual(await page.evaluate(() => window.left), [true, true, true], "the browser handles the modified clicks");
+  assert.equal(await page.evaluate(() => location.hash), "#components/sparkline");
+  await page.goBack();
+  await hash(page, "#components");
+  assert.equal(await filter.inputValue(), "spark");
+  await link.click();
+  await hash(page, "#components");
+  await headingFocused(page);
+  assert.equal(await filter.inputValue(), "");
+  await page.evaluate(() => { location.hash = "#components/no-such-component"; });
+  await page.getByRole("link", { name: "Show all components", exact: true }).click();
+  await hash(page, "#components");
+  await headingFocused(page);
+}, {}, "#components"));
