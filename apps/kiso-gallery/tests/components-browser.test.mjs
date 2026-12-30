@@ -421,7 +421,7 @@ for (const width of [1280, 390]) {
         assert.deepEqual(problems, [], id);
         assert.equal(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), width === 390, `${id} keeps the pointer of its device`);
       }
-    }, { width, height: width === 390 ? 2400 : 900, reducedMotion: "no-preference" }));
+    }, { width, height: 2400, reducedMotion: "no-preference" }));
   }
   for (const [id, examples] of Object.entries(tabs)) {
     for (const tab of Object.keys(examples)) {
@@ -429,7 +429,7 @@ for (const width of [1280, 390]) {
         await openComponent(page, id);
         assert.deepEqual((await page.locator(".catalog-preview").getByRole("tab").allTextContents()).sort(), Object.keys(examples).sort(), `${id} covers every example`);
         await checkOptions(page, id, width, tab);
-      }, { width, height: width === 390 ? 2400 : 900, reducedMotion: "no-preference" }));
+      }, { width, height: 2400, reducedMotion: "no-preference" }));
     }
   }
 }
