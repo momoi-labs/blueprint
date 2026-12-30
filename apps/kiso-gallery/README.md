@@ -1,10 +1,19 @@
 # Kiso gallery
 
 Standalone app for `kiso.momoi-labs.dev`, built in the Blueprint workspace.
-It opens an introduction to Kiso at `/`. Components are at `/#components`.
-Layout tabs at `/#example` show a dashboard,
-a list-detail screen, workspace settings, a login screen and a printable
-report. Each composition uses sample data. Preview actions do not save, authenticate or send requests.
+The top bar has the same six pages everywhere: Home (`/#intro`), Start
+(`/#start`), Components (`/#components`), Layouts (`/#example`), Theme
+(`/#theme`) and Terminal (`/#tui`). Below 1024px they move into a menu. The top
+bar also has the search (`Ctrl K` or `⌘K`), the 12 presets, light or dark, the
+GitHub link and the version.
+
+Start has one path for React and one for coding agents. The React path shows
+the same source file that the page renders, `src/start/first-screen.tsx`.
+Layouts shows a dashboard, a list-detail screen, workspace settings, a login
+screen and a printable report. Each layout links to its pattern guide, which
+the build reads from `kiso/docs/patterns/` and shows at `/#patterns/<name>`.
+Each composition uses sample data. Preview actions do not save, authenticate or
+send requests.
 
 Choose **TUI** on Overview, Products, Charts, or Reports to see the Rust
 store in **Pixels**. Switch to **Text** to see the same state and size without
@@ -13,16 +22,15 @@ text automatically otherwise. **Compare with React** opens the live web
 example alongside either mode at the same sample date and theme. Use **Wide**
 or **Compact** to change both viewports. Run the Cargo command below the
 preview to try the store with your keyboard and mouse.
-The component navigation stays available across all layouts.
-The approved Kiso lockup appears in the open desktop sidebar. When the sidebar
-is closed, or on smaller screens, it appears in the header. The introduction shows
-`基礎` with the smaller reading `kiso` beside it. The symbol
+The component list appears only inside Components: a sidebar on a desktop and
+a drawer on a phone.
+The approved Kiso lockup appears in the top bar and returns to Home. The symbol
 follows the selected accent; the wordmark follows the foreground color.
-The outlined artwork comes from `docs/brand/`. The shell lockup is 24 px high.
+The outlined artwork comes from `docs/brand/`. The lockup is 24 px high.
 Canvas also offers Kiso enso, a large centered symbol in the selected accent.
 
-The header links to the Kiso release notes. Its version comes from
-`packages/kiso/package.json` at build time.
+The version names `@momoi-labs/kiso-react` and links to its GitHub release. It
+comes from `packages/kiso-react/package.json` at build time.
 
 The app imports the gallery from
 `kiso/blocks/react-prototype/src/gallery.tsx`. It does not import the Self Host
@@ -35,28 +43,21 @@ With legacy `auto` elevation, Side rail, Weighted base and Offset outline use
 matching border and shadow colors in both themes, including accent and state
 colors. Explicit Hard and Soft shadows remain neutral.
 
-## Theme generator and demo options
+## Theme and demo options
 
-The Theme generator at `/#theme` holds every appearance setting. The header
-link Theme opens it, and the old `/#appearance` bookmark redirects to it. At
-900px and wider it fills the viewport below the gallery header: the settings
-column scrolls by itself and the preview takes the rest. Below 900px it stacks,
-settings first.
+Theme at `/#theme` holds every appearance setting. The old `/#appearance`
+bookmark opens it, and `/#accents` opens its Accents section with the 17
+accents. At 900px and wider the generator fills the viewport below the top bar:
+the settings column scrolls by itself and the preview takes the rest. Below
+900px it stacks, settings first.
 
-Reset and Share sit in the generator header. Reset also clears every demo
-option. The settings sit in six tabs: Look (presets and colors), Layout,
-Frame, Canvas, Phone, and Code (project HTML and Use in code).
+Reset, Share, Import and Export sit in the page header. Reset also clears every
+demo option. The settings sit in seven tabs: Look (presets and colors), Layout,
+Frame, Canvas, Phone, Code (project HTML and Use in code) and Gallery.
 Compact choices keep visual samples, labels, and keyboard controls.
 
-Component pages keep their own demo options in a panel on the right. It opens
-on arrival at 1200px and wider, and from the Options link of the page. Close
-hides it and retains the current demo values. Small screens use a
-modal Drawer with Escape dismissal and focus return. Navigation on the left
-and demo options on the right close independently. The gallery composes the
-shared AppShellPanel. Both desktop rails animate with the existing motion
-tokens. Reduced motion and browsers without Web Animations update immediately.
-Changing pages replaces the component controls and keeps global preferences.
-The catalog overview and standalone prototype keep controls beside each demo.
+Component pages keep their own options in a bar above the demo. Changing pages
+replaces the options and keeps global preferences.
 
 Border styles include Solid, None, Side rail, Dashed outline, Double outline,
 Weighted base, Offset outline, Manga and Brush. Corner type offers Square,
@@ -73,9 +74,9 @@ shadows can differ; Diagram has its own inherited Node shadow option.
 None borders hide outlines and marks without disabling an explicit shadow.
 
 Global preferences include layouts and dialogs. New visits and Reset use the
-SNES preset: system theme, SNES accent, rounded
-Large corners, a floating header, a centered contained page, Glow background,
-glass panels and Soft shadows. Existing presets
+Kiso classic preset with the violet accent and the system theme. Older saved
+looks and share codes that lack a value take it from the SNES look that was the
+default when they were saved, so they keep their appearance. Existing presets
 use Hard or Soft, except Drafting sheet, which keeps None. Pixel everywhere
 adds Hard to the starting look. Explicit component variants can override the
 global choices.
