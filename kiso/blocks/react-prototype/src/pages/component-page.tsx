@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { VisuallyHidden } from "radix-ui";
 import {
@@ -42,7 +42,7 @@ function sampleFile(sample: string) {
   return `${name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase()}.tsx`;
 }
 
-function ComponentHeading({ entry, onShowAll }: { entry: CatalogEntry | undefined; onShowAll: () => void }) {
+function ComponentHeading({ entry, onShowAll }: { entry: CatalogEntry | undefined; onShowAll: (event: MouseEvent) => void }) {
   const title = entry?.[1] ?? "Component not found";
   return (
     <div className="catalog-heading">
@@ -120,7 +120,7 @@ function ComponentGuide({ entry, section, look, onShowAll }: {
   entry: CatalogEntry;
   section: PageSection | undefined;
   look: GalleryLook;
-  onShowAll: () => void;
+  onShowAll: (event: MouseEvent) => void;
 }) {
   const [id, name] = entry;
   const { docs, failed, retry } = useComponentDocs(id);
@@ -182,7 +182,7 @@ export function ComponentPage({ entry, ...props }: {
   entry: CatalogEntry | undefined;
   section: PageSection | undefined;
   look: GalleryLook;
-  onShowAll: () => void;
+  onShowAll: (event: MouseEvent) => void;
 }) {
   if (entry) return <ComponentGuide key={entry[0]} entry={entry} {...props} />;
   return <>
