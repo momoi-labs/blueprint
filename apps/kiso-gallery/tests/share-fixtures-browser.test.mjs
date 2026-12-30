@@ -23,10 +23,22 @@ after(async () => {
   if (server) await new Promise(resolve => server.httpServer.close(resolve));
 });
 
-test("the default look matches the fixture", async () => {
-  assert.deepEqual(await observe(browser, url, {}), fixture.base);
+const earlierVisit = { "kiso-theme": "system" };
+
+async function observeEarlierVisit(input) {
+  const seen = await observe(browser, url, { ...input, saved: earlierVisit });
+  if (!seen.storage["kiso-gallery-appearance"]) delete seen.storage["kiso-theme"];
+  return seen;
+}
+
+test("an earlier visit without a saved look matches the fixture", async () => {
+  assert.deepEqual(await observeEarlierVisit({}), fixture.base);
 });
 
 for (const { group, name, expected, ...input } of fixture.cases) {
-  test(`${group}: ${name}`, async () => assert.deepEqual(difference(fixture.base, await observe(browser, url, input)), expected));
+  const appliesCode = (input.look ?? input.code) !== undefined && group !== "invalid codes";
+  test(`${group}: ${name}`, async () => {
+    const seen = input.saved || appliesCode ? await observe(browser, url, input) : await observeEarlierVisit(input);
+    assert.deepEqual(difference(fixture.base, seen), expected);
+  });
 }

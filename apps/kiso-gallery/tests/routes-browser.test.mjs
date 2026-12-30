@@ -4,7 +4,7 @@ import { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { shareCode } from "../src/appearance-share.ts";
-import { appearanceDefaults } from "../src/appearance-settings.ts";
+import { legacyDefaults } from "../src/appearance-settings.ts";
 import { components, layouts, screens, terminals } from "./gallery-routes.mjs";
 import { test } from "./shard.mjs";
 
@@ -234,7 +234,7 @@ const kinds = [
 ];
 
 test("an appearance code applies on every type of route", () => {
-  const look = { ...appearanceDefaults, theme: "dark", accent: "teal", borderStyle: "manga" };
+  const look = { ...legacyDefaults, theme: "dark", accent: "teal", borderStyle: "manga" };
   return visit(async open => {
     for (const [hash, kind, landed = hash] of kinds) {
       const page = await open(hash);

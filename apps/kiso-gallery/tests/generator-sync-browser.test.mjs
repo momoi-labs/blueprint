@@ -319,7 +319,7 @@ test("Reset in theme clears both settings and projectConfig across theme and com
     assert.equal(await page.evaluate(() => localStorage.getItem("kiso-gallery-project-config")), null);
     assert.deepEqual(
       await page.evaluate(() => window.kisoAppearance.read()),
-      await page.evaluate(() => window.kisoAppearance.defaults),
+      await page.evaluate(() => window.kisoAppearance.firstVisitDefaults),
     );
 
     await page.evaluate(() => { window.location.hash = "#components/button"; });

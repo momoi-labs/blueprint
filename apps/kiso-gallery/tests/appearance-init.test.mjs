@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { appearanceDefaults, presetDefaults, randomAppearance } from "../src/appearance-settings.ts";
+import { firstVisitDefaults, legacyDefaults, presetDefaults, randomAppearance } from "../src/appearance-settings.ts";
 
 const source = readFileSync(new URL("../public/appearance-init.js", import.meta.url), "utf8");
 function boot(values = {}, blocked = false, phone = false) {
@@ -51,7 +51,7 @@ test("shadow migration preserves legacy elevation without rerunning Pixel size m
 const initialLook = { theme: "system", accent: "violet", neutral: "snes", primary: "accent", typeface: "inter", technicalText: "sans", controlStyle: "flat", progressStyle: "continuous", panelLabels: "none", chartPalette: "series", chartLine: "straight", chartFill: "none", chartLayout: "standard", chartLegend: "table", shadowStyle: "soft", borderStyle: "solid", cornerStyle: "rounded", cornerMarks: "none", cornerSize: "large", markSize: "medium", visualStyle: "default", appShell: "inset", headerVariant: "floating", headerSize: "default", headerWidth: "page", appShellOuter: "full", shellBottom: "default", shellBottomStyle: "none", shellRight: "default", brandBar: "separate", brandStripe: "accent", pageWidth: "contained", pageAlign: "center", frameScope: "all", markScope: "panels", shadowScope: "all", markClearance: "normal", backgroundStyle: "glow", backgroundStrength: "quiet", backgroundPlacement: "both", diagramBackgroundStyle: "inherit", diagramBackgroundStrength: "inherit", frameDetail: "medium", paperTone: "theme", chromeTone: "surface", panelFill: "glass", outerBorderStyle: "none", outerCornerStyle: "square", outerCornerMarks: "none", outerShadowStyle: "none", phoneBackgroundStyle: "inherit", phoneBorderStyle: "inherit", phoneCornerStyle: "inherit", phoneCornerMarks: "inherit", phonePanelFill: "inherit", phoneShadowStyle: "inherit", landingBands: "full" };
 
 test("appearance and preset defaults match the complete 6e814f70 settings", () => {
-  assert.deepEqual(appearanceDefaults, initialLook);
+  assert.deepEqual(legacyDefaults, initialLook);
   assert.deepEqual(presetDefaults, {
     ...initialLook,
     neutral: "warm", shadowStyle: "none", cornerStyle: "pixel", cornerMarks: "ticks", cornerSize: "small",
@@ -61,11 +61,65 @@ test("appearance and preset defaults match the complete 6e814f70 settings", () =
   });
 });
 
-test("new visits use the approved SNES settings before React starts", () => {
-  const { api, dataset } = boot();
-  assert.deepEqual(JSON.parse(JSON.stringify(api.read())), initialLook);
-  const { theme, phoneBackgroundStyle, phoneBorderStyle, phoneCornerStyle, phoneCornerMarks, phonePanelFill, phoneShadowStyle, ...attributes } = initialLook;
-  assert.deepEqual(dataset, attributes);
+const plain = value => JSON.parse(JSON.stringify(value));
+const shownAttributes = look => {
+  const { theme, ...rest } = look;
+  return { ...Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith("phone"))), ...(theme === "system" ? {} : { theme }) };
+};
+
+test("the first-visit look is Kiso classic, violet and system", () => {
+  assert.deepEqual(firstVisitDefaults, {
+    ...presetDefaults,
+    theme: "system", accent: "violet", neutral: "warm", technicalText: "sans",
+    shadowStyle: "soft", borderStyle: "solid", cornerStyle: "square", cornerSize: "medium",
+    visualStyle: "default", appShell: "default", frameScope: "panels", backgroundStyle: "solid", panelFill: "solid",
+  });
+});
+
+test("new visits use Kiso classic before React starts", () => {
+  const { api, dataset, storage } = boot();
+  assert.deepEqual(plain(api.read()), firstVisitDefaults);
+  assert.deepEqual(plain(api.firstVisitDefaults), firstVisitDefaults);
+  assert.deepEqual(dataset, shownAttributes(firstVisitDefaults));
+  assert.equal(storage.size, 0, "Reading the first look saves nothing");
+});
+
+test("a first visit then one change keeps the rest of Kiso classic after a reload", () => {
+  for (const change of [{ theme: "dark" }, { accent: "teal" }, { cornerStyle: "rounded" }]) {
+    const { api, storage } = boot();
+    const next = { ...firstVisitDefaults, ...change };
+    api.save({ ...api.read(), ...change });
+    const reloaded = boot(Object.fromEntries(storage));
+    assert.deepEqual(plain(reloaded.api.read()), next);
+    assert.deepEqual(reloaded.dataset, shownAttributes(next));
+  }
+});
+
+test("a complete saved look keeps every value", () => {
+  const look = { ...legacyDefaults, theme: "light", accent: "gold", cornerStyle: "asym", backgroundStyle: "grid", shadowStyle: "hard" };
+  for (const saved of [look, legacyDefaults, firstVisitDefaults]) {
+    const { api, dataset } = boot({ "kiso-theme": saved.theme, "kiso-accent": saved.accent, "kiso-gallery-appearance": JSON.stringify({ ...saved, version: 3 }) });
+    assert.deepEqual(plain(api.read()), saved);
+    assert.deepEqual(dataset, shownAttributes(saved));
+  }
+});
+
+test("any earlier saved value fills the rest from the frozen SNES settings", () => {
+  for (const [values, expected] of [
+    [{ "kiso-theme": "dark" }, { theme: "dark" }],
+    [{ "kiso-accent": "teal" }, { accent: "teal" }],
+    [{ "kiso-theme": "no-such-theme" }, {}],
+    [{ "kiso-gallery-appearance": JSON.stringify({ version: 3, accent: "gold" }) }, { accent: "gold" }],
+    [{ "kiso-gallery-appearance": JSON.stringify({ version: 3, accent: "gold", cornerStyle: "no-such-corner" }) }, { accent: "gold" }],
+    [{ "kiso-gallery-appearance": JSON.stringify({ accent: "gold" }) }, { accent: "gold", shadowStyle: "auto" }],
+    [{ "kiso-gallery-appearance": "{broken" }, {}],
+    [{ "kiso-gallery-project-config": "{}" }, {}],
+  ]) {
+    const { api, dataset } = boot(values);
+    const look = { ...legacyDefaults, ...expected };
+    assert.deepEqual(plain(api.read()), look, JSON.stringify(values));
+    assert.deepEqual(dataset, shownAttributes(look));
+  }
 });
 
 test("random appearances preserve theme and produce supported frame combinations", () => {
