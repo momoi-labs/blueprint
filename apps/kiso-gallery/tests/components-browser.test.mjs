@@ -254,12 +254,12 @@ const reveal = {
   }),
 };
 const stage = ".demo-control-bar, .catalog-preview details.catalog-code { display: none !important } .catalog-header { visibility: hidden !important }";
+const freeze = "*, *::before, *::after { animation: none !important; transition: none !important } :is(.table-scroll, .chart-table-scroll, .diagram-scroll, .steps-list) { mask-image: none !important }";
 
 async function drawn(page, id) {
   const curtain = await page.addStyleTag({ content: stage });
   await page.mouse.move(1, 1);
   await page.evaluate(() => document.activeElement?.blur());
-  await reveal[id]?.(page);
   await show[id]?.(page);
   const endless = await page.evaluate(async () => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -268,18 +268,22 @@ async function drawn(page, id) {
     return document.getAnimations().filter(animation => animation.effect.getTiming().iterations === Infinity)
       .map(animation => `${animation.animationName} ${animation.effect.pseudoElement ?? ""}`).sort().join();
   });
+  const still = await page.addStyleTag({ content: freeze });
+  await reveal[id]?.(page);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const options = { animations: "disabled" };
   const take = async () => {
     const picture = await (show[id] ? page.screenshot(options) : page.locator(".catalog-preview").screenshot(options));
     return { picture: picture.toString("base64"), endless };
   };
   let look = await take();
-  for (let still = false, tries = 0; !still && tries < 20; tries++) {
+  for (let settled = false, tries = 0; !settled && tries < 20; tries++) {
     const next = await take();
-    still = await alike(page, look, next);
+    settled = await alike(page, look, next);
     look = next;
   }
   await hide[id]?.(page);
+  await still.evaluate(element => element.remove());
   await curtain.evaluate(element => element.remove());
   return look;
 }
