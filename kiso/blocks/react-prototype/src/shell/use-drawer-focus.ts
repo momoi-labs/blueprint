@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent, type RefObject } from "react";
-import { focusHeading } from "./use-route-focus";
+import { focusPage } from "./use-route-focus";
 
 export function useDrawerFocus(content: RefObject<HTMLElement | null>, onClose: () => void) {
   const chosen = useRef(false);
@@ -16,7 +16,7 @@ export function useDrawerFocus(content: RefObject<HTMLElement | null>, onClose: 
       event.preventDefault();
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      focusHeading(content.current, { preventScroll: true });
+      focusPage(content.current, { preventScroll: true });
     },
   };
 }

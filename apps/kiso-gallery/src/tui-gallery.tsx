@@ -392,6 +392,7 @@ export function TuiGallery({
       aria-roledescription="terminal screen"
       tabIndex={0}
       data-keeps-focus
+      data-route-focus
       aria-label={`${page.name}, ${state.label}: the tui-kiso gallery at ${width} by ${height}`}
       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight j k g"
       onKeyDown={onKeyDown}
