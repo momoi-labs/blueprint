@@ -1,0 +1,25 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab, diagram
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/diagram']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-diagram, cancel-in-progress: true }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env: { PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+          fail-on-cache-miss: true
+      - run: npm run build:gallery > /dev/null
+      - run: node lab/diagram-probe.mjs
