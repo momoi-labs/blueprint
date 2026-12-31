@@ -1,0 +1,126 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+permissions:
+  contents: read
+concurrency:
+  group: ci-lab
+  cancel-in-progress: true
+jobs:
+  prep:
+    name: Prep (cache node_modules and builds)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: nm
+        uses: actions/cache@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}" }
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - run: npm run build:gallery
+      - run: node scripts/build-fixtures.mjs
+      - run: tar --zstd -cf dist.tzst apps/kiso-gallery/dist packages/*/dist scripts/fixtures/dist && ls -la dist.tzst
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist.tzst, compression-level: 0 }
+  suite:
+    name: "${{ matrix.kind }} ${{ matrix.shard }} c${{ matrix.c }} ${{ matrix.browser }}"
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        kind: [gallery]
+        shard: ['1/4', '3/4']
+        c: [1, 2, 4, 8]
+        browser: [chrome]
+        include:
+          - { kind: gallery, shard: 1/4, c: 2, browser: bundled }
+          - { kind: gallery, shard: 1/4, c: 4, browser: bundled }
+          - { kind: gallery, shard: 2/4, c: 2, browser: chrome }
+          - { kind: gallery, shard: 4/4, c: 2, browser: chrome }
+          - { kind: gallery, shard: 2/4, c: 4, browser: chrome }
+          - { kind: gallery, shard: 4/4, c: 4, browser: chrome }
+          - { kind: fixtures, shard: 1/2, c: 2, browser: chrome }
+          - { kind: fixtures, shard: 2/2, c: 2, browser: chrome }
+          - { kind: fixtures, shard: 1/2, c: 4, browser: chrome }
+          - { kind: fixtures, shard: 2/2, c: 4, browser: chrome }
+    env:
+      KISO_FULL_SWEEP: '0'
+      KISO_TEST_SHARD: ${{ matrix.kind == 'gallery' && matrix.shard || '1/1' }}
+      PLAYWRIGHT_MODULE: ${{ matrix.browser == 'chrome' && format('{0}/lab/pw-chrome.mjs', github.workspace) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
+      - run: tar --zstd -xf dist.tzst
+      - if: matrix.browser == 'bundled'
+        run: npx playwright install --with-deps chromium
+      - name: Suite
+        run: |
+          [ -n "$PLAYWRIGHT_MODULE" ] || unset PLAYWRIGHT_MODULE
+          node lab/run.mjs --out=result.json --kind=${{ matrix.kind }} --concurrency=${{ matrix.c }} --shard=${{ matrix.shard }}
+      - run: echo "name=r-${{ matrix.kind }}-$(echo ${{ matrix.shard }} | tr / of)-c${{ matrix.c }}-${{ matrix.browser }}" >> "$GITHUB_OUTPUT"
+        id: n
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ steps.n.outputs.name }}", path: result.json }
+  probe:
+    name: Style cost probe
+    needs: prep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
+      - run: tar --zstd -xf dist.tzst
+      - run: node lab/has-probe.mjs
+        env: { PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs" }
+  bombadil:
+    name: Bombadil on the gallery
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
+      - run: tar --zstd -xf dist.tzst
+      - run: |
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && npm init -y >/dev/null && npm install --no-audit --no-fund @antithesishq/bombadil@0.9.0
+          ls node_modules/@antithesishq/bombadil node_modules/@antithesishq/bombadil/*/ | head -60
+          npx bombadil test --help
+      - run: |
+          (cd apps/kiso-gallery/dist && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 1
+          cd "$RUNNER_TEMP/b"
+          for i in 1 2; do npx bombadil test 'http://127.0.0.1:4173/' --headless --no-sandbox --time-limit 45s --output-path out$i > log$i.txt 2>&1; echo "exit $?"; tail -40 log$i.txt | cut -c1-400; wc -l out$i/trace.jsonl; du -sh out$i; done
+  rust:
+    name: "Rust ${{ matrix.v }}"
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { v: [cold] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo --version; nproc
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            crates/*/target
+          key: lab-rust-1-${{ hashFiles('crates/**') }}
+      - run: time cargo test --manifest-path crates/kiso-tokens/Cargo.toml
+      - run: time cargo clippy --manifest-path crates/kiso-core/Cargo.toml --all-targets -- -D warnings
+      - run: time cargo test --manifest-path crates/kiso-core/Cargo.toml
+      - run: time cargo clippy --manifest-path crates/tui-kiso/Cargo.toml --all-targets -- -D warnings
+      - run: time cargo test --manifest-path crates/tui-kiso/Cargo.toml
+      - run: time cargo build --release --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery --example screens
+      - run: time crates/tui-kiso/target/release/examples/gallery --json "$RUNNER_TEMP/g.json"
+      - run: time crates/tui-kiso/target/release/examples/screens --json "$RUNNER_TEMP/s.json"
+      - run: time crates/tui-kiso/target/release/examples/screens --graphics-snapshots "$RUNNER_TEMP/px"
+      - run: du -sh crates/*/target ~/.cargo/registry
