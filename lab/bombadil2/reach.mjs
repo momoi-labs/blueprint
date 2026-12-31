@@ -1,7 +1,8 @@
 // Counts, from recorded traces, how often each rule was reached, and checks the
 // rules again outside Bombadil. Usage: node reach.mjs PAGE trace.bin...
 import { execFileSync } from 'node:child_process';
-import { state, step } from './rules.ts';
+import { clean, state as raw, step } from './rules.ts';
+const state = Object.fromEntries(Object.entries(raw).map(([k, f]) => [k, s => clean(k, s) || f(s)]));
 const [page, ...files] = process.argv.slice(2);
 const find = o => { if (!o || typeof o !== 'object') return null; if ('vw' in o && 'dlg' in o && 'combos' in o) return o; for (const v of Object.values(o)) { const f = find(v); if (f) return f; } return null; };
 const time = o => { for (const [k, v] of Object.entries(o ?? {})) { if (/^time(stamp)?/.test(k) && typeof v === 'number') return v; if (v && typeof v === 'object' && !Array.isArray(v)) { const t = time(v); if (t) return t; } } return null; };
@@ -27,7 +28,7 @@ for (const f of files) {
     try { if (r.when && !r.when(a, b)) continue; reach[rule] = (reach[rule] ?? 0) + 1; if (r.ok(a, b, b)) continue;
       if (!r.now) { while (j < s.length && sec(s[j].t) - sec(s[i].t) <= 1 && !r.ok(a, b, s[j].s)) j++; if (j >= s.length || r.ok(a, b, s[j].s)) continue; }
     } catch (e) { note(rule, i, 'throws ' + e.message); continue; }
-    note(rule, i, JSON.stringify({ last: b.last, was: a.act?.k, now: b.act?.k, then: s[j].s.act?.k, outs: [a.outs, b.outs], lists: [a.lists.map(l => l.opts.map(o => (o.act ? '>' : '') + o.t).slice(0, 9)), b.lists.map(l => l.opts.map(o => (o.act ? '>' : '') + o.t).slice(0, 9))], dlg: [a.dlg.length, b.dlg.length, s[j].s.dlg.length], combos: [a.combos.map(c => c.val), s[j].s.combos.map(c => c.val)] }).slice(0, 900));
+    note(rule, i, JSON.stringify({ last: b.last, was: a.act?.k, now: b.act?.k, then: s[j].s.act?.k, outs: [a.outs, b.outs], lists: [a.lists.map(l => l.opts.map(o => (o.act ? '>' : '') + o.t).slice(0, 9)), b.lists.map(l => l.opts.map(o => (o.act ? '>' : '') + o.t).slice(0, 9))], dlg: [a.dlg.length, b.dlg.length, s[j].s.dlg.length], checks: s[j].s.checks.filter(c => c.r === "radio").map(c => (c.foc ? ">" : "") + c.n.slice(0, 12) + (c.on ? "*" : "") + (c.dis ? "!" : "") + c.g), combos: [a.combos.map(c => c.val), s[j].s.combos.map(c => c.val)] }).slice(0, 900));
   }
 }
 if (process.env.SAMPLE) console.log('SAMPLE', sample);

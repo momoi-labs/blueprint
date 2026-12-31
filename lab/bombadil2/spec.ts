@@ -1,7 +1,7 @@
 import { always, eventually, next } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
 import { snapshot } from "./snapshot.ts";
-import { state, step } from "./rules.ts";
+import { clean, state, step } from "./rules.ts";
 export { play } from "./actions.ts";
 export { noUncaughtExceptions, noUnhandledPromiseRejections, noConsoleErrors } from "@antithesishq/bombadil/browser/defaults/properties";
 const S = extract(snapshot);

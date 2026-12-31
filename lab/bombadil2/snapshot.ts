@@ -9,6 +9,7 @@ export function snapshot({ document, window, lastAction }: any) {
   const name = (e: Element | null): string => {
     if (!e) return "";
     const labels = (e as HTMLInputElement).labels;
+    if (e.tagName === "INPUT" && ["button", "submit", "reset"].includes((e as any).type)) return cut((e as any).value);
     return cut(e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") && byIds(e.getAttribute("aria-labelledby"))) || (labels?.length ? [...labels].map(l => l.textContent).join(" ") : "")
       || (["INPUT", "TEXTAREA"].includes(e.tagName) ? e.getAttribute("placeholder") : e.textContent) || e.getAttribute("title"));
   };
@@ -31,9 +32,9 @@ export function snapshot({ document, window, lastAction }: any) {
   const opts = (l: Element): Opt[] => all('[role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]', l).filter(shown).slice(0, 40).map(o => ({
     t: optLabel(o), sel: (o.getAttribute("aria-selected") ?? o.getAttribute("aria-checked")) === "true", dis: disabled(o),
     act: adId ? o.id === adId : o === active || o.contains(active) || o.hasAttribute("data-highlighted") || (o.dataset.active !== undefined && o.dataset.active !== "false") }));
-  const lists = all('[role="listbox"], [role="menu"]').filter(e => shown(e) && e.dataset.state !== "closed").map(l => ({ k: key(l), n: name(l), rect: rect(l.closest("[data-radix-popper-content-wrapper]") ?? l), pop: getComputedStyle(l.closest("[data-radix-popper-content-wrapper]") ?? l).position !== "static",
+  const lists = all('[role="listbox"], [role="menu"]').filter(e => shown(e) && e.dataset.state !== "closed").map(l => ({ k: key(l), n: name(l), rect: rect(l.closest("[data-radix-popper-content-wrapper]") ?? l), pop: (wr => getComputedStyle(wr ?? l).position !== "static" && !(wr && l.closest('[role="dialog"]') && wr.contains(l.closest('[role="dialog"]'))))(l.closest("[data-radix-popper-content-wrapper]")),
     foc: l === active || l.contains(active), busy: l.getAttribute("aria-busy") === "true", opts: opts(l), id: l.id }));
-  const combos = all('[role="combobox"], [aria-haspopup="listbox"]').filter(shown).map(c => ({ k: key(c), n: name(c), val: "value" in c ? String((c as any).value) : cut(c.textContent), exp: c.getAttribute("aria-expanded") === "true" || (c.getAttribute("aria-expanded") === null && !!c.getAttribute("aria-controls")), text: "value" in c,
+  const combos = all('[role="combobox"], [aria-haspopup="listbox"]').filter(shown).map(c => ({ k: key(c), n: name(c), val: c.tagName !== "BUTTON" && "value" in c ? String((c as any).value) : cut(c.textContent), exp: c.getAttribute("aria-expanded") === "true" || (c.getAttribute("aria-expanded") === null && !!c.getAttribute("aria-controls")), text: c.tagName === "INPUT",
     list: c.getAttribute("aria-controls"), foc: c === active, dis: disabled(c), inv: c.getAttribute("aria-invalid") === "true", ro: (c as any).readOnly === true }));
   const outs: Record<string, string> = {};
   for (const o of all('output[aria-label], [role="status"][aria-label]')) outs[o.getAttribute("aria-label")!] = cut(o.textContent, 2000);
@@ -68,7 +69,11 @@ export function snapshot({ document, window, lastAction }: any) {
   const side = d.querySelector<HTMLElement>('[data-slot="sidebar"]');
   const log = d.querySelector<HTMLElement>('[data-slot="log-view"] , .log-view, .log');
   const scroller = log && ([log, ...all("*", log)] as HTMLElement[]).find(e => /auto|scroll/.test(getComputedStyle(e).overflowY));
+  // Drags over a range chart since the last one that selected something.
+  const picked = JSON.stringify(w.selections ?? "");
+  if (w.__p !== picked) { w.__p = picked; w.__d = 0; } else if (lastAction && typeof lastAction === "object" && "MouseDrag" in lastAction && all(".chart-plot[data-range-select]").some(p => { const r = p.getBoundingClientRect(), f = lastAction.MouseDrag.from; return f.x > r.left && f.x < r.right && f.y > r.top && f.y < r.bottom; })) w.__d++;
   return {
+    page: (w.location.pathname.split("/").pop() + w.location.search) as string, drags: (w.__d ?? 0) as number,
     vw: w.innerWidth as number, over: Math.round(root.scrollWidth - w.innerWidth), hash: w.location.hash as string,
     act: active && active !== d.body ? { k: key(active), n: name(active), r: role(active), hid: !!active.closest('[inert], [aria-hidden="true"]') || !shown(active) && active.tagName !== "INPUT", dis: disabled(active), dlg: dialogs.findIndex(x => x.contains(active)), ed: (active as any).isContentEditable || ["textbox", "combobox", "searchbox", "spinbutton"].includes(role(active)) && "value" in active, ad: adId ? !!d.getElementById(adId) : null } : null,
     portal: !!active?.closest('[role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]'),
@@ -80,6 +85,7 @@ export function snapshot({ document, window, lastAction }: any) {
     side: side ? { coll: side.dataset.collapsed === "true", w: Math.round(side.getBoundingClientRect().width), vis: shown(side) } : null,
     log: scroller ? { top: Math.round(scroller.scrollTop), max: Math.round(scroller.scrollHeight - scroller.clientHeight) } : null,
     charts: all(".chart-plot").slice(0, 4).map(p => { const c = p.closest("[id]") ?? p.parentElement!; return { id: c.id, rect: rect(p), pin: c.querySelectorAll(".chart-pin-readout").length, mark: c.querySelectorAll(".chart-sync-marker line").length, band: p.querySelectorAll(".chart-range-band:not([hidden])").length, pinText: cut(c.querySelector(".chart-pin-readout strong")?.textContent), sel: p.hasAttribute("data-range-select") }; }),
+    began: (w.__none ||= !dialogs.length) as boolean, media: !!w.audios,
     playing: w.audios ? w.audios.filter((a: any) => a.dataset.playing === "true").map((a: any) => w.sources[a.src]) : [],
     files: all('input[type="file"]').map(f => ({ id: f.id, dis: disabled(f), mul: (f as any).multiple })),
     chips: all(".chip").filter(shown).map(c => cut(c.textContent)),

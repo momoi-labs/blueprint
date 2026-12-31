@@ -1,7 +1,7 @@
 // What Bombadil may do: its own clicks, scrolls and hovers, plus the keyboard
 // and pointer moves today's interaction tests use.
 import { actions, extract, weighted, registerCustomAction } from "@antithesishq/bombadil/browser";
-import { clicks, hovers, inputs, scroll, waitOnce } from "@antithesishq/bombadil/browser/defaults/actions";
+import { clicks, hovers, scroll, waitOnce } from "@antithesishq/bombadil/browser/defaults/actions";
 
 const at = extract(({ document }) => {
   const seen = (e: Element) => (e as any).checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -30,7 +30,7 @@ const keys = actions(() => {
   if (s.typing) out.push(press(8), press(46));
   return out;
 });
-const words = actions(() => at.current.typing ? [...at.current.words, "mem", "node", "status:", "lag > 5", "1h", "12"].map(w => ({ TypeText: { text: { CharSet: [{ Literal: w }] } } })) : []);
+const words = actions(() => at.current.typing ? [...at.current.words, "mem", "node", "status:", "lag > 5", "1h", "12"].map(w => ({ TypeText: { text: { CharSet: [{ Literal: w }] } } })).concat([{ TypeText: { text: { Regexp: "[a-zé]{1,6}( [a-z*`]{1,5})?" } } } as any]) : []);
 const drags = actions(() => [
   ...at.current.seps.flatMap(b => [-160, -40, 60, 200].map(d => ({ MouseDrag: { from: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, to: { x: b.x + b.w / 2 + d, y: b.y + b.h / 2 }, steps: 6, delayMillis: 8 } }))),
   ...at.current.charts.flatMap(b => [[0.25, 0.6], [0.7, 0.3]].map(([p, q]) => ({ MouseDrag: { from: { x: b.x + b.w * p, y: b.y + b.h / 2 }, to: { x: b.x + b.w * q, y: b.y + b.h / 2 }, steps: 6, delayMillis: 8 } }))),
@@ -43,4 +43,4 @@ const clickAt = registerCustomAction("clickAt", async (document, window, x: numb
 });
 const viewports = actions(() => [320, 390, 800, 1280].map(width => ({ SetViewport: { width, height: 900 } })));
 const files = actions(() => at.current.files ? [["/tmp/kiso/a.txt"], ["/tmp/kiso/b.png"], ["/tmp/kiso/c.zip"], ["/tmp/kiso/a.txt", "/tmp/kiso/b.png"]].map(f => ({ SetFileInputFiles: { selector: 'input[type="file"]:not([disabled])', files: f } })) : []);
-export const play = weighted([[10, clicks], [12, keys], [3, inputs], [3, words], [2, hovers], [2, scroll], [2, waitOnce], [2, drags], [2, chartPoints], [1, viewports], [1, files]]);
+export const play = weighted([[10, clicks], [12, keys], [5, words], [2, hovers], [2, scroll], [2, waitOnce], [2, drags], [2, chartPoints], [1, viewports], [1, files]]);

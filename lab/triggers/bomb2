@@ -1,9 +1,10 @@
-base1|30|15|combobox settings settings?view=sidebar|TAILN=60 SHOW=3
-base2|30|15|nested-dialog guided-inputs chart-sync|SHOW=3
-base3|30|15|chip-input chip-input?mode=keyboard filter-input markdown-editor|SHOW=3
-base4|30|15|selection-controls selection-controls?pagination selection-controls?split media-preview|SHOW=3
-base5|30|15|chart-details chart-details?mode=select chart-range dashboard-expand?controls=1&dynamic=1|SHOW=3
-base6|30|15|sidebar pane-grid scope-switcher time-range-live|SHOW=3
-base7|30|15|app-shell-phone?action&bottom&more app-shell-phone?sidebar&more&form password-input code-block|SHOW=3
-base8|30|15|log-virtualization lifecycle tabs-sections inline-fields|SHOW=3
-base9|30|15|theme-selector dialog-scroll log-contrast|SHOW=3
+base1|45|20|combobox settings settings?view=sidebar|SHOW=3
+base2|45|20|nested-dialog guided-inputs chart-sync|SHOW=3
+base3|45|20|chip-input chip-input?mode=keyboard filter-input markdown-editor|SHOW=3
+base4|45|20|selection-controls selection-controls?pagination selection-controls?split media-preview|SHOW=3
+base5|45|20|chart-details chart-details?mode=select chart-range dashboard-expand?controls=1&dynamic=1|SHOW=3
+base6|45|20|sidebar pane-grid scope-switcher time-range-live|SHOW=3
+base7|45|20|app-shell-phone?action&bottom&more app-shell-phone?sidebar&more&form password-input code-block|SHOW=3
+base8|45|20|log-virtualization lifecycle tabs-sections inline-fields|SHOW=3
+base9|45|20|theme-selector dialog-scroll log-contrast|SHOW=3
+
