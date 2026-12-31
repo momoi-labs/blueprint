@@ -6,7 +6,7 @@ on:
     paths: ['lab/triggers/bomb2']
 permissions:
   contents: read
-concurrency: { group: ci-lab-bomb2, cancel-in-progress: true }
+concurrency: { group: "ci-lab-bomb2-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   list:
     runs-on: ubuntu-latest

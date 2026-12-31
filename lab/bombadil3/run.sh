@@ -7,7 +7,7 @@ for page in "$@"; do
   n=$((n+1))
   name=${page%%\?*}; q=${page#"$name"}; d=out/$(echo "$page" | tr -c 'a-z0-9\n' _)$n; mkdir -p $d
   s=$(date +%s.%N)
-  npx bombadil browser fuzz "http://127.0.0.1:4173/scripts/fixtures/$name.html$q" spec.ts --headless --no-sandbox --no-screenshots --chrome-variant headless-shell --instrument-javascript inline --width 1280 --height 900 --parallelism $P --swarm --time-limit-fuzz ${T}s --time-limit-run ${R}s --output-path $d/r.bin $EXTRA > $d/log.txt 2>&1
+  npx bombadil browser fuzz "http://127.0.0.1:4173/scripts/fixtures/$name.html$q" spec.ts --headless --no-sandbox --no-screenshots --chrome-variant headless-shell --instrument-javascript inline --width 1280 --height 900 --parallelism $P --time-limit-fuzz ${T}s --time-limit-run ${R}s --output-path $d/r.bin $EXTRA > $d/log.txt 2>&1
   code=$?
   echo "RUN $page exit=$code wall=$(echo "$(date +%s.%N) - $s" | bc)"
   grep -oE '^[A-Za-z]+ was violated|[A-Za-z]+ was violated' $d/log.txt | sort | uniq -c | sed "s|^|VIOL $page |"
