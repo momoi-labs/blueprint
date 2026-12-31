@@ -24,5 +24,6 @@ const out = { opt, wall: (Date.now() - t0) / 1000, busy: +busy.toFixed(3), minMe
 writeFileSync(opt.out ?? 'lab-result.json', JSON.stringify(out));
 const { tests, failures, ...summary } = out;
 console.log(JSON.stringify(summary));
+if (opt.list) for (const [file, name, ms, ok] of tests) console.log(`T|${ok}|${ms}|${file}|${name}`);
 for (const f of failures) console.log(`LABFAIL [${f.file}] ${f.name} :: ${f.error.split('\n')[0]}`);
 process.exit(0);

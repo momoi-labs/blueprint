@@ -28,7 +28,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/lab/bombadil/spec.ts" .
           (cd "$GITHUB_WORKSPACE/apps/kiso-gallery/dist" && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 1
-          npx bombadil browser test 'http://127.0.0.1:4173/#${{ matrix.page }}' spec.ts --headless --no-sandbox --no-screenshots --time-limit 60s --output-path out.bin > log.txt 2>&1; echo "exit $?"
+          npx bombadil browser test 'http://127.0.0.1:4173/#${{ matrix.page }}' spec.ts --headless --no-sandbox --no-screenshots --time-limit 60s --output-path out.bin > log.txt 2>&1 || echo "exit $?"
           grep -vE '^\s*$' log.txt | cut -c1-600 | tail -90
           ls -la out.bin
           npx bombadil trace --help | head -20
