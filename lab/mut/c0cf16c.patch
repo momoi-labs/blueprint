@@ -1,0 +1,263 @@
+diff --git a/kiso/ui.css b/kiso/ui.css
+index 14d71c0..b9f72ee 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -2679,10 +2679,6 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+ [data-mark-size="small"] { --corner-mark-tick: 2px; --corner-mark-gap: 2px; }
+ [data-mark-size="medium"] { --corner-mark-tick: 4px; --corner-mark-gap: 2px; }
+ [data-mark-size="large"] { --corner-mark-tick: 8px; --corner-mark-gap: 2px; }
+-:where(:root, [data-slot="app-shell-main"]) {
+-  --mark-scale: var(--mark-dpr, 1);
+-  --mark-stroke: calc(max(1px, round(1px * var(--mark-scale), 1px)) / var(--mark-scale));
+-}
+ [data-corner-marks],
+ :where([data-outer-corner-marks]:not([data-outer-corner-marks="inherit"])) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) {
+   --corner-mark: 1;
+@@ -2705,9 +2701,6 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+ :where([data-outer-corner-marks="none"]) :where(.app-shell:not(.app-shell .app-shell):is([data-variant="inset"], :where([data-app-shell="inset"]) :not([data-variant]))) > :is(main, [data-slot="app-shell-main"]) { --corner-mark: 0; }
+ :where(.card, .dialog, .table-wrap, .logview, .marked, .palette, pre, .code-block, main, [data-slot="app-shell-main"], .radio-item, .file-dropzone) {
+   --mark-edge-top: 1; --mark-edge-right: 1; --mark-edge-bottom: 1; --mark-edge-left: 1;
+-  --mark-end-top: var(--mark-edge-top); --mark-end-right: var(--mark-edge-right);
+-  --mark-end-bottom: var(--mark-edge-bottom); --mark-end-left: var(--mark-edge-left);
+-  --mark-gutter-top: 0px; --mark-gutter-right: 0px; --mark-gutter-bottom: 0px; --mark-gutter-left: 0px;
+   --mark-shift-top: 0px; --mark-shift-right: 0px; --mark-shift-bottom: 0px; --mark-shift-left: 0px;
+ }
+ .app-shell:not(.app-shell .app-shell) > :is(main, [data-slot="app-shell-main"])::after { --mark-reach-limit: var(--app-shell-outer, 0px); }
+@@ -2723,26 +2716,26 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+      offset to 0 so each corner's two lines meet in an L. */
+   --mark-sheet: calc(var(--appearance-sheet, 0) * var(--appearance-mark-sheet, 1));
+   --mark-rule: calc(var(--mark-sheet) * var(--appearance-mark-rule, 1) * (1 - var(--appearance-mark-offset-scale, 1)) * var(--marks-visible));
+-  --mark-length: calc((1 - var(--mark-rule)) * round((var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)) * var(--mark-scale), 1px) / var(--mark-scale));
+-  --mark-offset: calc(var(--appearance-mark-offset-scale, 1) * round((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--mark-scale), 1px) / var(--mark-scale));
+-  --mark-edges: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * var(--appearance-mark-rule, 1));
++  --mark-length: calc((1 - var(--mark-rule)) * (var(--corner-mark-tick) + var(--appearance-mark-length-extra, 0px)));
++  --mark-offset: calc((var(--corner-mark-tick) + var(--corner-mark-gap)) * var(--appearance-mark-offset-scale, 1));
++  --mark-edges: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1));
+   background-size:
+-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left)))) var(--mark-stroke),
+-    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top)))),
+-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right)))) var(--mark-stroke),
+-    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-top)))),
+-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-left)))) var(--mark-stroke),
+-    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom)))),
+-    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-right)))) var(--mark-stroke),
+-    var(--mark-stroke) calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-end-bottom))));
+-  --mark-join: calc(var(--mark-edges) * (var(--mark-offset) + var(--mark-stroke) - var(--mark-length)));
++    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1)))) 1px,
++    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1)))),
++    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1)))) 1px,
++    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-top, 1)))),
++    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-left, 1)))) 1px,
++    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1)))),
++    calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-right, 1)))) 1px,
++    1px calc(var(--mark-length) * (1 - var(--mark-edges) * (1 - var(--mark-edge-bottom, 1))));
++  --mark-join: calc(var(--mark-sheet) * var(--appearance-mark-offset-scale, 1) * (var(--corner-mark-gap) + 1px));
+   background-position:
+-    left var(--mark-join) top calc(var(--mark-offset) + var(--mark-gutter-left)),
+-    left calc(var(--mark-offset) + var(--mark-gutter-top)) top var(--mark-join),
+-    right var(--mark-join) top calc(var(--mark-offset) + var(--mark-gutter-right)),
++    left var(--mark-join) top var(--mark-offset),
++    left var(--mark-offset) top var(--mark-join),
++    right var(--mark-join) top var(--mark-offset),
+     right var(--mark-offset) top var(--mark-join),
+     left var(--mark-join) bottom var(--mark-offset),
+-    left calc(var(--mark-offset) + var(--mark-gutter-bottom)) bottom var(--mark-join),
++    left var(--mark-offset) bottom var(--mark-join),
+     right var(--mark-join) bottom var(--mark-offset),
+     right var(--mark-offset) bottom var(--mark-join);
+   /* Marks that are off (`--corner-mark: 0`) also collapse the inset to 0, so
+@@ -2753,9 +2746,9 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+      one shape. */
+   /* Styles give their anchor as parts of the tick and gap, so it follows the
+      mark size and grid gap of the region the panel sits in. */
+-  --mark-anchor: calc(var(--mark-edges) * var(--mark-offset) + (1 - var(--mark-rule) - var(--mark-edges)) * (var(--appearance-mark-anchor-tick, 1) * var(--corner-mark-tick) + var(--appearance-mark-anchor-gap, 1) * var(--corner-mark-gap) + var(--appearance-mark-anchor, 0px)));
++  --mark-anchor: calc((1 - var(--mark-rule)) * (var(--appearance-mark-anchor-tick, 1) * var(--corner-mark-tick) + var(--appearance-mark-anchor-gap, 1) * var(--corner-mark-gap) + var(--appearance-mark-anchor, 0px)));
+   --mark-reach: calc((1 - var(--mark-sheet)) * (var(--appearance-effect-clearance, 0px) + var(--appearance-cast-clearance, 0px) - var(--appearance-mark-inset, calc(-1 * (var(--corner-mark-tick) + var(--corner-mark-gap))))) + var(--mark-sheet) * (var(--presentation-grid-gap) / 2 + var(--mark-frame, 1px) + var(--mark-anchor)));
+-  --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px + var(--mark-edges) * (var(--mark-stroke) - 1px));
++  --mark-reach-start: calc(var(--mark-reach) + var(--mark-sheet) * 1px);
+   --mark-reach-end: calc(var(--marks-visible, 1) * min(var(--mark-reach), var(--mark-reach-limit, 100vw)));
+   --mark-reach-near: calc(var(--marks-visible, 1) * min(var(--mark-reach-start), var(--mark-reach-limit, 100vw)));
+   /* Sheet brackets are the outline, cut to arms by the mask. A
+@@ -2764,19 +2757,13 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+      plus a size that holds one snapped border, and the lines of two neighbours
+      land on the same device pixels at any pixel ratio. */
+   box-sizing: content-box;
+-  --mark-border: calc(var(--mark-edges) * var(--marks-visible) * var(--mark-frame, 1px));
+-  margin: auto;
+   top: calc(var(--mark-rule) * 1px - var(--mark-reach-near) - var(--mark-shift-top, 0px));
+   left: calc(var(--mark-rule) * 1px - var(--mark-reach-near) - var(--mark-shift-left, 0px));
+-  bottom: calc(var(--mark-rule) * 1px - var(--mark-reach-end) - var(--mark-shift-bottom, 0px));
+-  right: calc(var(--mark-rule) * 1px - var(--mark-reach-end) - var(--mark-shift-right, 0px));
+-  --mark-span: calc(var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px - 2 * var(--mark-border));
+-  width: calc(100% + var(--mark-span) + var(--mark-shift-left, 0px) + var(--mark-shift-right, 0px));
+-  height: calc(100% + var(--mark-span) + var(--mark-shift-top, 0px) + var(--mark-shift-bottom, 0px));
+-  border: var(--mark-border) solid transparent;
+-  border-top-width: calc(var(--mark-border) + var(--mark-rule) * 1px);
+-  border-left-width: calc(var(--mark-border) + var(--mark-rule) * 1px);
+-  background-origin: border-box;
++  width: calc(100% + var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px + var(--mark-shift-left, 0px) + var(--mark-shift-right, 0px));
++  height: calc(100% + var(--mark-reach-near) + var(--mark-reach-end) - var(--mark-rule) * 3px + var(--mark-shift-top, 0px) + var(--mark-shift-bottom, 0px));
++  border: 0 solid transparent;
++  border-top-width: calc(var(--mark-rule) * 1px);
++  border-left-width: calc(var(--mark-rule) * 1px);
+   outline: calc(var(--mark-rule) * 1px) solid var(--color-corner-mark);
+   background-image: var(--appearance-mark-images,
+     linear-gradient(var(--color-corner-mark), var(--color-corner-mark)),
+@@ -3204,8 +3191,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+ :where([data-mark-scope="all"]) :is(.btn-outline:where(:not(.btn-xs)), .btn-primary:where(:not(.btn-xs)), .btn-secondary:where(:not(.btn-xs)), .btn-danger:where(:not(.btn-xs)), .input:where(:not(.field-control *)), .select:where(:not(.field-control *)), .textarea, .field-control, .chip-input-box, .radio-item, .file-dropzone, :where([data-frame-scope="all"]) .steps-marker) {
+   --control-guide: color-mix(in srgb, var(--color-corner-mark) calc(var(--corner-mark, 1) * var(--appearance-marks-enabled, 1) * (1 - var(--appearance-mark-curve, 0) * max(var(--appearance-pixel, 0), var(--appearance-expressive, 0))) * (1 - var(--appearance-mark-excludes-brush, 0) * var(--appearance-brush, 0)) * 100%), transparent);
+   --control-mark-images: linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide)), linear-gradient(var(--control-guide), var(--control-guide));
+-  --control-mark-size: calc(round(var(--corner-mark-tick) * var(--mark-scale), 1px) / var(--mark-scale)) var(--mark-stroke);
+-  --control-mark-sizes: var(--control-mark-size), var(--control-mark-size), var(--control-mark-size), var(--control-mark-size);
++  --control-mark-sizes: var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px, var(--corner-mark-tick) 1px;
+   background-image: var(--select-arrow, linear-gradient(transparent, transparent)), var(--control-mark-images);
+   background-size: var(--size-icon-md) var(--size-icon-md), var(--control-mark-sizes);
+   --control-mark-positions: left 6px top 6px, right 6px top 6px, left 6px bottom 6px, right 6px bottom 6px;
+diff --git a/packages/kiso-react/src/sheet-marks.ts b/packages/kiso-react/src/sheet-marks.ts
+index 4711f0c..9592886 100644
+--- a/packages/kiso-react/src/sheet-marks.ts
++++ b/packages/kiso-react/src/sheet-marks.ts
+@@ -2,10 +2,9 @@ import * as React from "react"
+ 
+ const panels = ".card, .dialog, .table-wrap, .logview, .marked, .palette, pre, .code-block"
+ const sides = ["top", "right", "bottom", "left"] as const
+-const names = sides.flatMap(side => [`--mark-edge-${side}`, `--mark-end-${side}`, `--mark-gutter-${side}`, `--mark-shift-${side}`])
++const names = sides.flatMap(side => [`--mark-edge-${side}`, `--mark-shift-${side}`])
+ const appearance = ["data-corner-marks", "data-mark-clearance", "data-mark-scope", "data-frame-scope", "data-outer-corner-marks"]
+ const tolerance = 2
+-const quiet = Object.fromEntries(sides.flatMap(side => [[`--mark-edge-${side}`, "0"], [`--mark-end-${side}`, "0"]]))
+ 
+ type Values = Record<string, string>
+ type Box = Pick<DOMRect, "top" | "right" | "bottom" | "left">
+@@ -15,8 +14,6 @@ const near = (a: number, b: number) => Math.abs(a - b) <= tolerance
+ 
+ const apart = (a: Box, b: Box) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)
+ 
+-const shown = (box: Box) => box.right > box.left && box.bottom > box.top
+-
+ const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+ 
+ const divided = (a: Placed, b: Placed, members: Set<HTMLElement>) => {
+@@ -51,45 +48,16 @@ const write = (element: HTMLElement, values: Values | null) => {
+   }
+ }
+ 
+-function neighbors(items: Placed[], members: Set<HTMLElement>) {
+-  const adjacent = items.map((): Placed[] => [])
++function clusters(items: Placed[], members: Set<HTMLElement>) {
++  const root = items.map((_, index) => index)
++  const find = (index: number): number => root[index] === index ? index : (root[index] = find(root[index]))
++  const shown = (item: Placed) => item.own.right > item.own.left && item.own.bottom > item.own.top
+   for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+-    const first = items[a], second = items[b]
+-    if (!shown(first.own) || !shown(second.own) || apart(first.box, second.box) > Math.max(first.gap, second.gap) + tolerance || divided(first, second, members)) continue
+-    adjacent[a].push(second)
+-    adjacent[b].push(first)
++    if (shown(items[a]) && shown(items[b]) && apart(items[a].box, items[b].box) <= Math.max(items[a].gap, items[b].gap) + tolerance && !divided(items[a], items[b], members)) root[find(b)] = find(a)
+   }
+-  return adjacent
+-}
+-
+-function cornerMarks({ own, box, gap }: Placed, adjacent: Placed[]) {
+-  const values: Values = {}
+-  for (const side of sides) {
+-    const shift = side === "top" || side === "left" ? own[side] - box[side] : box[side] - own[side]
+-    if (!near(own[side], box[side])) values[`--mark-shift-${side}`] = `${shift}px`
+-  }
+-  for (const y of ["top", "bottom"] as const) for (const x of ["left", "right"] as const) {
+-    const corner = { left: box[x], right: box[x], top: box[y], bottom: box[y] }
+-    const close = adjacent.filter(other => apart(corner, other.box) <= Math.max(gap, other.gap) + tolerance)
+-    const aligned = close.some(({ box: other }) =>
+-      other.left - tolerance <= corner.left && corner.left <= other.right + tolerance ||
+-      other.top - tolerance <= corner.top && corner.top <= other.bottom + tolerance)
+-    const touching = aligned ? close : []
+-    const horizontal = `--mark-${y === "top" ? "edge" : "end"}-${x}`
+-    const vertical = `--mark-${x === "left" ? "edge" : "end"}-${y}`
+-    values[horizontal] = values[vertical] = touching.length === 0 ? "1" : "0"
+-    if (touching.length !== 1) continue
+-    const before = touching[0].box
+-    if (y === "top" && before.bottom <= box.top && near(before[x], box[x])) {
+-      values[horizontal] = "1"
+-      values[`--mark-gutter-${x}`] = `${(gap - (box.top - before.bottom)) / 2}px`
+-    }
+-    if (x === "left" && before.right <= box.left && near(before[y], box[y])) {
+-      values[vertical] = "1"
+-      values[`--mark-gutter-${y}`] = `${(gap - (box.left - before.right)) / 2}px`
+-    }
+-  }
+-  return values
++  const found = new Map<number, Placed[]>()
++  items.forEach((item, index) => found.set(find(index), [...found.get(find(index)) ?? [], item]))
++  return [...found.values()]
+ }
+ 
+ function edges(container: HTMLElement) {
+@@ -106,21 +74,29 @@ function edges(container: HTMLElement) {
+     groups.set(owner, [...groups.get(owner) ?? [], element])
+   }
+   for (const [owner, items] of groups) {
+-    const placed: Placed[] = [], blocks = new Set<Element>()
+-    for (const element of items) {
++    const placed = items.map(element => {
+       const frame = element.parentElement?.closest<HTMLElement>("[data-frame='none']")
+       const block = frame && frame !== owner && owner.contains(frame) ? frame : element
+-      const own = element.getBoundingClientRect()
+-      if (block !== element && (blocks.has(block) || !shown(own))) {
+-        next.set(element, quiet)
+-        continue
+-      }
+-      blocks.add(block)
+       const gap = parseFloat(getComputedStyle(element).getPropertyValue("--presentation-grid-gap")) || 0
+-      placed.push({ element, own, box: block.getBoundingClientRect(), gap })
++      return { element, own: element.getBoundingClientRect(), box: block.getBoundingClientRect(), gap }
++    })
++    for (const group of clusters(placed, members)) {
++      const bounds = {
++        top: Math.min(...group.map(({ box }) => box.top)),
++        right: Math.max(...group.map(({ box }) => box.right)),
++        bottom: Math.max(...group.map(({ box }) => box.bottom)),
++        left: Math.min(...group.map(({ box }) => box.left)),
++      }
++      for (const { element, own, box } of group) {
++        const values: Values = {}
++        for (const side of sides) {
++          const shift = side === "top" || side === "left" ? own[side] - box[side] : box[side] - own[side]
++          values[`--mark-edge-${side}`] = near(box[side], bounds[side]) ? "1" : "0"
++          if (!near(own[side], box[side])) values[`--mark-shift-${side}`] = `${shift}px`
++        }
++        next.set(element, values)
++      }
+     }
+-    const adjacent = neighbors(placed, members)
+-    placed.forEach((item, index) => next.set(item.element, cornerMarks(item, adjacent[index])))
+   }
+   return next
+ }
+@@ -128,17 +104,7 @@ function edges(container: HTMLElement) {
+ export function useSheetMarks(ref: React.RefObject<HTMLElement | null>) {
+   React.useEffect(() => {
+     const container = ref.current
+-    const view = container?.ownerDocument.defaultView
+-    if (!container || !view || typeof ResizeObserver === "undefined") return
+-    let resolution: MediaQueryList | undefined
+-    const updateScale = () => {
+-      const scale = view.devicePixelRatio
+-      if (Number.isInteger(scale)) container.style.removeProperty("--mark-dpr")
+-      else container.style.setProperty("--mark-dpr", String(scale))
+-      resolution = view.matchMedia?.(`(resolution: ${scale}dppx)`)
+-      resolution?.addEventListener("change", updateScale, { once: true })
+-    }
+-    updateScale()
++    if (!container || typeof ResizeObserver === "undefined") return
+     let styled = new Map<HTMLElement, Values>()
+     const watched = new Set<Element>()
+     let frame = 0
+@@ -165,8 +131,6 @@ export function useSheetMarks(ref: React.RefObject<HTMLElement | null>) {
+     resize.observe(container)
+     schedule()
+     return () => {
+-      resolution?.removeEventListener("change", updateScale)
+-      container.style.removeProperty("--mark-dpr")
+       cancelAnimationFrame(frame)
+       look.disconnect()
+       content.disconnect()

@@ -1,0 +1,16 @@
+diff --git a/apps/kiso-gallery/src/intro.css b/apps/kiso-gallery/src/intro.css
+index ecaceaa..c3cbce9 100644
+--- a/apps/kiso-gallery/src/intro.css
++++ b/apps/kiso-gallery/src/intro.css
+@@ -6,11 +6,6 @@
+   max-inline-size: var(--size-content-max);
+   margin-inline: auto;
+ }
+-:root[data-landing-bands="full"] .component-gallery.catalog-landing .catalog-main.catalog-intro {
+-  inline-size: calc(100% + 2 * var(--app-shell-outer, 0px));
+-  margin-inline: calc(-1 * var(--app-shell-outer, 0px));
+-}
+-:root[data-landing-bands="full"] .home-page { max-inline-size: calc(var(--size-content-max) + 2 * var(--app-shell-outer, 0px)); }
+ .home-copy { display: grid; justify-items: start; gap: var(--spacing-lg); min-inline-size: 0; }
+ .home-copy > :is(h1, p) { margin: 0; text-wrap: pretty; }
+ .home-copy > p { max-inline-size: 46ch; }

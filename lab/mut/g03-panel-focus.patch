@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/dashboard-grid.tsx b/packages/kiso-react/src/dashboard-grid.tsx
+index 24511bc..419cd3e 100644
+--- a/packages/kiso-react/src/dashboard-grid.tsx
++++ b/packages/kiso-react/src/dashboard-grid.tsx
+@@ -1722,7 +1722,7 @@ function ExpandedPanelDialog({ title, opener, activeDialog, seed, onClose, child
+     for (const dlg of document.querySelectorAll(RAW_DIALOG_SELECTOR)) {
+       if (!dlg.contains(openerEl) && !preexistingRawLayers.has(dlg)) return
+     }
+-    openerEl.focus()
++    void openerEl
+   }, [activeDialog, opener, preexistingRawLayers])
+ 
+   const handleFocusOutside = React.useCallback((event: Event) => {

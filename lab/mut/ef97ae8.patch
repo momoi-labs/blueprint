@@ -1,0 +1,85 @@
+diff --git a/apps/kiso-gallery/src/tui-gallery.tsx b/apps/kiso-gallery/src/tui-gallery.tsx
+index 54fefcd..0c56d1e 100644
+--- a/apps/kiso-gallery/src/tui-gallery.tsx
++++ b/apps/kiso-gallery/src/tui-gallery.tsx
+@@ -392,7 +392,6 @@ export function TuiGallery({
+       aria-roledescription="terminal screen"
+       tabIndex={0}
+       data-keeps-focus
+-      data-route-focus
+       aria-label={`${page.name}, ${state.label}: the tui-kiso gallery at ${width} by ${height}`}
+       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight j k g"
+       onKeyDown={onKeyDown}
+diff --git a/kiso/blocks/react-prototype/src/shell/site-search.tsx b/kiso/blocks/react-prototype/src/shell/site-search.tsx
+index e881e7f..0546c0b 100644
+--- a/kiso/blocks/react-prototype/src/shell/site-search.tsx
++++ b/kiso/blocks/react-prototype/src/shell/site-search.tsx
+@@ -15,7 +15,7 @@ import {
+ import { groupEntries, searchCatalog } from "../catalog";
+ import type { TopPage } from "../routes";
+ import { pageIcons } from "./page-icons";
+-import { focusPage } from "./use-route-focus";
++import { focusHeading } from "./use-route-focus";
+ 
+ const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+ 
+@@ -48,7 +48,7 @@ export function SiteSearch({ pages, content }: { pages: readonly TopPage[]; cont
+   function focusResultAfterPalette() {
+     if (!chosen.current) return;
+     chosen.current = false;
+-    setTimeout(() => setTimeout(() => focusPage(content.current, { preventScroll: true })));
++    setTimeout(() => setTimeout(() => focusHeading(content.current, { preventScroll: true })));
+   }
+ 
+   function change(next: boolean) {
+diff --git a/kiso/blocks/react-prototype/src/shell/use-drawer-focus.ts b/kiso/blocks/react-prototype/src/shell/use-drawer-focus.ts
+index 5e4a8f1..3619fc3 100644
+--- a/kiso/blocks/react-prototype/src/shell/use-drawer-focus.ts
++++ b/kiso/blocks/react-prototype/src/shell/use-drawer-focus.ts
+@@ -1,5 +1,5 @@
+ import { useRef, type MouseEvent, type RefObject } from "react";
+-import { focusPage } from "./use-route-focus";
++import { focusHeading } from "./use-route-focus";
+ 
+ export function useDrawerFocus(content: RefObject<HTMLElement | null>, onClose: () => void) {
+   const chosen = useRef(false);
+@@ -16,7 +16,7 @@ export function useDrawerFocus(content: RefObject<HTMLElement | null>, onClose:
+       event.preventDefault();
+       const active = document.activeElement;
+       if (active && active !== document.body) return;
+-      focusPage(content.current, { preventScroll: true });
++      focusHeading(content.current, { preventScroll: true });
+     },
+   };
+ }
+diff --git a/kiso/blocks/react-prototype/src/shell/use-route-focus.ts b/kiso/blocks/react-prototype/src/shell/use-route-focus.ts
+index 3e769a5..a02ffe8 100644
+--- a/kiso/blocks/react-prototype/src/shell/use-route-focus.ts
++++ b/kiso/blocks/react-prototype/src/shell/use-route-focus.ts
+@@ -8,12 +8,6 @@ export function focusHeading(content: HTMLElement | null, options?: FocusOptions
+ const articleOf = (page: GalleryRoute["page"], selected: string) =>
+   page === "component" || page === "guide" ? `${page}/${selected}` : undefined;
+ 
+-export function focusPage(content: HTMLElement | null, options?: FocusOptions) {
+-  const target = [...content?.querySelectorAll<HTMLElement>("[data-route-focus]") ?? []].find((element) => element.checkVisibility());
+-  if (target) target.focus(options);
+-  else focusHeading(content, options);
+-}
+-
+ // Moving focus to the new page's heading is for in-app navigation only; on
+ // first load the document starts unfocused like any other page.
+ export function useRouteFocus(hash: string, { page, selected, section }: GalleryRoute, content: RefObject<HTMLElement | null>, onRouteChange: () => void) {
+@@ -26,8 +20,11 @@ export function useRouteFocus(hash: string, { page, selected, section }: Gallery
+     onRouteChange();
+     if (sameArticle && section) return;
+     // A control that changes the route in place keeps the focus.
+-    const active = document.activeElement;
+-    if (active?.matches("[role='tab'], [data-keeps-focus]") && active.checkVisibility()) return;
++    if (
++      document.activeElement?.getAttribute("role") === "tab" ||
++      document.activeElement?.hasAttribute("data-keeps-focus")
++    )
++      return;
+     content.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+     focusHeading(content.current, { preventScroll: true });

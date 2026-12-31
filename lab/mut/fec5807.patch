@@ -1,0 +1,12 @@
+diff --git a/apps/kiso-gallery/src/app.css b/apps/kiso-gallery/src/app.css
+index a134207..65effca 100644
+--- a/apps/kiso-gallery/src/app.css
++++ b/apps/kiso-gallery/src/app.css
+@@ -65,7 +65,6 @@
+   container-type: inline-size;
+   background: var(--color-background);
+ }
+-.layout-preview > .app-shell > main > .page { padding-block-end: 0; }
+ .layout-between {
+   display: flex;
+   align-items: center;

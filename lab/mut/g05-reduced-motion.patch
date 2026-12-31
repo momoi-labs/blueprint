@@ -1,0 +1,13 @@
+diff --git a/kiso/ui.css b/kiso/ui.css
+index 4d17ed0..5064d26 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -1428,7 +1428,7 @@ table.table {
+ .alert-loud.alert-overlay:is([data-tape="start"], [data-tape="start-end"]) { padding-inline-start: max(calc(var(--spacing-md) + var(--loud-stripe)), calc((100% - 72rem) / 2)); }
+ .alert-loud.alert-overlay[data-tape="start-end"] { padding-inline-end: max(calc(var(--spacing-md) + var(--loud-stripe)), calc((100% - 72rem) / 2)); }
+ 
+-@media (prefers-reduced-motion: reduce) {
++@media (prefers-reduced-motion: no-preference) {
+   .alert-overlay, .alert-details-toggle .icon { animation: none; transition: none; }
+   :is(.alert-loud, .toast-loud)::before, .alert-loud::after, :is(.alert-loud, .toast-loud) .alert-mark { animation: none !important; }
+ }

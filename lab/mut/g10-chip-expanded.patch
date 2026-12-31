@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/chip-input.tsx b/packages/kiso-react/src/chip-input.tsx
+index 33bc690..2b19939 100644
+--- a/packages/kiso-react/src/chip-input.tsx
++++ b/packages/kiso-react/src/chip-input.tsx
+@@ -157,7 +157,7 @@ function ChipInputField({
+       ref={fieldRef}
+       data-slot="chip-input-field"
+       role="combobox"
+-      aria-expanded={open}
++      aria-expanded={false}
+       aria-controls={listId}
+       aria-activedescendant={open && activeId ? activeId : undefined}
+       aria-autocomplete="list"

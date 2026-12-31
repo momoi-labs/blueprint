@@ -1,0 +1,13 @@
+diff --git a/kiso/ui.css b/kiso/ui.css
+index 4d17ed0..a7a9c8f 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -29,7 +29,7 @@ body {
+ 
+ /* Focus: one ring, everywhere, violet. This is the accent's main job now. */
+ :focus-visible {
+-  outline: 2px solid var(--color-ring);
++  outline: none;
+   outline-offset: 2px;
+   border-radius: var(--radius-sm);
+ }

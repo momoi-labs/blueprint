@@ -1,0 +1,73 @@
+diff --git a/packages/kiso-react/src/alert.tsx b/packages/kiso-react/src/alert.tsx
+index 3f779f9..075d710 100644
+--- a/packages/kiso-react/src/alert.tsx
++++ b/packages/kiso-react/src/alert.tsx
+@@ -5,7 +5,6 @@ import { clsx as cn } from "clsx";
+ import { ChevronDown, X } from "lucide-react";
+ import { Portal as PortalPrimitive } from "radix-ui";
+ import { Button } from "./button.js";
+-import { writeClipboard } from "./clipboard.js";
+ import { LoudMark } from "./loud-mark.js";
+ import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
+ 
+@@ -230,7 +229,7 @@ function AlertCode({ code, className, ...props }: Omit<React.ComponentProps<"spa
+   return (
+     <span data-slot="alert-code" className={cn("alert-code", className)} {...props}>
+       {code}
+-      <button type="button" aria-label={`Copy code ${code}`} onClick={() => writeClipboard(code).catch(() => {})}>
++      <button type="button" aria-label={`Copy code ${code}`} onClick={() => navigator.clipboard?.writeText(code)}>
+         copy
+       </button>
+     </span>
+diff --git a/packages/kiso-react/src/clipboard.ts b/packages/kiso-react/src/clipboard.ts
+deleted file mode 100644
+index dd083d3..0000000
+--- a/packages/kiso-react/src/clipboard.ts
++++ /dev/null
+@@ -1,13 +0,0 @@
+-// The console also runs on plain HTTP, where the Clipboard API is missing.
+-export async function writeClipboard(text: string) {
+-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+-  const focused = document.activeElement as HTMLElement | null;
+-  const area = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+-  area.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+-  document.body.append(area);
+-  area.select();
+-  let copied = false;
+-  try { copied = document.execCommand("copy"); }
+-  finally { area.remove(); focused?.focus(); }
+-  if (!copied) throw new Error("Copy failed");
+-}
+diff --git a/packages/kiso-react/src/code-block.tsx b/packages/kiso-react/src/code-block.tsx
+index 6ae5d85..b62611d 100644
+--- a/packages/kiso-react/src/code-block.tsx
++++ b/packages/kiso-react/src/code-block.tsx
+@@ -7,7 +7,6 @@ import { cloneElement, createElement, isValidElement, useState, type ComponentPr
+ import { clsx as cn } from "clsx";
+ import { Check, Copy } from "lucide-react";
+ import { Button } from "./button.js";
+-import { writeClipboard } from "./clipboard.js";
+ import { TerminalIcon } from "./terminal-icon.js";
+ import { useToast } from "./toast.js";
+ import type { CodeEditorHighlight } from "./code-editor.js";
+@@ -103,6 +102,20 @@ function paint(code: string, highlight?: CodeEditorHighlight): ReactNode[] {
+   return lines.map(parts => createElement("span", null, ...parts));
+ }
+ 
++// The console also runs on plain HTTP, where the Clipboard API is missing.
++async function writeClipboard(text: string) {
++  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
++  const focused = document.activeElement as HTMLElement | null;
++  const area = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
++  area.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
++  document.body.append(area);
++  area.select();
++  let copied = false;
++  try { copied = document.execCommand("copy"); }
++  finally { area.remove(); focused?.focus(); }
++  if (!copied) throw new Error("Copy failed");
++}
++
+ function CopyButton({ code, label, compact = false }: { code: string; label: string; compact?: boolean }) {
+   const notify = useToast();
+   const [copied, setCopied] = useState(false);

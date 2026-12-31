@@ -1,0 +1,126 @@
+diff --git a/apps/kiso-gallery/src/frame-share.ts b/apps/kiso-gallery/src/frame-share.ts
+index 2073c8b..4215a8b 100644
+--- a/apps/kiso-gallery/src/frame-share.ts
++++ b/apps/kiso-gallery/src/frame-share.ts
+@@ -1,14 +1,14 @@
+ import type { AppearanceSettings } from "./appearance-settings";
+ import { readShare, shareParam } from "./appearance-share";
+ import { demoSchema } from "./appearance-share-ui";
+-import { sharedProjectSettings } from "./project-config";
++import { projectPreviewDefaults, settingsFromProject } from "./project-config";
+ 
+ export function applyFrameShare(params: URLSearchParams): AppearanceSettings | null {
+   const code = params.get(shareParam);
+   if (code === null) return null;
+   const result = readShare(code, window.kisoAppearance, demoSchema);
+   const look = result?.project
+-    ? sharedProjectSettings(result.project, window.kisoAppearance)
++    ? settingsFromProject(result.project, projectPreviewDefaults(window.kisoAppearance.options, window.kisoAppearance.read(window.kisoAppearance.defaults)))
+     : result?.settings ?? null;
+   return look ? window.kisoAppearance.apply(look) : null;
+ }
+diff --git a/apps/kiso-gallery/src/gallery-app.tsx b/apps/kiso-gallery/src/gallery-app.tsx
+index dc28430..ed99103 100644
+--- a/apps/kiso-gallery/src/gallery-app.tsx
++++ b/apps/kiso-gallery/src/gallery-app.tsx
+@@ -19,7 +19,7 @@ import { readShare, shareParam, type ShareResult } from "./appearance-share";
+ import { announceShare, demoSchema } from "./appearance-share-ui";
+ import {
+   applyPresetToProjectConfig, exportedPatch, parseProjectConfig, projectConfigStorageKey,
+-  projectPreviewDefaults, settingsFromProject, sharedProjectSettings, type ProjectConfig,
++  projectPreviewDefaults, settingsFromProject, type ProjectConfig,
+ } from "./project-config";
+ import type { DemoOptions } from "../../../kiso/blocks/react-prototype/src/demo-settings";
+ import "../../../kiso/blocks/react-prototype/src/gallery.css";
+@@ -61,7 +61,7 @@ let incomingProject: ProjectConfig | null = null;
+     if (incomingLook.project) {
+       incomingProject = incomingLook.project;
+       saveProject(incomingProject);
+-      incomingSettings = window.kisoAppearance.save(sharedProjectSettings(incomingProject, window.kisoAppearance));
++      incomingSettings = window.kisoAppearance.save(resolveSettings(window.kisoAppearance.read(window.kisoAppearance.defaults), incomingProject));
+     } else if (incomingLook.settings) {
+       saveProject(null);
+       incomingSettings = window.kisoAppearance.save(incomingLook.settings);
+@@ -94,6 +94,8 @@ function App() {
+   );
+   const demosRef = useRef(demos);
+   demosRef.current = demos;
++  const settingsRef = useRef(settings);
++  settingsRef.current = settings;
+   const skipPersistRef = useRef(!projectConfig);
+   const setDemosSync = useCallback((next: DemoOptions) => {
+     demosRef.current = next;
+@@ -192,7 +194,7 @@ function App() {
+   const applyShare = useCallback((next: AppearanceSettings, nextDemos: DemoOptions, project?: ProjectConfig) => {
+     skipPersistRef.current = false;
+     const nextProject = project ?? null;
+-    const resolved = nextProject ? sharedProjectSettings(nextProject, window.kisoAppearance) : next;
++    const resolved = nextProject ? resolveSettings(settingsRef.current, nextProject) : next;
+     saveProject(nextProject);
+     window.kisoAppearance.save(resolved);
+     setProjectConfig(nextProject);
+diff --git a/apps/kiso-gallery/src/project-config.ts b/apps/kiso-gallery/src/project-config.ts
+index f759835..c8e3528 100644
+--- a/apps/kiso-gallery/src/project-config.ts
++++ b/apps/kiso-gallery/src/project-config.ts
+@@ -117,10 +117,6 @@ export function projectPreviewDefaults(options: Options, current: AppearanceSett
+   } as unknown as AppearanceSettings;
+ }
+ 
+-export function sharedProjectSettings(config: ProjectConfig, source: Window["kisoAppearance"]): AppearanceSettings {
+-  return settingsFromProject(config, projectPreviewDefaults(source.options, source.read(source.defaults)));
+-}
+-
+ export function settingsFromProject(config: ProjectConfig, defaults: AppearanceSettings): AppearanceSettings {
+   const next = { ...defaults } as unknown as Record<string, string>;
+   for (const group of [config.appearance, config.structure]) {
+diff --git a/apps/kiso-gallery/src/theme-generator.tsx b/apps/kiso-gallery/src/theme-generator.tsx
+index 2303c31..3a7df6e 100644
+--- a/apps/kiso-gallery/src/theme-generator.tsx
++++ b/apps/kiso-gallery/src/theme-generator.tsx
+@@ -16,7 +16,7 @@ import { AppearanceUsage } from "./appearance-usage";
+ import { ThemePreview, type Device } from "./layout-examples";
+ import {
+   checkTuiDivergence, exportProjectHtml, exportRustSnippet, importProjectHtml, projectFromSettings,
+-  sharedProjectSettings, type ProjectConfig,
++  projectPreviewDefaults, settingsFromProject, type ProjectConfig,
+ } from "./project-config";
+ import { shopPages } from "./templates/shop";
+ import "./theme-generator.css";
+@@ -126,7 +126,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
+       <PageHeader actions={<>
+         <Button size="sm" onClick={onReset}><RotateCcw className="icon" aria-hidden="true" />Reset</Button>
+         <AppearanceShare settings={settings} demos={demos} onApply={onShare} />
+-        <ImportDialog onImport={onImport} />
++        <ImportDialog settings={settings} onImport={onImport} />
+         <Button variant="primary" size="sm" disabled={section === "generator" && tab === "code"} onClick={() => {
+           changeTab("code");
+           if (section !== "generator") openSection("generator");
+@@ -179,7 +179,8 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
+   </>;
+ }
+ 
+-function ImportDialog({ onImport }: {
++function ImportDialog({ settings, onImport }: {
++  settings: AppearanceSettings;
+   onImport: (config: ProjectConfig, nextSettings: AppearanceSettings, nextDemos: DemoOptions) => void;
+ }) {
+   const notify = useToast();
+@@ -213,7 +214,7 @@ function ImportDialog({ onImport }: {
+         setError(`${result.error ?? "Could not read HTML."} Paste an <html> tag from index.html, then retry.`);
+         return;
+       }
+-      const nextSettings = sharedProjectSettings(result.config, window.kisoAppearance);
++      const nextSettings = settingsFromProject(result.config, projectPreviewDefaults(window.kisoAppearance.options, settings));
+       onImport(result.config, nextSettings, {});
+       setOpen(false);
+       setText("");
+@@ -228,7 +229,7 @@ function ImportDialog({ onImport }: {
+     }
+     const config = result.project ?? projectFromSettings(result.settings, result.demos);
+     const nextSettings = result.project
+-      ? sharedProjectSettings(result.project, window.kisoAppearance)
++      ? settingsFromProject(result.project, projectPreviewDefaults(window.kisoAppearance.options, settings))
+       : result.settings;
+     onImport(config, nextSettings, result.demos);
+     setOpen(false);

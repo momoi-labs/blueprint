@@ -1,0 +1,15 @@
+diff --git a/packages/kiso-react/src/empty-state.tsx b/packages/kiso-react/src/empty-state.tsx
+index 1fee1a5..d7aefe0 100644
+--- a/packages/kiso-react/src/empty-state.tsx
++++ b/packages/kiso-react/src/empty-state.tsx
+@@ -4,8 +4,8 @@ import { clsx as cn } from "clsx";
+ import { Slot } from "radix-ui";
+ 
+ // Emptiness is not an error: the variants change which action belongs here, not
+-// the colour of the surface. The hatch says "this region is not data".
+-const emptyStateVariants = cva("empty hatch", {
++// the colour of the surface.
++const emptyStateVariants = cva("empty", {
+   variants: {
+     variant: { "first-run": "", "no-results": "", informational: "" },
+     size: { md: "", sm: "empty-sm" },

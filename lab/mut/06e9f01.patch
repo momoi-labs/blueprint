@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/slider.tsx b/packages/kiso-react/src/slider.tsx
+index ea9e164..b21a9b7 100644
+--- a/packages/kiso-react/src/slider.tsx
++++ b/packages/kiso-react/src/slider.tsx
+@@ -35,7 +35,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, unit, showValue =
+     const thumbW = thumb.current?.getBoundingClientRect().width ?? 0;
+     const x = clientX - rect.left;
+     const ratio = rect.width > thumbW ? (x - thumbW / 2) / (rect.width - thumbW) : x / rect.width;
+-    commit(ratio <= 1e-9 ? min : ratio >= 1 - 1e-9 ? max : clampRangeValue(min + ratio * (max - min), bounds));
++    commit(clampRangeValue(min + ratio * (max - min), bounds));
+   };
+   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+     if (disabled || e.button !== 0) return;

@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/combobox.tsx b/packages/kiso-react/src/combobox.tsx
+index 2c460be..55b04a4 100644
+--- a/packages/kiso-react/src/combobox.tsx
++++ b/packages/kiso-react/src/combobox.tsx
+@@ -140,7 +140,7 @@ export function Combobox({
+     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+       event.preventDefault();
+       if (!visible) return show();
+-      setActive(Math.max(0, Math.min(last, current + (event.key === "ArrowDown" ? 1 : -1))));
++      setActive(Math.max(0, Math.min(last, current + (event.key === "ArrowDown" ? 2 : -1))));
+     } else if ((event.key === "Home" || event.key === "End") && visible && ready) {
+       event.preventDefault();
+       setActive(event.key === "Home" ? 0 : last);

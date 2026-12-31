@@ -1,0 +1,13 @@
+diff --git a/apps/kiso-gallery/src/app.css b/apps/kiso-gallery/src/app.css
+index e5dca98..0ddd419 100644
+--- a/apps/kiso-gallery/src/app.css
++++ b/apps/kiso-gallery/src/app.css
+@@ -249,7 +249,7 @@
+   align-content: center;
+   gap: var(--spacing-2xl);
+   padding: var(--spacing-3xl);
+-  background: var(--color-card);
++  background: var(--color-muted);
+   border-inline-end: 1px solid var(--color-border);
+ }
+ .layout-login-context > * {

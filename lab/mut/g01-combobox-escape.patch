@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/combobox.tsx b/packages/kiso-react/src/combobox.tsx
+index 2c460be..69012e9 100644
+--- a/packages/kiso-react/src/combobox.tsx
++++ b/packages/kiso-react/src/combobox.tsx
+@@ -147,7 +147,7 @@ export function Combobox({
+     } else if (event.key === "Enter" && visible && ready) {
+       event.preventDefault();
+       pick(flat[current]);
+-    } else if (event.key === "Escape" && visible) {
++    } else if (event.key === "Escape" && visible && input.current === null) {
+       event.preventDefault();
+       event.stopPropagation();
+       setOpen(false);

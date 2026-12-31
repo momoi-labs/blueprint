@@ -1,0 +1,50 @@
+diff --git a/kiso/blocks/react-prototype/README.md b/kiso/blocks/react-prototype/README.md
+index 5785f19..226bdc3 100644
+--- a/kiso/blocks/react-prototype/README.md
++++ b/kiso/blocks/react-prototype/README.md
+@@ -14,7 +14,7 @@ npm run prototype
+ 
+ Open <http://127.0.0.1:5173/#components>. Every component has its own route,
+ for example `#components/select`. State is in memory and no request leaves the
+-page. The page head loads Google Fonts.
++page. The Kiso stylesheet loads Google Fonts.
+ Usage examples stay inside each component's preview panel and use CodeBlock
+ with syntax colors and a copy action. Diagram options apply to Basic, Groups
+ and Interactive. Explicit node overrides still take precedence.
+diff --git a/kiso/blocks/react-prototype/index.html b/kiso/blocks/react-prototype/index.html
+index 89a2cb7..77e0f7a 100644
+--- a/kiso/blocks/react-prototype/index.html
++++ b/kiso/blocks/react-prototype/index.html
+@@ -5,9 +5,6 @@
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <title>Kiso component gallery</title>
+     <link rel="icon" href="data:," />
+-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" />
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/kiso/ui.css b/kiso/ui.css
+index acfe9f7..1f2769e 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -3,7 +3,8 @@
+    Every value here resolves to a token in tokens.css. No raw hex, no raw px
+    for anything a token covers.
+    Fonts are not loaded here: a nested @import after tokens.css is illegal once
+-   bundlers flatten the sheet. Load Inter and JetBrains Mono from the app.
++   bundlers flatten the sheet. Load Inter and JetBrains Mono from the app, or
++   via @momoi-labs/kiso-react/styles.css which places the @import first.
+    =========================================================================== */
+ 
+ *, *::before, *::after { box-sizing: border-box; }
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 50324fc..438557b 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -1,3 +1,4 @@
++@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap");
+ @import "@momoi-labs/kiso/tokens.css";
+ @import "@momoi-labs/kiso/ui.css";
+ 

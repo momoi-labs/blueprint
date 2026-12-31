@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/pane-grid.tsx b/packages/kiso-react/src/pane-grid.tsx
+index de0aed8..3bf81b0 100644
+--- a/packages/kiso-react/src/pane-grid.tsx
++++ b/packages/kiso-react/src/pane-grid.tsx
+@@ -831,7 +831,7 @@ export function GridPane({ id, title, min: _min, size: _size, newRow: _newRow, a
+           aria-disabled={placement.min === placement.max || undefined}
+           onPointerDown={(event) => api.startResize(id, event)}
+           onKeyDown={(event) => {
+-            if (event.key === "ArrowRight") api.resize(id, placement.size + 1)
++            if (event.key === "ArrowRight") api.resize(id, placement.size)
+             else if (event.key === "ArrowLeft") api.resize(id, placement.size - 1)
+             else if (event.key === "Home") api.resize(id, placement.min)
+             else if (event.key === "End") api.resize(id, placement.max)

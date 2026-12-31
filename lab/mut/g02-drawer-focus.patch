@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/app-shell.tsx b/packages/kiso-react/src/app-shell.tsx
+index be655a7..12dca41 100644
+--- a/packages/kiso-react/src/app-shell.tsx
++++ b/packages/kiso-react/src/app-shell.tsx
+@@ -386,7 +386,7 @@ function ApplicationShellSidebar({
+           className="app-shell-drawer"
+           onCloseAutoFocus={(event) => {
+             event.preventDefault()
+-            menuRef.current?.focus()
++            void menuRef.current
+           }}
+         >
+           <DrawerHeader><VisuallyHidden.Root asChild><DrawerTitle>Navigation</DrawerTitle></VisuallyHidden.Root>{brand}</DrawerHeader>

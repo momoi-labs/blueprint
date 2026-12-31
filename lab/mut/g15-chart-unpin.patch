@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/chart.tsx b/packages/kiso-react/src/chart.tsx
+index 1af1b32..81a8250 100644
+--- a/packages/kiso-react/src/chart.tsx
++++ b/packages/kiso-react/src/chart.tsx
+@@ -291,7 +291,7 @@ export function Chart({ data, series, label, variant = "line", layout: requested
+     className={cn("framed-chart", className)} aria-labelledby={`${id}-title`} onKeyDown={event => {
+       onKeyDown?.(event)
+       if (event.defaultPrevented || drag.current) return
+-      if (event.key === "Escape" && chartPinned(group) !== null) {
++      if (event.key === "Backspace" && chartPinned(group) !== null) {
+         event.preventDefault()
+         clearChartPin(group)
+       } else if ((event.key === "Enter" || event.key === " ") && inspected.current !== null

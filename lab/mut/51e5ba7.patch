@@ -1,0 +1,13 @@
+diff --git a/kiso/blocks/react-prototype/src/demos/metrics-demo.tsx b/kiso/blocks/react-prototype/src/demos/metrics-demo.tsx
+index 310302f..0a7eab1 100644
+--- a/kiso/blocks/react-prototype/src/demos/metrics-demo.tsx
++++ b/kiso/blocks/react-prototype/src/demos/metrics-demo.tsx
+@@ -93,7 +93,7 @@ function ChartOptionsDemo() {
+       </span>)}</div>
+     </fieldset>
+     </DemoOptionBar>
+-    <p className="muted t-label">Layout and legend follow the Look panel: Canvas tab, Charts section. Split applies to line charts only.</p>
++    <p className="muted t-label">Layout and legend follow Appearance, under Charts. Split applies to line charts only.</p>
+     <TimeRangeControl bounds={bounds} value={range} onValueChange={setRange} />
+     <Card><CardContent><Chart label="CPU by state (%)" data={filtered} series={series}
+       variant={variant} highlightSeries={highlight}

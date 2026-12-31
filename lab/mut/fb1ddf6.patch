@@ -1,0 +1,126 @@
+diff --git a/kiso/blocks/react-prototype/src/pages/component-page.tsx b/kiso/blocks/react-prototype/src/pages/component-page.tsx
+index 5e3ee7f..ba5590b 100644
+--- a/kiso/blocks/react-prototype/src/pages/component-page.tsx
++++ b/kiso/blocks/react-prototype/src/pages/component-page.tsx
+@@ -1,4 +1,4 @@
+-import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
++import { useContext, useEffect, useRef, type ReactNode } from "react";
+ import { ChevronLeft, ChevronRight } from "lucide-react";
+ import { VisuallyHidden } from "radix-ui";
+ import {
+@@ -42,7 +42,7 @@ function sampleFile(sample: string) {
+   return `${name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase()}.tsx`;
+ }
+ 
+-function ComponentHeading({ entry, onShowAll }: { entry: CatalogEntry | undefined; onShowAll: (event: MouseEvent) => void }) {
++function ComponentHeading({ entry, onShowAll }: { entry: CatalogEntry | undefined; onShowAll: () => void }) {
+   const title = entry?.[1] ?? "Component not found";
+   return (
+     <div className="catalog-heading">
+@@ -120,7 +120,7 @@ function ComponentGuide({ entry, section, look, onShowAll }: {
+   entry: CatalogEntry;
+   section: PageSection | undefined;
+   look: GalleryLook;
+-  onShowAll: (event: MouseEvent) => void;
++  onShowAll: () => void;
+ }) {
+   const [id, name] = entry;
+   const { docs, failed, retry } = useComponentDocs(id);
+@@ -182,7 +182,7 @@ export function ComponentPage({ entry, ...props }: {
+   entry: CatalogEntry | undefined;
+   section: PageSection | undefined;
+   look: GalleryLook;
+-  onShowAll: (event: MouseEvent) => void;
++  onShowAll: () => void;
+ }) {
+   if (entry) return <ComponentGuide key={entry[0]} entry={entry} {...props} />;
+   return <>
+diff --git a/kiso/blocks/react-prototype/src/pages/no-components.tsx b/kiso/blocks/react-prototype/src/pages/no-components.tsx
+index c462328..589b1a0 100644
+--- a/kiso/blocks/react-prototype/src/pages/no-components.tsx
++++ b/kiso/blocks/react-prototype/src/pages/no-components.tsx
+@@ -1,11 +1,10 @@
+-import type { MouseEvent } from "react";
+ import { Button, EmptyState, EmptyStateActions, EmptyStateTitle } from "@momoi-labs/kiso-react";
+ 
+-export function NoComponents({ title, onShowAll }: { title: string; onShowAll: (event: MouseEvent) => void }) {
++export function NoComponents({ title, onShowAll }: { title: string; onShowAll: () => void }) {
+   return (
+     <EmptyState variant="no-results">
+       <EmptyStateTitle>{title}</EmptyStateTitle>
+-      <EmptyStateActions><Button asChild><a href="#components" onClick={onShowAll}>Show all components</a></Button></EmptyStateActions>
++      <EmptyStateActions><Button onClick={onShowAll}>Show all components</Button></EmptyStateActions>
+     </EmptyState>
+   );
+ }
+diff --git a/kiso/blocks/react-prototype/src/shell/brand-link.tsx b/kiso/blocks/react-prototype/src/shell/brand-link.tsx
+index 6eb1e0b..ba98e12 100644
+--- a/kiso/blocks/react-prototype/src/shell/brand-link.tsx
++++ b/kiso/blocks/react-prototype/src/shell/brand-link.tsx
+@@ -1,6 +1,6 @@
+-import type { MouseEvent, ReactNode } from "react";
++import type { ReactNode } from "react";
+ 
+-export function BrandLink({ home, onShowAll, children }: { home: boolean; onShowAll: (event: MouseEvent) => void; children: ReactNode }) {
++export function BrandLink({ home, onShowAll, children }: { home: boolean; onShowAll: () => void; children: ReactNode }) {
+   return (
+     <a className="brand catalog-brand" href={home ? "#intro" : "#components"} onClick={home ? undefined : onShowAll}>
+       {children}
+diff --git a/kiso/blocks/react-prototype/src/shell/page-menu.tsx b/kiso/blocks/react-prototype/src/shell/page-menu.tsx
+index 0cccdf0..9c56454 100644
+--- a/kiso/blocks/react-prototype/src/shell/page-menu.tsx
++++ b/kiso/blocks/react-prototype/src/shell/page-menu.tsx
+@@ -1,4 +1,4 @@
+-import type { MouseEvent, RefObject } from "react";
++import type { RefObject } from "react";
+ import { Menu, X } from "lucide-react";
+ import {
+   Button,
+@@ -26,7 +26,7 @@ export function PageMenu({ pages, current, version, content, open, onOpenChange,
+   content: RefObject<HTMLElement | null>;
+   open: boolean;
+   onOpenChange: (open: boolean) => void;
+-  onShowAll: (event: MouseEvent) => void;
++  onShowAll: () => void;
+ }) {
+   const focus = useDrawerFocus(content, () => onOpenChange(false));
+   return (
+diff --git a/kiso/blocks/react-prototype/src/shell/top-bar.tsx b/kiso/blocks/react-prototype/src/shell/top-bar.tsx
+index 7889db7..003ae45 100644
+--- a/kiso/blocks/react-prototype/src/shell/top-bar.tsx
++++ b/kiso/blocks/react-prototype/src/shell/top-bar.tsx
+@@ -1,4 +1,4 @@
+-import type { MouseEvent, ReactNode } from "react";
++import type { ReactNode } from "react";
+ import { Header, Navigation, NavigationItem, NavigationLink, NavigationList } from "@momoi-labs/kiso-react";
+ import type { TopPage } from "../routes";
+ import { ReleaseLink, RepositoryLink } from "./project-links";
+@@ -12,7 +12,7 @@ export function TopBar({ brand, pages, current, desktop, version, search, tools,
+   search: ReactNode;
+   tools: ReactNode;
+   menu: ReactNode;
+-  onShowAll: (event: MouseEvent) => void;
++  onShowAll: () => void;
+ }) {
+   return (
+     <Header className="catalog-header">
+diff --git a/kiso/blocks/react-prototype/src/shell/use-catalog-filter.ts b/kiso/blocks/react-prototype/src/shell/use-catalog-filter.ts
+index 444c489..ca6ccbb 100644
+--- a/kiso/blocks/react-prototype/src/shell/use-catalog-filter.ts
++++ b/kiso/blocks/react-prototype/src/shell/use-catalog-filter.ts
+@@ -1,12 +1,12 @@
+-import { useState, type MouseEvent, type RefObject } from "react";
++import { useState, type RefObject } from "react";
+ 
+ export function useCatalogFilter(content: RefObject<HTMLElement | null>) {
+   const [search, setSearch] = useState("");
+ 
+-  function showAll(event: MouseEvent) {
+-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
++  function showAll() {
+     setSearch("");
+     content.current?.querySelector<HTMLHeadingElement>("h1")?.focus();
++    window.location.hash = "components";
+   }
+ 
+   return { search, setSearch, showAll };

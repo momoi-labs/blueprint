@@ -1,0 +1,34 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab, Bombadil
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/bombadil/**', '.github/workflows/ci-lab-bombadil.yml']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-bombadil, cancel-in-progress: true }
+jobs:
+  run:
+    name: "${{ matrix.page }} #${{ matrix.n }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        page: [components, theme, example/dashboard, intro]
+        n: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - run: npm run build:gallery
+      - run: |
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && npm init -y >/dev/null && npm install --no-audit --no-fund @antithesishq/bombadil@0.9.0
+          cp "$GITHUB_WORKSPACE/lab/bombadil/spec.ts" .
+          (cd "$GITHUB_WORKSPACE/apps/kiso-gallery/dist" && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 1
+          npx bombadil browser test 'http://127.0.0.1:4173/#${{ matrix.page }}' spec.ts --headless --no-sandbox --no-screenshots --time-limit 60s --output-path out.bin > log.txt 2>&1; echo "exit $?"
+          grep -vE '^\s*$' log.txt | cut -c1-600 | tail -90
+          ls -la out.bin
+          npx bombadil trace --help | head -20

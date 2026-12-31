@@ -1,0 +1,56 @@
+diff --git a/apps/kiso-gallery/src/look-settings.tsx b/apps/kiso-gallery/src/look-settings.tsx
+index a2198ed..18d6272 100644
+--- a/apps/kiso-gallery/src/look-settings.tsx
++++ b/apps/kiso-gallery/src/look-settings.tsx
+@@ -4,7 +4,6 @@ import {
+   AppWindow, ChartLine, CodeXml, FileText, Frame, Grid3x3, Layers, LayoutDashboard, Palette, PanelTop,
+   Scan, Settings, Smartphone, Sparkles, Square, SquareDashed, SwatchBook, Target, TriangleAlert, X,
+ } from "lucide-react";
+-import { useNarrow } from "../../../kiso/blocks/react-prototype/src/use-narrow";
+ import { AppearanceControls, type AppearanceSectionId } from "./appearance";
+ import type { AppearanceSettings } from "./appearance-settings";
+ import { countProjectFields, type ProjectConfig } from "./project-config";
+@@ -84,9 +83,8 @@ export function LookSettings({ settings, onChange, onPreset, tab, onTabChange, i
+     void section.offsetWidth;
+     section.classList.add("gen-flash");
+   };
+-  const narrow = useNarrow("(max-width: 899px)");
+   const jumps = current.sections.filter(id => id !== "sketch");
+-  return <Tabs className="gen-tabs" orientation={narrow ? "horizontal" : "vertical"} value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
++  return <Tabs className="gen-tabs" orientation="vertical" value={current.id} onValueChange={value => onTabChange(value as LookTab)}>
+     <TabsList className="gen-nav" aria-label="Settings groups">
+       {shown.map(item => <TabsTrigger key={item.id} value={item.id} className={item.id === "gallery" ? "gen-nav-apart" : undefined}>{item.icon}<span>{item.label}</span></TabsTrigger>)}
+     </TabsList>
+diff --git a/apps/kiso-gallery/src/theme-generator.tsx b/apps/kiso-gallery/src/theme-generator.tsx
+index 5f9b3ed..2303c31 100644
+--- a/apps/kiso-gallery/src/theme-generator.tsx
++++ b/apps/kiso-gallery/src/theme-generator.tsx
+@@ -68,7 +68,6 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
+ 
+   const start = (name: string): Comparison => ({ A: "current", B: name, side: "B", hidden: false, base: settings });
+   const [pair, setPair] = useState<Comparison | null>(null);
+-  if (pair && section !== "generator") setPair(null);
+   const comparison = pair?.base === settings ? pair : null;
+   const comparing = !!comparison;
+   const active = comparison?.[comparison.side];
+diff --git a/kiso/blocks/react-prototype/src/use-narrow.ts b/kiso/blocks/react-prototype/src/use-narrow.ts
+index b947102..f3d74d9 100644
+--- a/kiso/blocks/react-prototype/src/use-narrow.ts
++++ b/kiso/blocks/react-prototype/src/use-narrow.ts
+@@ -1,13 +1,14 @@
+ import { useEffect, useState } from "react"
+ 
+ // Demos show the phone composition a product would use below 700px.
+-export function useNarrow(query = "(max-width: 699px)") {
++export function useNarrow() {
++  const query = "(max-width: 699px)"
+   const [narrow, setNarrow] = useState(() => matchMedia(query).matches)
+   useEffect(() => {
+     const media = matchMedia(query)
+     const update = () => setNarrow(media.matches)
+     media.addEventListener("change", update)
+     return () => media.removeEventListener("change", update)
+-  }, [query])
++  }, [])
+   return narrow
+ }

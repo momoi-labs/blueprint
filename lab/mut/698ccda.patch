@@ -1,0 +1,16 @@
+diff --git a/packages/kiso-react/src/output-panel.tsx b/packages/kiso-react/src/output-panel.tsx
+index ef4824b..c499b11 100644
+--- a/packages/kiso-react/src/output-panel.tsx
++++ b/packages/kiso-react/src/output-panel.tsx
+@@ -40,9 +40,8 @@ export function OutputPanel({ className, title, meta, state = "done", tabs, valu
+   const text = { ...outputPanelLabels, ...labels };
+   const [inner, setInner] = useState(() => defaultValue ?? tabs?.[0]?.value);
+   const known = tabs?.some(tab => tab.value === inner) ?? false;
+-  const fallback = known ? inner : tabs?.[0]?.value;
+-  if (value === undefined && inner !== fallback) setInner(fallback);
+-  const current = value ?? fallback;
++  if (value === undefined && tabs?.length && !known) setInner(tabs[0].value);
++  const current = value ?? (known ? inner : tabs?.[0]?.value);
+   const select = (next: string) => {
+     if (value === undefined) setInner(next);
+     onValueChange?.(next);

@@ -1,0 +1,49 @@
+diff --git a/packages/kiso-react/src/scope-switcher.tsx b/packages/kiso-react/src/scope-switcher.tsx
+index e826705..2802df9 100644
+--- a/packages/kiso-react/src/scope-switcher.tsx
++++ b/packages/kiso-react/src/scope-switcher.tsx
+@@ -118,10 +118,8 @@ function currentName(props: ScopeSegmentProps) {
+   return undefined;
+ }
+ 
+-// Every character outside [A-Za-z0-9-] becomes _<code>_, so two values
+-// never share an id, and the -option- prefix keeps clear of the list id.
+ function optionId(base: string, value: string) {
+-  return `${base}-option-${value.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0)!.toString(16)}_`)}`;
++  return `${base}-${value.replace(/[^A-Za-z0-9_-]/g, (c) => `_${c.charCodeAt(0).toString(16)}`)}`;
+ }
+ 
+ function matches(option: ScopeOption, query: string) {
+@@ -234,16 +232,7 @@ function ScopeSegment(props: ScopeSegmentProps) {
+   const filtering = searchable && query.trim() !== "";
+   const named = ready ? options.filter((option) => matches(option, filtering ? query : "")) : [];
+   const showAll = Boolean(all) && ready && options.length > 0 && !filtering;
+-  // Ungrouped options first, then each group in the order it first appears.
+-  // Keyboard order follows this rendered order.
+-  const grouped: { group?: string; items: ScopeOption[] }[] = [];
+-  for (const option of named) {
+-    const bucket = grouped.find((entry) => entry.group === option.group);
+-    if (bucket) bucket.items.push(option);
+-    else grouped.push({ group: option.group, items: [option] });
+-  }
+-  grouped.sort((a, b) => Number(a.group !== undefined) - Number(b.group !== undefined));
+-  const visible: ScopeOption[] = [...(showAll && all ? [all] : []), ...grouped.flatMap((entry) => entry.items)];
++  const visible: ScopeOption[] = [...(showAll && all ? [all] : []), ...named];
+   const visibleValues = visible.map((option) => option.value);
+   const active = activeValue !== null && visibleValues.includes(activeValue)
+     ? activeValue
+@@ -335,6 +324,14 @@ function ScopeSegment(props: ScopeSegmentProps) {
+     changeOpen(false);
+   }
+ 
++  const grouped: { group?: string; items: ScopeOption[] }[] = [];
++  for (const option of named) {
++    const bucket = grouped.find((entry) => entry.group === option.group);
++    if (bucket) bucket.items.push(option);
++    else grouped.push({ group: option.group, items: [option] });
++  }
++  grouped.sort((a, b) => Number(a.group !== undefined) - Number(b.group !== undefined));
++
+   function renderOption(option: ScopeOption, isAll = false) {
+     const id = optionId(base, option.value);
+     return (

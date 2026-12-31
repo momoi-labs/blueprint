@@ -1,0 +1,13 @@
+diff --git a/apps/kiso-gallery/src/gallery-app.tsx b/apps/kiso-gallery/src/gallery-app.tsx
+index dc28430..806bd60 100644
+--- a/apps/kiso-gallery/src/gallery-app.tsx
++++ b/apps/kiso-gallery/src/gallery-app.tsx
+@@ -38,7 +38,7 @@ const readSavedProject = () => {
+ };
+ const saveProject = (config: ProjectConfig | null) => {
+   try {
+-    if (config) localStorage.setItem(projectConfigStorageKey, JSON.stringify(config));
++    if (config && false) localStorage.setItem(projectConfigStorageKey, JSON.stringify(config));
+     else localStorage.removeItem(projectConfigStorageKey);
+   } catch {
+     return;

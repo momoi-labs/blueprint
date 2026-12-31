@@ -1,0 +1,47 @@
+diff --git a/apps/kiso-gallery/src/app.css b/apps/kiso-gallery/src/app.css
+index f6dc76b..fd1f1b8 100644
+--- a/apps/kiso-gallery/src/app.css
++++ b/apps/kiso-gallery/src/app.css
+@@ -454,17 +454,7 @@
+ .tui-drawn[data-char="▀"] { background-image: linear-gradient(currentColor 50%, transparent 0); }
+ .tui-drawn[data-char="▄"] { background-image: linear-gradient(transparent 50%, currentColor 0); }
+ .tui-drawn[data-char="█"] { background-image: var(--line); }
+-/* Half blocks and quadrants are boxes, not background tiles, so their edges
+-   round the same way and meet across rows. */
+-.tui-drawn[data-char="▌"]::before, .tui-drawn[data-char="▐"]::before,
+-.tui-drawn[data-char="▗"]::before, .tui-drawn[data-char="▖"]::before,
+-.tui-drawn[data-char="▝"]::before, .tui-drawn[data-char="▘"]::before { content: ""; position: absolute; background-color: currentColor; }
+-.tui-drawn[data-char="▌"]::before { inset: 0 50% 0 0; }
+-.tui-drawn[data-char="▐"]::before { inset: 0 0 0 50%; }
+-.tui-drawn[data-char="▗"]::before { inset: 50% 0 0 50%; }
+-.tui-drawn[data-char="▖"]::before { inset: 50% 50% 0 0; }
+-.tui-drawn[data-char="▝"]::before { inset: 0 0 50% 50%; }
+-.tui-drawn[data-char="▘"]::before { inset: 0 50% 50% 0; }
++.tui-drawn[data-char="▌"] { background-image: linear-gradient(to right, currentColor 50%, transparent 0); background-size: 1ch 100%; background-repeat: repeat-x; }
+ .tui-drawn[data-char="░"] { background-image: linear-gradient(color-mix(in srgb, currentColor 25%, transparent), color-mix(in srgb, currentColor 25%, transparent)); }
+ /* A long command wraps rather than scroll. */
+ .tui-run { margin: 0; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+diff --git a/apps/kiso-gallery/src/tui-gallery.tsx b/apps/kiso-gallery/src/tui-gallery.tsx
+index 2263356..b35afbb 100644
+--- a/apps/kiso-gallery/src/tui-gallery.tsx
++++ b/apps/kiso-gallery/src/tui-gallery.tsx
+@@ -80,8 +80,8 @@ function on(flag: Flag | undefined, theme: number): boolean {
+ // Box drawing and block characters are drawn with CSS, as modern terminals
+ // draw them, so lines meet across cells whatever the font has. A run of one
+ // of these that repeats is one element.
+-const DRAWN = "─━│└├╭╮╯╰╱╲╳▀▄█▌▐▗▖▝▘░";
+-const REPEATS = "─━│╱╲╳▀▄█░";
++const DRAWN = "─━│└├╭╮╯╰╱╲╳▀▄█▌░";
++const REPEATS = "─━│╱╲╳▀▄█▌░";
+ 
+ /** The text of a run, with each drawn character apart. */
+ function parts(text: string, cells: number): (string | [string, number])[] {
+@@ -150,7 +150,7 @@ function TuiTerm({ rows, width, style, styles, children }: { rows: Run[][]; widt
+ /** What a screen reader reads: the screen's text, line by line, without
+  *  the lines and blocks drawn around it. */
+ function screenText(rows: Run[][]): string {
+-  const drawnChars = new RegExp(`[${DRAWN}]`, "g");
++  const drawnChars = new RegExp(`[${DRAWN}▐▗▝▖▘]`, "g");
+   return rows
+     .map((row) => row.map(([text]) => text).join("").replace(drawnChars, " ").replace(/ {3,}/g, "  ").trim())
+     .filter(Boolean)

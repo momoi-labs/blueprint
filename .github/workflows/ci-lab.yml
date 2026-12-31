@@ -3,6 +3,7 @@ name: CI lab
 on:
   push:
     branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/suite']
 permissions:
   contents: read
 concurrency:

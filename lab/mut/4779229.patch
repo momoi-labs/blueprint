@@ -1,0 +1,12 @@
+diff --git a/kiso/ui.css b/kiso/ui.css
+index 2f806ef..bee6078 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -434,7 +434,6 @@ fieldset.form-body { border: 0; margin: 0; }
+   max-height: 240px; overflow-y: auto;
+ }
+ .chip-input-list .menu-item[aria-selected="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+-.chip-input-list .menu-item[aria-selected="true"] .muted { color: inherit; }
+ .chip-input-list .menu-item .muted { margin-inline-start: auto; }
+ 
+ .chip {

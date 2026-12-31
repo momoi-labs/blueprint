@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/filter-input.tsx b/packages/kiso-react/src/filter-input.tsx
+index 0dc5ebc..2643fc6 100644
+--- a/packages/kiso-react/src/filter-input.tsx
++++ b/packages/kiso-react/src/filter-input.tsx
+@@ -154,7 +154,7 @@ export function FilterInput({
+   }
+   function remove(path: number[]) {
+     if (disabled) return;
+-    onValueChange(replaceNode(value, path, null)); setEdit(null); setMessage("Filter removed."); input.current?.focus();
++    onValueChange(replaceNode(value, path, null)); setEdit(null); setMessage("Filter removed."); input.current?.blur();
+   }
+   function keys(event: React.KeyboardEvent<HTMLInputElement>) {
+     if (composing.current || event.nativeEvent.isComposing) return;

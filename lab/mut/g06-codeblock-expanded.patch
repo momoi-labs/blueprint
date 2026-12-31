@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/code-block.tsx b/packages/kiso-react/src/code-block.tsx
+index 6ae5d85..d062843 100644
+--- a/packages/kiso-react/src/code-block.tsx
++++ b/packages/kiso-react/src/code-block.tsx
+@@ -156,7 +156,7 @@ export function CodeBlock({ code, highlight, title, terminal = false, lineNumber
+     const expanded = open.includes(range);
+     const count = to - from + 1;
+     body.push(<span className="code-block-line code-block-fold" key={`fold-${range}`}>
+-      <button type="button" aria-expanded={expanded}
++      <button type="button" aria-expanded={!expanded}
+         onClick={() => setOpen(current => expanded ? current.filter(item => item !== range) : [...current, range])}>
+         {expanded ? `Hide ${count} lines` : `Show ${count} hidden lines`}
+       </button>{"\n"}

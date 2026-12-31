@@ -1,0 +1,175 @@
+diff --git a/kiso/ui.css b/kiso/ui.css
+index 4d17ed0..f00525f 100644
+--- a/kiso/ui.css
++++ b/kiso/ui.css
+@@ -851,7 +851,7 @@ button.test-runner-head:focus-visible { outline: 2px solid var(--color-focus); o
+   .test-runner-bar > [data-status="fail"] { background: Mark; }
+   .test-runner-filter > button[aria-pressed="true"] { border-color: Highlight; }
+ }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .field > .field-control, .field[data-control-size] > .field-control { min-height: max(var(--field-control-height), calc(var(--size-touch-min) + 2px)); }
+   .field-control > :is(.input, .select) { min-width: var(--size-touch-min); min-height: max(calc(var(--field-control-height) - 2px), var(--size-touch-min)); }
+   .test-runner-filter > button { min-height: var(--size-touch-min); min-width: var(--size-touch-min); }
+@@ -1325,7 +1325,7 @@ table.table {
+ .alert-code { display: inline-flex; align-items: center; gap: var(--spacing-xs); padding: 0 var(--spacing-xs); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--type-size-metadata); }
+ .alert-code > button { all: unset; cursor: pointer; text-decoration: underline; }
+ .alert-code > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .alert-code > button { position: relative; }
+   .alert-code > button::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: max(100%, var(--size-touch-min)); block-size: var(--size-touch-min); translate: -50% -50%; }
+ }
+@@ -1552,7 +1552,7 @@ table.table {
+ .kiso-stepper-button:disabled { opacity: 0.4; cursor: not-allowed; }
+ .kiso-stepper[data-disabled] { opacity: 0.4; }
+ :where([data-frame-scope="all"]:is([data-corner-style="square"], [data-corner-style="pixel"])) :is(.kiso-slider-track, .kiso-slider-thumb):not(:where([data-visual-style="aresta"] *)) { border-radius: 0; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .kiso-slider-control { height: var(--size-touch-min); }
+   .kiso-stepper { height: calc(var(--size-touch-min) + 2px); }
+   .kiso-stepper-divider { display: none; }
+@@ -1659,7 +1659,7 @@ table.table {
+ .scope-level .scope-trigger { max-width: none; justify-content: space-between; }
+ .scope-compact { min-width: 0; max-width: 100%; color: var(--color-foreground); }
+ .scope-compact .scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .scope-trigger, .scope-compact, .scope-option.menu-item, .scope-destination, .scope-filter input { min-height: var(--size-touch-min); }
+   .scope-trigger, .scope-compact { min-width: var(--size-touch-min); }
+ }
+@@ -1814,7 +1814,7 @@ table.table {
+     inline-size: calc(100% + var(--size-sidebar) - var(--app-shell-sidebar-width, var(--size-sidebar)) - var(--sidebar-expanded-inset));
+   }
+   .sidebar[data-collapsed="true"] > .sidebar-header-collapsible > .sidebar-expanded-content { --sidebar-expanded-inset: calc(2 * var(--spacing-md) - var(--spacing-sm) + var(--size-control-sm)); }
+-  @media (pointer: coarse) {
++  @media (pointer: none) {
+     .sidebar[data-collapsed="true"] > .sidebar-header-collapsible > .sidebar-expanded-content { --sidebar-expanded-inset: calc(2 * var(--spacing-md) - var(--spacing-sm) + var(--size-touch-min)); }
+   }
+   .app-shell:has(> :is(main, [data-slot="app-shell-main"]) > .topbar .sidebar-toggle) > .sidebar[data-collapsed="true"] > .sidebar-header-collapsible > .sidebar-expanded-content { --sidebar-expanded-inset: calc(2 * var(--spacing-md) - 2 * var(--spacing-sm)); }
+@@ -2289,7 +2289,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+ }
+ .code-block-fold > button:hover { color: var(--color-foreground); border-color: var(--color-border-strong); }
+ .code-block-fold > button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .code-block-fold > button { min-block-size: var(--size-touch-min); }
+ }
+ @media (forced-colors: active) {
+@@ -2517,7 +2517,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+    Touch targets: the 44px rule applies to coarse pointers only.
+    This is the whole reason the desktop UI can be 36px.
+    =========================================================================== */
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .btn:where(:not(.slide-canvas *)), .input, .select, .nav-item, .menu-item, .tabs button {
+     min-height: var(--size-touch-min);
+   }
+@@ -3807,7 +3807,7 @@ pre code { display: block; overflow-x: auto; padding: 0; background: none; borde
+ button.diagram-line { cursor: pointer; }
+ button.diagram-line:hover > .diagram-line-name { text-decoration: underline; }
+ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .diagram-filter > button, button.diagram-line { min-height: var(--size-touch-min); }
+   /* A group's title keeps its height, so its knockout does not cover the
+      title of the group around it; the touch target grows past it. */
+@@ -3933,7 +3933,7 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
+ @media (hover: hover) {
+   .splitter:hover { background: var(--color-ring); box-shadow: 0 0 0 1px var(--color-ring); }
+ }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .splitter {
+     --splitter-hit: var(--size-touch-min);
+     touch-action: none;
+@@ -4036,7 +4036,7 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
+ }
+ .grid-pane-head:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+ .grid-pane-grip { display: none; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .grid-pane-head { touch-action: pan-y; }
+   .grid-pane-grip {
+     display: block; flex: none; box-sizing: content-box;
+@@ -4076,7 +4076,7 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
+ /* A static grid is one column in layout order with nothing to move: a report
+    or another read-only view. Its pane heads are plain headings. */
+ .pane-grid-body[data-static="true"] .grid-pane-head { cursor: auto; user-select: auto; touch-action: auto; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .grid-pane-resizer::after { inset-inline: calc((1px - var(--size-touch-min)) / 2); }
+   .grid-pane-head { min-height: var(--size-touch-min); }
+ }
+@@ -4253,7 +4253,7 @@ button.diagram-line:focus-visible { outline: 2px solid var(--color-ring); outlin
+   .time-range-calendar td[aria-selected="true"] > .time-range-calendar-day { outline: 2px solid Highlight; }
+ }
+ .meter[data-slot="progress"] .meter-track > span { background: var(--color-chart-1); }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .time-range-trigger { min-height: var(--size-touch-min); }
+   .time-range-live-pause { min-height: var(--size-touch-min); width: var(--size-touch-min); }
+   .time-range-calendar-day { height: var(--size-touch-min); min-width: var(--size-touch-min); }
+@@ -4297,7 +4297,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
+ .step-row[aria-pressed="true"] .step-label { text-decoration: underline; text-underline-offset: var(--spacing-2xs); }
+ .step-meta { font-family: var(--font-mono); font-size: var(--type-size-label); color: var(--color-muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+ .step-detail { margin-top: var(--spacing-sm); }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   button.step-row { min-height: var(--size-touch-min); }
+ }
+ @media (prefers-reduced-motion: reduce) {
+@@ -4333,7 +4333,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
+   .framed-chart[data-legend="sidebar"] .chart-body { grid-template-columns: minmax(0, 1fr); }
+   .chart-legend-sidebar { border-left: 0; padding-left: 0; border-top: 1px solid var(--color-border); padding-top: var(--spacing-sm); }
+ }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .chart-series-button { min-height: var(--size-touch-min); min-width: var(--size-touch-min); }
+ }
+ 
+@@ -4380,7 +4380,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
+ .filter-suggestions .menu-item { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm); cursor: pointer; }
+ .filter-suggestions .menu-item[aria-selected="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+ .filter-suggestions .menu-item[aria-selected="true"] .muted { color: inherit; }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .filter-segment, .filter-join, button.filter-boundary, .filter-segment-input { min-height: var(--size-touch-min); }
+   .filter-segment, .filter-join, button.filter-boundary { min-width: var(--size-touch-min); }
+ }
+@@ -4402,7 +4402,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
+ .combobox-option-note, .combobox-option-description { color: var(--color-muted-foreground); font-size: var(--type-size-label); }
+ .combobox-option[aria-selected="true"] :is(.combobox-option-note, .combobox-option-description) { color: inherit; }
+ .combobox-message { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-sm); color: var(--color-muted-foreground); font-size: var(--type-size-label); }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .combobox-option { min-height: var(--size-touch-min); align-content: center; }
+ }
+ @media (forced-colors: active) {
+@@ -5373,7 +5373,7 @@ button.step-row:focus-visible { outline: 2px solid var(--color-focus); outline-o
+   .steps[data-responsive="true"] .steps-item { grid-template-columns: var(--size-control-md) minmax(0, 1fr); align-items: start; justify-items: start; text-align: start; gap: var(--spacing-md); }
+   .steps[data-responsive="true"] .steps-list > li:not(:last-child)::before { inset-inline-start: calc(var(--size-control-md) / 2 - 1px); inset-block-start: calc(var(--size-control-md) + var(--spacing-xs)); width: 2px; height: max(0px, calc(100% + var(--spacing-lg) - var(--size-control-md) - 2 * var(--spacing-xs))); }
+ }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .segmented { height: auto; }
+   .segmented button { height: auto; min-height: var(--size-touch-min); }
+   .radio-item, .steps-toggle, :is(a, button).steps-item { min-height: var(--size-touch-min); min-width: var(--size-touch-min); }
+@@ -6728,7 +6728,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
+   position: relative; gap: var(--spacing-xs); min-block-size: 0; padding: 0; border: 0; border-radius: var(--radius-sm);
+   font: inherit; font-weight: var(--type-weight-semibold); text-decoration: underline; text-underline-offset: var(--spacing-2xs);
+ }
+-@media (pointer: coarse) {
++@media (pointer: none) {
+   .settings-origin-action::before {
+     content: ""; position: absolute; inset-inline-start: 50%; inset-block-end: calc(-1 * var(--spacing-xs)); translate: -50% 0;
+     inline-size: max(100%, var(--size-touch-min)); block-size: var(--size-touch-min);
+@@ -6855,7 +6855,7 @@ button.bottom-nav-link { width: 100%; border: 0; background: none; font: inherit
+     --app-shell-brand-inset: calc((var(--aresta-rail-item) + 2 * var(--spacing-sm) - var(--size-control-sm)) / 2);
+     --app-shell-brand-stripe: 0px;
+   }
+-  @media (pointer: coarse) {
++  @media (pointer: none) {
+     [data-visual-style="aresta"] .app-shell {
+       --aresta-rail-item: var(--size-touch-min);
+     }
