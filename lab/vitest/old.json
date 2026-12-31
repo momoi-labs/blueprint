@@ -1,0 +1,52 @@
+[
+ [
+  "check-combobox-browser.mjs",
+  "Keyboard only: focus opens, typing filters, arrows move, Enter picks, Escape keeps the text",
+  563
+ ],
+ [
+  "check-scope-switcher-browser.mjs",
+  "Keyboard: Tab order, open keys, active option, typeahead, choose and Escape return focus",
+  539
+ ],
+ [
+  "check-media-preview-browser.mjs",
+  "Nothing plays until asked, and Ctrl+Enter plays the focused option without choosing it",
+  545
+ ],
+ [
+  "check-chip-input-browser.mjs",
+  "Add option restores focus after confirm and cancel with a controlled parent",
+  1247
+ ],
+ [
+  "check-pane-grid-browser.mjs",
+  "Moving a pane into a row keeps every size and wraps the row onto a second line",
+  737
+ ],
+ [
+  "check-dashboard-expand-browser.mjs",
+  "Expanded Chart supports first-frame pointer pin, immediate exact-values table, and hover readout",
+  958
+ ],
+ [
+  "check-metric-labels-browser.mjs",
+  "Meter long labels at 320/dark/200%",
+  401
+ ],
+ [
+  "check-filter-input-browser.mjs",
+  "(direct script)",
+  11770
+ ],
+ [
+  "share-fixtures-browser.test.mjs",
+  "invalid codes: version 3, bad value, wrong section and unknown setting",
+  1805
+ ],
+ [
+  "share-fixtures-browser.test.mjs",
+  "generator import and export: import of a tag with bad attributes",
+  2480
+ ]
+]

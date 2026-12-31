@@ -1,0 +1,12 @@
+[
+ [
+  "check-combobox-browser.mjs",
+  "Keyboard only: focus opens, typing filters, arrows move, Enter picks, Escape keeps the text",
+  563
+ ],
+ [
+  "appearance-browser.test.mjs",
+  "Every gallery sample survives appearance transitions at 390px in light",
+  125969
+ ]
+]

@@ -1,0 +1,1 @@
+smoke | dist | - | cd lab/vitest && node bench.mjs --name=smoke --mode=new --n=1 --show && LAB_SWEEP=1 node bench.mjs --name=sweep --mode=new --n=1 --show '--args=--project sweep'

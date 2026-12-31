@@ -1,0 +1,57 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+# Each line of lab/triggers/vitest is one job: "name | build (dist, all) | bug patch or - | command".
+name: CI lab, vitest
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/vitest']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-vitest, cancel-in-progress: false }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.l.outputs.m }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "m=$(jq -Rnc '[inputs|select(length>0 and (startswith("#")|not))|split("|")|map(gsub("^ +| +$";""))|{name:.[0],build:.[1],bug:.[2],cmd:(.[3:]|join("|"))}]' lab/triggers/vitest)" >> "$GITHUB_OUTPUT"
+  run:
+    name: "${{ matrix.j.name }}"
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: { j: "${{ fromJSON(needs.list.outputs.m) }}" }
+    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+          fail-on-cache-miss: true
+      - id: nm
+        uses: actions/cache@v4
+        with: { path: lab/vitest/node_modules, key: "lab-vitest-nm-${{ runner.os }}-${{ hashFiles('lab/vitest/package-lock.json') }}" }
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: cd lab/vitest && time npm ci --no-audit --no-fund
+      - name: Build
+        run: |
+          rm -rf lab/vitest/node_modules/.vite
+          if [ '${{ matrix.j.bug }}' != '-' ]; then git apply 'lab/vitest/bugs/${{ matrix.j.bug }}'; fi
+          node scripts/build-kiso-package.mjs
+          (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css)
+          if [ '${{ matrix.j.build }}' = all ]; then
+            (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
+          fi
+          nproc; node -v
+      - name: Run
+        run: "${{ matrix.j.cmd }}"
+        shell: bash
