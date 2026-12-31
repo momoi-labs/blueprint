@@ -30,6 +30,7 @@ const settled = page => page.evaluate(() => Promise.all(
     .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {})),
 ));
+const exited = page => page.waitForFunction(() => !document.querySelector(':is([role="dialog"], [role="alertdialog"])[data-state="closed"]'));
 const plotHeight = page => page.locator('.dashboard-panel-dialog .chart-plot').first().evaluate(el => el.offsetHeight);
 
 test('V on a focused pane opens it full viewport; Escape returns focus to the head', async () => {
@@ -492,6 +493,7 @@ test('Expanded DashboardPanel blocks background scroll and avoids scrollbar layo
 
     await page.keyboard.press('Escape');
     await inner.waitFor({ state: 'detached' });
+    await exited(page);
     assert.equal(await dialog(page).count(), 1);
 
     await page.keyboard.press('Escape');
@@ -521,6 +523,7 @@ test('Expanded DashboardPanel preserves stacked scrims, hover-V focus trap, shar
     assert.equal(await stackedPage.locator('#portal-root').getAttribute('aria-hidden'), null);
     await stackedPage.keyboard.press('Escape');
     await stackedChild.waitFor({ state: 'detached' });
+    await exited(stackedPage);
     assert.equal(await stackedPage.locator('#portal-root').getAttribute('aria-hidden'), 'true');
     const stackedBody = stackedPage.locator('.dashboard-panel-dialog-body');
     await stackedBody.hover();
@@ -529,6 +532,7 @@ test('Expanded DashboardPanel preserves stacked scrims, hover-V focus trap, shar
     await stackedPage.evaluate(() => new Promise(r => setTimeout(r, 20)));
     await stackedPage.mouse.click(4, 4);
     await stackedPage.getByRole('dialog', { name: 'CPU (%)' }).waitFor({ state: 'detached' });
+    await exited(stackedPage);
     assert.equal(await stackedPage.getByRole('dialog', { name: 'Parent' }).count(), 1);
     assert.equal(await stackedPage.locator('#portal-root').getAttribute('aria-hidden'), 'true');
     await focusReturns(stackedPage, 'Expand CPU (%)');
@@ -1316,6 +1320,7 @@ test('Expanded DashboardPanel locks classic scrollbars, handles native inputs/co
     assert.equal(await alertDlg.count(), 1);
     await page.keyboard.press('Escape');
     await alertDlg.waitFor({ state: 'detached' });
+    await exited(page);
     assert.equal(await dialog(page).count(), 1);
 
     await dialog(page).getByLabel('Panel combobox').click();
@@ -1332,6 +1337,7 @@ test('Expanded DashboardPanel locks classic scrollbars, handles native inputs/co
     await innerModaless.waitFor();
     await page.mouse.click(highZBox.x + highZBox.width / 2, highZBox.y + highZBox.height / 2);
     await innerModaless.waitFor({ state: 'detached' });
+    await exited(page);
     assert.equal(await dialog(page).count(), 1);
     assert.equal(await page.evaluate(() => window.highZClicks), 0);
     assert.equal(await page.evaluate(() => window.highZPointerDowns), 0);
@@ -1367,6 +1373,7 @@ test('Expanded DashboardPanel locks classic scrollbars, handles native inputs/co
     await inner.waitFor();
     await page.keyboard.press('Escape');
     await inner.waitFor({ state: 'detached' });
+    await exited(page);
     assert.equal(await dialog(page).count(), 1);
 
     // A Toast opened after the panel expands closes on click or alone on first Escape without closing the panel
@@ -1460,6 +1467,7 @@ test('Expanded DashboardPanel locks classic scrollbars, handles native inputs/co
     await portaledDlg.waitFor();
     await page.mouse.click(autoBgBox.x + autoBgBox.width / 2, autoBgBox.y + autoBgBox.height / 2);
     await portaledDlg.waitFor({ state: 'detached' });
+    await exited(page);
     assert.equal(await dialog(page).count(), 1);
     assert.deepEqual(await page.evaluate(() => window.lateBgEvents.autoButton), { pointerdown: 0, click: 0 });
     await page.keyboard.press('Escape');
@@ -2185,6 +2193,7 @@ test('Expanded DashboardPanel preserves Tab handlers, ScopeSwitcher keyboard nav
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Cancel interop alert');
     await page.keyboard.press('Escape');
     await alertDlg.waitFor({ state: 'detached' });
+    await exited(page);
 
     // Sol R13 F1 + Fable R13 F2: 1-button sibling modeless Kiso Dialog respects preventDefault() on Tab/Shift+Tab, uncanceled crosses, and static role="menubar" does not block Tab
     await page.evaluate(() => window.setSingleSiblingOpen(true));
