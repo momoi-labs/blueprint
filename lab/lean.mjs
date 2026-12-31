@@ -11,14 +11,15 @@ const list = JSON.parse(readFileSync(opt.list, 'utf8'));
 const cost = u => u.reduce((x, t) => x + t[2] + 120, 0);
 const fixture = f => f.startsWith('check-');
 // Fixture shards and gallery shards stay apart, so each one builds only its own site.
+const chunks = ts => ts.reduce((a, t) => { const l = a.at(-1); if (l && cost(l) + t[2] < 8000) l.push(t); else a.push([t]); return a; }, []);
 const unitsOf = list => [...Map.groupBy(list, t => t[0])].sort((a, b) => cost(b[1]) - cost(a[1]))
-  .flatMap(([f, ts]) => (SERIAL.has(f) ? [ts] : ts.map(t => [t])));
+  .flatMap(([f, ts]) => (SERIAL.has(f) ? chunks(ts) : ts.map(t => [t])));
 const groups = [list.filter(t => fixture(t[0])), list.filter(t => !fixture(t[0]))];
 const nf = Math.max(1, Math.min(n - 1, Math.round(n * cost(groups[0]) / cost(list))));
 const pack = (units, n) => {
   const bins = Array.from({ length: n }, () => ({ ms: 0, tests: [] }));
   const share = units.reduce((x, u) => x + cost(u), 0) / n;
-  const big = units.filter(u => cost(u) > share / 3).sort((a, b) => cost(b) - cost(a));
+  const big = units.filter(u => cost(u) > share / 3 || (u.length > 2)).sort((a, b) => cost(b) - cost(a));
   const min = () => bins.indexOf(bins.reduce((x, y) => (y.ms < x.ms ? y : x)));
   const put = (i, u) => { bins[i].ms += cost(u); bins[i].tests.push(...u); };
   for (const u of big) put(min(), u);

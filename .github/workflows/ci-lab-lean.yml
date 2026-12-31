@@ -8,28 +8,43 @@ permissions:
   contents: read
 concurrency: { group: ci-lab-lean, cancel-in-progress: true }
 jobs:
-  shard:
-    name: "lean ${{ matrix.s }}/16"
+  build:
+    name: Build once
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] } }
-    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        id: c
+      - uses: actions/cache/restore@v4
         with:
           path: |
             node_modules
             ~/.cache/ms-playwright
           key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
-          restore-keys: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
-      - if: steps.c.outputs.cache-hit != 'true'
-        run: npm ci && npx playwright install --only-shell chromium
-      - name: Build
-        run: |
-          (find ~/.cache/ms-playwright/chromium_headless_shell-* -type f | xargs cat > /dev/null) &
+          fail-on-cache-miss: true
+      - run: |
           node scripts/build-kiso-package.mjs
           (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css)
-          if [ "$(node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/16 --plan=kind)" = gallery ]; then (cd apps/kiso-gallery && npx vite build --logLevel error); else node scripts/build-fixtures.mjs > /dev/null 2>&1; fi
+          (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
+          tar cf - packages/kiso-react/dist packages/kiso/LICENSE packages/kiso/README.md packages/kiso/kiso packages/kiso/tokens apps/kiso-gallery/dist scripts/fixtures/dist | zstd -1 -T0 > dist.tar.zst; ls -la dist.tar.zst
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist.tar.zst, compression-level: 0, retention-days: 1 }
+  shard:
+    name: "lean ${{ matrix.s }}/18"
+    needs: build
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] } }
+    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
       - name: Tests
-        run: node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/16 --concurrency=5
+        run: |
+          tar xf dist.tar.zst
+          node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/18 --concurrency=5

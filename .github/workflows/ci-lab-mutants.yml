@@ -6,7 +6,7 @@ on:
     paths: ['lab/triggers/mutants']
 permissions:
   contents: read
-concurrency: { group: ci-lab-mutants, cancel-in-progress: true }
+concurrency: { group: ci-lab-mutants-holdout, cancel-in-progress: true }
 jobs:
   list:
     runs-on: ubuntu-latest
