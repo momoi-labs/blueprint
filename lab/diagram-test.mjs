@@ -11,5 +11,7 @@ swap('assert(await alike(page, await drawn(page, id), looks.get(first)), `${plac
     console.log('BACK ' + name + ' n=' + d.n);
     if (!same) { console.log('DIFF ' + JSON.stringify(d)); for (const [k, l] of [['A', looks.get(first)], ['B', again]]) for (let i = 0; i < l.picture.length; i += 4000) console.log('IMG ' + k + ' ' + l.picture.slice(i, i + 4000)); }
     assert(same, \`\${place} draws \${first} the same again\`);`);
+if (process.env.LAB_K === 'repaint') swap('  await reveal[id]?.(page);', `  await page.evaluate(async () => { const e = document.querySelector('.catalog-preview'), at = [...e.querySelectorAll('*')].map(x => [x, x.scrollLeft, x.scrollTop]); e.style.display = 'none'; const f = () => new Promise(r => requestAnimationFrame(r)); await f(); await f(); e.style.display = ''; for (const [x, l, t] of at) { x.scrollLeft = l; x.scrollTop = t; } await f(); await f(); });
+  await reveal[id]?.(page);`);
 if (process.env.LAB_FLAGS) swap('ignoreDefaultArgs: ["--disable-dev-shm-usage"]', `ignoreDefaultArgs: ["--disable-dev-shm-usage"], args: ${JSON.stringify(process.env.LAB_FLAGS.split(' '))}`);
 writeFileSync('apps/kiso-gallery/tests/lab-components-browser.test.mjs', s);

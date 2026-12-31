@@ -13,12 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: shell, flags: "", n: 1 }
-          - { v: shell, flags: "", n: 2 }
-          - { v: shell, flags: "--disable-partial-raster", n: 1 }
-          - { v: shell, flags: "--disable-partial-raster", n: 2 }
-          - { v: chrome, flags: "", n: 1 }
-          - { v: chrome, flags: "--disable-partial-raster", n: 1 }
+          - { v: shell, flags: "", n: 1, k: now }
+          - { v: shell, flags: "", n: 1, k: snap }
+          - { v: shell, flags: "", n: 1, k: noshadow }
+          - { v: shell, flags: "", n: 1, k: repaint }
+          - { v: chrome, flags: "", n: 1, k: snap }
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env: { PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: "${{ matrix.v }}", LAB_FLAGS: "${{ matrix.flags }}" }
@@ -31,12 +30,19 @@ jobs:
             ~/.cache/ms-playwright
           key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
           fail-on-cache-miss: true
-      - run: npm run build:gallery > /dev/null
-      - run: node lab/diagram-test.mjs
       - run: |
-          for i in 1 2 3 4 5; do
+          case '${{ matrix.k }}' in
+            snap) sed -i '/^\.diagram-group-title {/,/^}/s/translate: 0 -50%;/translate: 0 round(-50%, 1px);/' kiso/ui.css ;;
+            noshadow) echo '.diagram-node.diagram-node { box-shadow: none !important; }' >> kiso/ui.css ;;
+          esac
+          git diff --stat -- kiso/ui.css
+          npm run build:gallery > /dev/null
+          grep -c 'round(-50%' apps/kiso-gallery/dist/assets/*.css || true
+      - run: LAB_K=${{ matrix.k }} node lab/diagram-test.mjs
+      - run: |
+          for i in 1 2 3; do
             echo "REP $i flags=$LAB_FLAGS v=$LAB_V"
-            timeout 90 node --test --test-reporter=spec --test-name-pattern='diagram Groups at 1280px' apps/kiso-gallery/tests/lab-components-browser.test.mjs || true
+            timeout 120 node --test --test-reporter=spec --test-name-pattern='diagram (Groups|Basic|Interactive) at 1280px' apps/kiso-gallery/tests/lab-components-browser.test.mjs || true
           done
-      - if: matrix.v == 'shell' && matrix.n == 1 && matrix.flags == ''
-        run: timeout 100 node --test --test-reporter=spec --test-name-pattern='layout fits at 320px' apps/kiso-gallery/tests/layout-browser.test.mjs || true
+      - if: matrix.k == 'now'
+        run: node lab/overflow-probe.mjs
