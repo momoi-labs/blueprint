@@ -1,8 +1,8 @@
 import { always, eventually, next } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
-import { snapshot } from "./snapshot";
-import { state, step } from "./rules";
-export { play } from "./actions";
+import { snapshot } from "./snapshot.ts";
+import { state, step } from "./rules.ts";
+export { play } from "./actions.ts";
 export { noUncaughtExceptions, noUnhandledPromiseRejections, noConsoleErrors } from "@antithesishq/bombadil/browser/defaults/properties";
 const S = extract(snapshot);
 const settles = (good: () => boolean) => always(eventually(good).within(1, "seconds"));

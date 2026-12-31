@@ -2,7 +2,7 @@
 // same code runs inside Bombadil and in the counter that says how often each
 // rule was reached. `a` is before the action, `b` right after it, `c` any state
 // up to a second later (for rules that wait for an animation).
-import type { S } from "./snapshot";
+import type { S } from "./snapshot.ts";
 export type Rule = { doc: string; when?: (a: S, b: S) => boolean; ok: (a: S, b: S, c: S) => boolean; now?: boolean };
 
 const K = { tab: 9, enter: 13, esc: 27, space: 32, end: 35, home: 36, left: 37, up: 38, right: 39, down: 40, back: 8, del: 46 };

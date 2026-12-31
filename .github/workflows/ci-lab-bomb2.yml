@@ -39,7 +39,7 @@ jobs:
           case "$PATCH" in base*) ;; *) git apply "lab/bugs2/$PATCH.patch" ;; esac
           node scripts/build-kiso-package.mjs >/dev/null && (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css) && node scripts/build-fixtures.mjs >/dev/null
           (cd scripts/fixtures/dist && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
-          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && npm init -y >/dev/null && npm install --no-audit --no-fund @antithesishq/bombadil@0.9.0 >/dev/null
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && npm init -y >/dev/null && npm pkg set type=module && npm install --no-audit --no-fund @antithesishq/bombadil@0.9.0 >/dev/null
           cp "$GITHUB_WORKSPACE"/lab/bombadil2/* . && node gen.mjs
           export PATH="$(dirname $(ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell | head -1)):$PATH"
           echo "BUG $PATCH"
