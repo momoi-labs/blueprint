@@ -1,0 +1,2 @@
+sweep old | all | - | node lab/vitest/bench.mjs --name=sweep-old --mode=old --n=20 --list=lab/vitest/old-sweep.json --shard=2/2
+sweep new | dist | - | LAB_SWEEP=1 node lab/vitest/bench.mjs --name=sweep-new --mode=new --n=20 '--args=--project sweep'
