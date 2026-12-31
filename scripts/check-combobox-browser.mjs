@@ -119,7 +119,7 @@ test('Inside a Dialog the list is portalled, and Escape closes the list before t
   assert.equal(await input.getAttribute('aria-expanded'), 'false');
   assert(await dialog.isVisible());
   await page.keyboard.press('Escape');
-  assert.equal(await dialog.count(), 0);
+  await dialog.waitFor({ state: 'detached' });
  } finally { await page.close(); }
 });
 
