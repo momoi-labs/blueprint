@@ -9,6 +9,7 @@ permissions:
 concurrency: { group: ci-lab-blacksmith, cancel-in-progress: true }
 jobs:
   react:
+    strategy: { fail-fast: false, matrix: { rep: [1, 2, 3] } }
     runs-on: blacksmith-16vcpu-ubuntu-2604
     timeout-minutes: 3
     env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
