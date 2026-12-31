@@ -110,12 +110,20 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
       await confirm.waitFor({ state: "hidden" });
       await settle();
       assert.equal(await parent.evaluate(el => el.hasAttribute("data-nested-open")), false);
+      assert.equal(await page.evaluate(() => {
+        const el = document.activeElement;
+        return el?.textContent === "Revoke" && el.closest(".between")?.textContent.includes("workstation-eu") ? "first-revoke" : el?.outerHTML;
+      }), "first-revoke");
       await parent.getByRole("button", { name: "Revoke", exact: true }).first().click();
       await confirm.waitFor();
       await confirm.getByRole("button", { name: "Revoke", exact: true }).click();
       await confirm.waitFor({ state: "hidden" });
       await settle();
       assert.equal(await page.locator(".catalog-preview").getByRole("status", { includeHidden: true }).textContent(), "Session on workstation-eu revoked.");
+      assert.equal(await page.evaluate(() => {
+        const el = document.activeElement;
+        return el?.textContent === "Revoke" && el.closest(".between")?.textContent.includes("laptop-home") ? "surviving-revoke" : el?.outerHTML;
+      }), "surviving-revoke");
       await parent.getByRole("button", { name: "Done", exact: true }).click();
       await parent.waitFor({ state: "hidden" });
     } finally { await page.close(); }

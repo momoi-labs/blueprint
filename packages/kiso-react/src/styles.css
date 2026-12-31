@@ -183,7 +183,7 @@
 }
 .kiso-react-overlay[data-state="closed"] {
   animation: kiso-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 .kiso-react-dialog {
   --kiso-dialog-stack-depth: min(var(--kiso-dialog-depth, 0), 3);
@@ -210,21 +210,21 @@
 }
 .kiso-react-dialog[data-nested-open] {
   opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
-  pointer-events: none;
+  pointer-events: none !important;
 }
 .kiso-react-dialog:where(:not(.dashboard-panel-dialog, .layout-dialog))[data-state="open"] {
   animation: kiso-dialog-in var(--motion-duration-normal) var(--motion-easing-standard);
 }
 .kiso-react-dialog:where(:not(.dashboard-panel-dialog, .layout-dialog))[data-state="closed"] {
   animation: kiso-dialog-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 .kiso-react-dialog:is(.dashboard-panel-dialog, .layout-dialog)[data-state="open"] {
   animation: kiso-overlay-in var(--motion-duration-normal) var(--motion-easing-standard);
 }
 .kiso-react-dialog:is(.dashboard-panel-dialog, .layout-dialog)[data-state="closed"] {
   animation: kiso-overlay-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 @keyframes kiso-overlay-in {
   from { opacity: 0; }
@@ -607,7 +607,7 @@
 }
 .kiso-react-drawer[data-nested-open] {
   opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
-  pointer-events: none;
+  pointer-events: none !important;
 }
 .kiso-react-drawer[data-placement="side"] {
   --kiso-drawer-enter-x: 100%;
@@ -648,7 +648,7 @@
 }
 .kiso-react-drawer[data-state="closed"] {
   animation: kiso-drawer-out var(--motion-duration-fast) var(--motion-easing-standard) forwards;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 @keyframes kiso-drawer-in {
   from {

@@ -209,3 +209,36 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     await parent.waitFor({ state: 'hidden' });
   } finally { await reduced.close(); }
 });
+
+test('A closing AlertDialog ignores repeated clicks and keys on its action during exit', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 844 } });
+  page.setDefaultTimeout(5000);
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  try {
+    await page.goto(url);
+    const alert = page.getByRole('alertdialog', { name: 'Counted alert' });
+    const action = alert.getByRole('button', { name: 'Confirm counted alert' });
+
+    await page.getByRole('button', { name: 'Open counted alert' }).click();
+    await alert.waitFor();
+    await settled(page);
+    const box = await action.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.click(x, y);
+    await page.mouse.click(x, y);
+    assert.equal(await alert.evaluate(el => el.getAttribute('data-state')), 'closed');
+    await alert.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => window.actionCount), 1);
+
+    await page.getByRole('button', { name: 'Open counted alert' }).click();
+    await alert.waitFor();
+    await settled(page);
+    await action.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press(' ');
+    await alert.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => window.actionCount), 2);
+  } finally { await page.close(); }
+});

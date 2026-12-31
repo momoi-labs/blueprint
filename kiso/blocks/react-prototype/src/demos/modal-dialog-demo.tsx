@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -71,6 +71,9 @@ function NestedSessionsDialog({ onRevoke }: { onRevoke: (host: string) => void }
   const [open, setOpen] = useState(false);
   const [sessions, setSessions] = useState<readonly (typeof initialSessions)[number][]>(initialSessions);
   const [pending, setPending] = useState<(typeof initialSessions)[number] | null>(null);
+  const revokeButtons = useRef(new Map<string, HTMLButtonElement>());
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const returnFocusTo = useRef<string | null>(null);
 
   return (
     <Dialog
@@ -107,7 +110,14 @@ function NestedSessionsDialog({ onRevoke }: { onRevoke: (host: string) => void }
                   <Button
                     size="sm"
                     variant="destructive"
-                    onClick={() => setPending(session)}
+                    ref={(node) => {
+                      if (node) revokeButtons.current.set(session.id, node);
+                      else revokeButtons.current.delete(session.id);
+                    }}
+                    onClick={() => {
+                      returnFocusTo.current = session.id;
+                      setPending(session);
+                    }}
                   >
                     Revoke
                   </Button>
@@ -116,7 +126,15 @@ function NestedSessionsDialog({ onRevoke }: { onRevoke: (host: string) => void }
             </div>
           )}
           <AlertDialog open={pending !== null} onOpenChange={(next) => { if (!next) setPending(null); }}>
-            <AlertDialogContent>
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                const id = returnFocusTo.current;
+                returnFocusTo.current = null;
+                const target = (id && revokeButtons.current.get(id)) || doneButton.current;
+                target?.focus();
+              }}
+            >
               <AlertDialogHeader>
                 <AlertDialogTitle>
                   {pending ? `Revoke session on ${pending.host}?` : "Revoke session?"}
@@ -132,6 +150,9 @@ function NestedSessionsDialog({ onRevoke }: { onRevoke: (host: string) => void }
                   onClick={() => {
                     if (!pending) return;
                     const host = pending.host;
+                    const index = sessions.findIndex((item) => item.id === pending.id);
+                    const survivor = sessions[index + 1] ?? sessions[index - 1];
+                    returnFocusTo.current = survivor ? survivor.id : null;
                     setSessions((current) => current.filter((item) => item.id !== pending.id));
                     setPending(null);
                     onRevoke(host);
@@ -145,7 +166,7 @@ function NestedSessionsDialog({ onRevoke }: { onRevoke: (host: string) => void }
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
-            <Button>Done</Button>
+            <Button ref={doneButton}>Done</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

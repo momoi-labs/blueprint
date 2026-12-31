@@ -407,6 +407,7 @@ export function useDialogStack(
   const enabledRef = React.useRef(enabled)
   enabledRef.current = enabled
   const lastActiveRef = React.useRef<{ level: number; nested: boolean }>({ level: 0, nested: false })
+  const inertRef = React.useRef(false)
   const [state, setState] = React.useState<DialogStackState>(defaultDialogStackState)
 
   const readState = React.useCallback((): DialogStackState => {
@@ -438,6 +439,18 @@ export function useDialogStack(
 
   const syncEntry = React.useCallback((node: HTMLElement | null) => {
     const id = idRef.current
+    if (node) {
+      const closing = node.getAttribute("data-state") === "closed"
+      if (closing && !node.inert) {
+        node.inert = true
+        inertRef.current = true
+        const focused = node.ownerDocument.activeElement
+        if (focused instanceof HTMLElement && node.contains(focused)) focused.blur()
+      } else if (!closing && inertRef.current) {
+        node.inert = false
+        inertRef.current = false
+      }
+    }
     const active = enabledRef.current && node !== null && node.getAttribute("data-state") !== "closed"
     const existing = dialogStackEntries.get(id)
     if (!active) {
