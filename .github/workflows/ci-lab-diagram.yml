@@ -13,10 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: shell, flags: "", n: 1, k: now }
           - { v: shell, flags: "", n: 1, k: snap }
-          - { v: shell, flags: "", n: 1, k: noshadow }
-          - { v: shell, flags: "", n: 1, k: repaint }
+          - { v: shell, flags: "", n: 2, k: snap }
           - { v: chrome, flags: "", n: 1, k: snap }
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -40,9 +38,9 @@ jobs:
           grep -c 'round(-50%' apps/kiso-gallery/dist/assets/*.css || true
       - run: LAB_K=${{ matrix.k }} node lab/diagram-test.mjs
       - run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             echo "REP $i flags=$LAB_FLAGS v=$LAB_V"
-            timeout 120 node --test --test-reporter=spec --test-name-pattern='diagram (Groups|Basic|Interactive) at 1280px' apps/kiso-gallery/tests/lab-components-browser.test.mjs || true
+            timeout 120 node --test --test-reporter=spec --test-name-pattern='diagram (Groups|Basic|Interactive) at (1280|390)px' apps/kiso-gallery/tests/lab-components-browser.test.mjs || true
           done
-      - if: matrix.k == 'now'
+      - if: matrix.n == 2
         run: node lab/overflow-probe.mjs

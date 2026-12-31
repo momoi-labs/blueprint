@@ -9,4 +9,10 @@ await show('now');
 for (const [label, css] of [['article min-width 0', '.catalog-layouts article, .catalog-layouts article > *, .catalog-layouts .stack > * { min-width: 0 }'], ['table col hidden', '.catalog-layouts td:nth-child(3), .catalog-layouts th:nth-child(3) { display: none }'], ['row wraps', '.catalog-layouts .row { flex-wrap: wrap }']]) {
   const s = await page.addStyleTag({ content: css }); console.log('TRY', label, await page.evaluate(() => document.documentElement.scrollWidth)); await s.evaluate(e => e.remove());
 }
+for (const w of [320, 330, 360, 390]) {
+  await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(200);
+  const before = await page.evaluate(() => document.documentElement.scrollWidth);
+  const after = await page.evaluate(() => { const th = [...document.querySelectorAll('.catalog-layouts th')].find(t => /guide/i.test(t.textContent)), old = th.textContent; th.textContent = 'Guide'; const v = document.documentElement.scrollWidth, t = Math.round(document.querySelector('.catalog-layouts table').getBoundingClientRect().right); th.textContent = old; return [v, t]; });
+  console.log('GUIDE', w, 'today', before, 'with a short heading', after[0], 'table ends at', after[1]);
+}
 process.exit(0);
