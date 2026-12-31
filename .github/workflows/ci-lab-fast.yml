@@ -8,13 +8,29 @@ permissions:
   contents: read
 concurrency: { group: ci-lab-fast, cancel-in-progress: true }
 jobs:
-  release-tags:
+  rust-export:
+    name: "gallery export, ${{ matrix.v }}"
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: "${{ github.token }}" }
+    strategy: { fail-fast: false, matrix: { v: [as-is, incremental, incremental-opt1, incremental-dev] } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            crates/tui-kiso/target
+          key: lab-rust-export-${{ matrix.v }}-1
+          restore-keys: "${{ (matrix.v == 'as-is' || matrix.v == 'incremental') && 'lab-rust-release-1' || 'none' }}"
       - run: |
-          sed -i "s|const response = await fetch|const t0 = Date.now(); const response = await fetch|; s|if (response.ok) return true;|console.log(name, version, attempt, response.status, Date.now() - t0); if (response.ok) return true;|" scripts/check-release-tags.mjs
-          time node scripts/check-release-tags.mjs
+          case '${{ matrix.v }}' in as-is) ;; *) git apply lab/rust-export.patch ;; esac
+          P=--release; D=release
+          case '${{ matrix.v }}' in *opt1) export CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=64 ;; *dev) P=; D=debug; export CARGO_PROFILE_DEV_DEBUG=0 ;; esac
+          time cargo build $P --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery --example screens
+          echo '// lab' >> crates/tui-kiso/src/lib.rs
+          echo REBUILD; time cargo build $P --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery --example screens
+          echo EXPORT; time crates/tui-kiso/target/$D/examples/gallery --json apps/kiso-gallery/src/generated/tui-gallery.json
+          echo SCREENS; time crates/tui-kiso/target/$D/examples/screens --json apps/kiso-gallery/src/generated/tui-screens.json
+          echo PIXELS; time crates/tui-kiso/target/$D/examples/screens --graphics-snapshots apps/kiso-gallery/src/generated/tui-pixels
+          git status --porcelain -- apps/kiso-gallery/src/generated | sed 's/^/CHANGED /' | head
+          git diff --stat -- apps/kiso-gallery/src/generated | tail -3

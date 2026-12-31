@@ -1,0 +1,42 @@
+diff --git a/crates/tui-kiso/examples/gallery.rs b/crates/tui-kiso/examples/gallery.rs
+index e97c007..6cf865f 100644
+--- a/crates/tui-kiso/examples/gallery.rs
++++ b/crates/tui-kiso/examples/gallery.rs
+@@ -1814,10 +1814,34 @@ fn export(file: &Path, accent: usize, light: bool) -> std::io::Result<usize> {
+             // j as text, so it has no scroll.
+             let mut scrolled: Vec<Vec<Buffer>> = Vec::new();
+             if label == "Default" && page != FORM && !demo::Demo::new(name).live {
+-                let mut keys = events.clone();
++                // One app per theme keeps its state between keys, so each scroll
++                // position costs one key and not a replay of all keys before it.
++                let press = |app: &mut App, event: KeyEvent| {
++                    if app.main {
++                        app.draw(&mut ComponentFrame::new(size.0, size.1));
++                    }
++                    app.key(event);
++                };
++                let mut apps: Vec<App> = themes
++                    .iter()
++                    .map(|&(a, l)| {
++                        let mut app = App::new(Theme::truecolor(ACCENTS[a].tokens(l)), a, l);
++                        events.iter().for_each(|&event| press(&mut app, event));
++                        app
++                    })
++                    .collect();
+                 while scrolled.len() < 60 {
+-                    keys.push(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE));
+-                    let (next, _) = draw(&keys);
++                    let next: Vec<Buffer> = apps
++                        .iter_mut()
++                        .map(|app| {
++                            press(app, KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE));
++                            let mut frame = ComponentFrame::new(size.0, size.1);
++                            app.draw(&mut frame);
++                            let mut buffer = frame.into_buffer();
++                            html::opaque(&mut buffer, &app.theme);
++                            buffer
++                        })
++                        .collect();
+                     if next[base] == buffers[base] || scrolled.iter().any(|prior| prior[base] == next[base]) {
+                         break;
+                     }
