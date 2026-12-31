@@ -9,9 +9,19 @@ permissions:
 concurrency: { group: ci-lab-diagram, cancel-in-progress: true }
 jobs:
   probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { v: shell, flags: "", n: 1 }
+          - { v: shell, flags: "", n: 2 }
+          - { v: shell, flags: "--disable-partial-raster", n: 1 }
+          - { v: shell, flags: "--disable-partial-raster", n: 2 }
+          - { v: chrome, flags: "", n: 1 }
+          - { v: chrome, flags: "--disable-partial-raster", n: 1 }
     runs-on: ubuntu-latest
-    timeout-minutes: 6
-    env: { PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
+    timeout-minutes: 8
+    env: { PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: "${{ matrix.v }}", LAB_FLAGS: "${{ matrix.flags }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -22,4 +32,11 @@ jobs:
           key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
           fail-on-cache-miss: true
       - run: npm run build:gallery > /dev/null
-      - run: node lab/diagram-probe.mjs
+      - run: node lab/diagram-test.mjs
+      - run: |
+          for i in 1 2 3 4 5; do
+            echo "REP $i flags=$LAB_FLAGS v=$LAB_V"
+            timeout 90 node --test --test-reporter=spec --test-name-pattern='diagram Groups at 1280px' apps/kiso-gallery/tests/lab-components-browser.test.mjs || true
+          done
+      - if: matrix.v == 'shell' && matrix.n == 1 && matrix.flags == ''
+        run: timeout 100 node --test --test-reporter=spec --test-name-pattern='layout fits at 320px' apps/kiso-gallery/tests/layout-browser.test.mjs || true
