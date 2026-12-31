@@ -36,12 +36,15 @@ product patterns, data-interface guidance, and cross-layer accessibility rules.
 
 ### Agent skills for Kiso products
 
-Products that use Kiso install four agent skills from this repository:
+Products that use Kiso install these agent skills from this repository:
 
 - `kiso-adopt` connects a project to Kiso and creates its `docs/kiso.md`.
 - `kiso-page` builds or checks a screen against the installed contracts and
   the project's `docs/kiso.md`.
-- `kiso-review` reviews a diff or a product against the same contracts.
+- `kiso-review` reviews a diff or pull request against the installed contracts
+  and `docs/kiso.md`.
+- `kiso-audit` audits a whole web console product's screens against the
+  console page standard and plans migrations.
 - `kiso-propose` turns a gap in Kiso into an issue here.
 
 ```bash

@@ -1,6 +1,6 @@
 ---
 name: kiso-audit
-description: Audit every screen of a product built on Kiso, the Momoi Labs design system, against the console page standard, and write a report with the migration for each screen. Read-only. Use when asked to audit, review or check a whole product's screens against Kiso, or to plan a move to ConsoleShell, ListPage, FormPage and DetailPage.
+description: Audit every screen of a product built on Kiso, the Momoi Labs design system, against the console page standard, and write a report with the migration for each screen. Read-only. Use when asked to audit a whole web console product's screens against Kiso, or to plan a move to ConsoleShell, ListPage, FormPage and DetailPage. For a diff or pull request review against Kiso contracts, use kiso-review.
 ---
 
 # Audit a Kiso product
@@ -79,4 +79,5 @@ where the user asks. With no place named, show it in the reply. Screens with
 the same findings can share one section. Each migration step names the
 component, the props and the lines to delete. Do not write patches. List each
 screen part the standard has no slot for (for example a status row or chips
-in the header) under "Gaps in the standard".
+in the header) under "Gaps in the standard". Suggest the `kiso-propose` skill
+to file an issue for those gaps.
