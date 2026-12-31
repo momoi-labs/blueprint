@@ -20,6 +20,8 @@ for (const u of units) {
   if (bins[cur].ms + cost(u) > share * 1.02) cur = bins.indexOf(bins.reduce((x, y) => (y.ms < x.ms ? y : x)));
   bins[cur].ms += cost(u); bins[cur].tests.push(...u);
 }
+const mine = new Map();
+for (const [file, name] of bins[i - 1].tests) { if (!mine.has(file)) mine.set(file, new Set()); mine.get(file).add(name); }
 const path = f => (f.startsWith('check-') ? `scripts/${f}` : `apps/kiso-gallery/tests/${f}`);
 const { installFastHooks } = await import('../scripts/lib/fast-hooks.mjs');
 const { createSharedRuntime } = await import('../scripts/lib/test-runtime.mjs');
