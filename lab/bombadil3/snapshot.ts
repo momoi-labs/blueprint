@@ -76,10 +76,13 @@ export function snapshot({ document, window, lastAction }: any) {
   const kind = !lastAction ? "" : typeof lastAction === "string" ? lastAction : Object.keys(lastAction)[0];
   const hist = (w.__h ??= { prev: "", cur: "", open: [] as string[], act: "", draft: {} as Record<string, string> });
   if (kind !== "Wait") { hist.prev = hist.cur; hist.cur = kind; }
-  while (hist.open.length < dialogs.length) hist.open.push(hist.act);
+  // A click opens a dialog from the button it hit; a key opens it from the focused control.
+  const fp = kind === "Click" ? lastAction.Click.fingerprint : null;
+  const clicked = fp ? [...keys].find(([e]) => ["button", "link"].includes(role(e)) && fp.accessibleName && name(e) === cut(fp.accessibleName))?.[1] : undefined;
+  while (hist.open.length < dialogs.length) hist.open.push(clicked ?? (kind === "Click" ? "" : hist.act));
   const opener = hist.open.at(-1) ?? hist.back ?? ""; hist.back = hist.open.length > dialogs.length ? hist.open[dialogs.length] : "";
   hist.open.length = dialogs.length;
-  if (active && active !== d.body && !dialogs.some(x => x.contains(active))) hist.act = key(active);
+  if (active && active !== d.body) hist.act = key(active);
   if (dialogs.length === 0) hist.draft = {};
   const draft = { ...hist.draft }; for (const f of fields) if (dialogs.length) hist.draft[f.k] = f.val;
   return {

@@ -1,13 +1,83 @@
-baseV0|45|15|combobox chip-input?mode=normal filter-input|SPEC=bombadil3 SHOW=2
-baseV3|45|15|markdown-editor chart-details?mode=select media-preview|SPEC=bombadil3 SHOW=2
-baseV6|45|15|nested-dialog dashboard-expand sidebar?headerToggle&controlled|SPEC=bombadil3 SHOW=2
-baseV9|45|15|sidebar?headerToggle&noHeader&collapsed pane-grid scope-switcher|SPEC=bombadil3 SHOW=2
-baseV12|45|15|scope-switcher?long settings?active=false time-range-live|SPEC=bombadil3 SHOW=2
-baseV15|45|15|guided-inputs guided-inputs?long password-input|SPEC=bombadil3 SHOW=2
-baseV18|45|15|code-block log-virtualization?uncontrolled lifecycle?confirm|SPEC=bombadil3 SHOW=2
-baseV21|45|15|tabs-sections app-shell-phone?sidebar=bottom&more inline-fields|SPEC=bombadil3 SHOW=2
-baseV24|45|15|chart-sync chart-range selection-controls?split|SPEC=bombadil3 SHOW=2
-baseV27|45|15|theme-selector?variant=compact selection-controls?pagination settings?view=sidebar|SPEC=bombadil3 SHOW=2
-baseV30|45|15|dialog-scroll?view=text chip-input?mode=layout-long app-shell-phone?bottom|SPEC=bombadil3 SHOW=2
-baseV33|45|15|log-contrast selection-controls|SPEC=bombadil3 SHOW=2
-
+baseV0|60|15|combobox chip-input?mode=normal filter-input|SPEC=bombadil3 SHOW=2
+baseV3|60|15|markdown-editor chart-details?mode=select media-preview|SPEC=bombadil3 SHOW=2
+baseV6|60|15|nested-dialog dashboard-expand sidebar?headerToggle&controlled|SPEC=bombadil3 SHOW=2
+baseV9|60|15|sidebar?headerToggle&noHeader&collapsed pane-grid scope-switcher|SPEC=bombadil3 SHOW=2
+baseV12|60|15|scope-switcher?long settings?active=false time-range-live|SPEC=bombadil3 SHOW=2
+baseV15|60|15|guided-inputs guided-inputs?long password-input|SPEC=bombadil3 SHOW=2
+baseV18|60|15|code-block log-virtualization?uncontrolled lifecycle?confirm|SPEC=bombadil3 SHOW=2
+baseV21|60|15|tabs-sections app-shell-phone?sidebar=bottom&more inline-fields|SPEC=bombadil3 SHOW=2
+baseV24|60|15|chart-sync chart-range selection-controls?split|SPEC=bombadil3 SHOW=2
+baseV27|60|15|theme-selector?variant=compact selection-controls?pagination settings?view=sidebar|SPEC=bombadil3 SHOW=2
+baseV30|60|15|dialog-scroll?view=text chip-input?mode=layout-long app-shell-phone?bottom|SPEC=bombadil3 SHOW=2
+baseV33|60|15|log-contrast selection-controls|SPEC=bombadil3 SHOW=2
+01-combobox-reopen-first|60|15|combobox combobox|SPEC=bombadil3 SHOW=1
+02-combobox-dangling-active|60|15|combobox combobox|SPEC=bombadil3 SHOW=1
+03-chip-input-shift-tab-picks|60|15|chip-input?mode=normal chip-input?mode=normal|SPEC=bombadil3 SHOW=1
+04-filter-input-save-loses-focus|60|15|filter-input filter-input|SPEC=bombadil3 SHOW=1
+05-filter-input-escape-keeps-draft|60|15|filter-input filter-input|SPEC=bombadil3 SHOW=1
+06-markdown-editor-escape-closes-dialog|60|15|markdown-editor markdown-editor|SPEC=bombadil3 SHOW=1
+07-detail-select-arrow-picks-disabled|60|15|chart-details?mode=select chart-details?mode=select|SPEC=bombadil3 SHOW=1
+08-media-preview-plays-after-close|60|15|media-preview media-preview|SPEC=bombadil3 SHOW=1
+09-media-preview-ended-stays-pause|60|15|media-preview media-preview|SPEC=bombadil3 SHOW=1
+10-alert-dialog-ignores-escape|60|15|nested-dialog nested-dialog|SPEC=bombadil3 SHOW=1
+11-dashboard-grid-expand-focus-wrong|60|15|dashboard-expand dashboard-expand|SPEC=bombadil3 SHOW=1
+12-sidebar-controlled-expanded-stale|60|15|sidebar?headerToggle&controlled sidebar?headerToggle&controlled|SPEC=bombadil3 SHOW=1
+13-sidebar-drawer-loses-focus|60|15|sidebar?headerToggle&noHeader&collapsed sidebar?headerToggle&noHeader&collapsed|SPEC=bombadil3 SHOW=1
+14-pane-grid-resize-past-free|60|15|pane-grid pane-grid|SPEC=bombadil3 SHOW=1
+15-pane-grid-head-action-dead|60|15|pane-grid pane-grid|SPEC=bombadil3 SHOW=1
+16-scope-switcher-query-kept|60|15|scope-switcher scope-switcher|SPEC=bombadil3 SHOW=1
+17-scope-switcher-compact-stays-open|60|15|scope-switcher?long scope-switcher?long|SPEC=bombadil3 SHOW=1
+18-settings-inactive-body-focusable|60|15|settings?active=false settings?active=false|SPEC=bombadil3 SHOW=1
+19-time-range-live-escape-closes-all|60|15|time-range-live time-range-live|SPEC=bombadil3 SHOW=1
+20-time-range-live-zone-back-discards|60|15|time-range-live time-range-live|SPEC=bombadil3 SHOW=1
+21-file-dropzone-error-stays|60|15|guided-inputs guided-inputs|SPEC=bombadil3 SHOW=1
+22-steps-disabled-link|60|15|guided-inputs?long guided-inputs?long|SPEC=bombadil3 SHOW=1
+23-action-tile-submits-form|60|15|guided-inputs guided-inputs|SPEC=bombadil3 SHOW=1
+24-password-input-submit-keeps-visible|60|15|password-input password-input|SPEC=bombadil3 SHOW=1
+25-code-block-fold-wont-close|60|15|code-block code-block|SPEC=bombadil3 SHOW=1
+26-log-view-follow-never-resumes|60|15|log-virtualization?uncontrolled log-virtualization?uncontrolled|SPEC=bombadil3 SHOW=1
+27-lifecycle-confirm-vanishes|60|15|lifecycle?confirm lifecycle?confirm|SPEC=bombadil3 SHOW=1
+28-tabs-stale-collapse|60|15|tabs-sections tabs-sections|SPEC=bombadil3 SHOW=1
+29-bottom-nav-more-stays-open|60|15|app-shell-phone?sidebar=bottom&more app-shell-phone?sidebar=bottom&more|SPEC=bombadil3 SHOW=1
+30-select-close-loses-focus|60|15|inline-fields inline-fields|SPEC=bombadil3 SHOW=1
+31-chart-sync-hover-stuck|60|15|chart-sync chart-sync|SPEC=bombadil3 SHOW=1
+32-chart-range-reversed|60|15|chart-range chart-range|SPEC=bombadil3 SHOW=1
+33-split-drag-sticks|60|15|selection-controls?split selection-controls?split|SPEC=bombadil3 SHOW=1
+34-detail-select-list-offscreen|60|15|chart-details?mode=select chart-details?mode=select|SPEC=bombadil3 SHOW=1
+35-theme-selector-small-targets|60|15|theme-selector?variant=compact theme-selector?variant=compact|SPEC=bombadil3 SHOW=1
+36-pagination-overflows-phone|60|15|selection-controls?pagination selection-controls?pagination|SPEC=bombadil3 SHOW=1
+37-dashboard-expand-button-unnamed|60|15|dashboard-expand dashboard-expand|SPEC=bombadil3 SHOW=1
+38-settings-section-select-unnamed|60|15|settings?view=sidebar settings?view=sidebar|SPEC=bombadil3 SHOW=1
+39-settings-inactive-low-contrast|60|15|settings?active=false settings?active=false|SPEC=bombadil3 SHOW=1
+40-dialog-taller-than-window|60|15|dialog-scroll?view=text dialog-scroll?view=text|SPEC=bombadil3 SHOW=1
+41-markdown-editor-list-overflow|60|15|markdown-editor markdown-editor|SPEC=bombadil3 SHOW=1
+42-chip-input-long-chip-overflow|60|15|chip-input?mode=layout-long chip-input?mode=layout-long|SPEC=bombadil3 SHOW=1
+43-bottom-nav-short-targets|60|15|app-shell-phone?bottom app-shell-phone?bottom|SPEC=bombadil3 SHOW=1
+44-log-view-time-low-contrast|60|15|log-contrast log-contrast|SPEC=bombadil3 SHOW=1
+45-select-list-offscreen|60|15|selection-controls selection-controls|SPEC=bombadil3 SHOW=1
+mut:02fd8b0|60|15|scope-switcher scope-switcher?long scope-switcher scope-switcher?long|SPEC=bombadil3 SHOW=1
+mut:4b44847|60|15|markdown-editor markdown-editor|SPEC=bombadil3 SHOW=1
+mut:6014c92|60|15|code-block alert-presentation code-block alert-presentation|SPEC=bombadil3 SHOW=1
+mut:b86a06d|60|15|filter-input filter-input|SPEC=bombadil3 SHOW=1
+mut:g01-combobox-escape|60|15|combobox combobox|SPEC=bombadil3 SHOW=1
+mut:g09-combobox-arrow|60|15|combobox combobox|SPEC=bombadil3 SHOW=1
+mut:g02-drawer-focus|60|15|app-shell-phone?sidebar=bottom&more sidebar?headerToggle&noHeader&collapsed app-shell-phone?sidebar=bottom&more sidebar?headerToggle&noHeader&collapsed|SPEC=bombadil3 SHOW=1
+mut:g03-panel-focus|60|15|dashboard-expand dashboard-expand?controls=1&dynamic=1 dashboard-expand dashboard-expand?controls=1&dynamic=1|SPEC=bombadil3 SHOW=1
+mut:g06-codeblock-expanded|60|15|code-block code-block|SPEC=bombadil3 SHOW=1
+mut:g10-chip-expanded|60|15|chip-input?mode=normal chip-input?mode=normal|SPEC=bombadil3 SHOW=1
+mut:g12-filter-remove-focus|60|15|filter-input filter-input|SPEC=bombadil3 SHOW=1
+mut:g13-detail-select-arrow|60|15|chart-details?mode=select chart-details?mode=select|SPEC=bombadil3 SHOW=1
+mut:g15-chart-unpin|60|15|chart-sync chart-range chart-sync chart-range|SPEC=bombadil3 SHOW=1
+mut:g16-pane-resize|60|15|pane-grid pane-grid|SPEC=bombadil3 SHOW=1
+baseW0|60|15|combobox chip-input?mode=normal filter-input|SPEC=bombadil3 SHOW=2
+baseW3|60|15|markdown-editor chart-details?mode=select media-preview|SPEC=bombadil3 SHOW=2
+baseW6|60|15|nested-dialog dashboard-expand sidebar?headerToggle&controlled|SPEC=bombadil3 SHOW=2
+baseW9|60|15|sidebar?headerToggle&noHeader&collapsed pane-grid scope-switcher|SPEC=bombadil3 SHOW=2
+baseW12|60|15|scope-switcher?long settings?active=false time-range-live|SPEC=bombadil3 SHOW=2
+baseW15|60|15|guided-inputs guided-inputs?long password-input|SPEC=bombadil3 SHOW=2
+baseW18|60|15|code-block log-virtualization?uncontrolled lifecycle?confirm|SPEC=bombadil3 SHOW=2
+baseW21|60|15|tabs-sections app-shell-phone?sidebar=bottom&more inline-fields|SPEC=bombadil3 SHOW=2
+baseW24|60|15|chart-sync chart-range selection-controls?split|SPEC=bombadil3 SHOW=2
+baseW27|60|15|theme-selector?variant=compact selection-controls?pagination settings?view=sidebar|SPEC=bombadil3 SHOW=2
+baseW30|60|15|dialog-scroll?view=text chip-input?mode=layout-long app-shell-phone?bottom|SPEC=bombadil3 SHOW=2
+baseW33|60|15|log-contrast selection-controls|SPEC=bombadil3 SHOW=2
