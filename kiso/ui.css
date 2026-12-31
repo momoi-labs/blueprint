@@ -1487,8 +1487,8 @@ table.table {
     opacity var(--motion-duration-normal) var(--motion-easing-standard);
   animation: dialog-in var(--motion-duration-normal) var(--motion-easing-standard);
 }
-.dialog[data-nested-open] { opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18); pointer-events: none; }
-.dialog[data-state="closed"] { animation: dialog-out var(--motion-duration-fast) var(--motion-easing-standard) forwards; pointer-events: none; }
+.dialog[data-nested-open] { opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18); pointer-events: none !important; }
+.dialog[data-state="closed"] { animation: dialog-out var(--motion-duration-fast) var(--motion-easing-standard) forwards; pointer-events: none !important; }
 @keyframes dialog-in { from { opacity: 0; translate: 0 8px; scale: .96 } }
 @keyframes dialog-out { to { opacity: 0; translate: 0 6px; scale: .96 } }
 @media (prefers-reduced-motion: reduce) {
