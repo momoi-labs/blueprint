@@ -9,14 +9,15 @@
       "name": "kiso",
       "displayName": "Momoi Labs: Kiso",
       "source": "./",
-      "description": "Skills for products that use Kiso: adopt it and build screens against its contracts.",
+      "description": "Skills for products that use Kiso: adopt it, build, review and audit screens against its contracts, and propose changes.",
       "skills": [
         "./skills/kiso-adopt",
+        "./skills/kiso-audit",
         "./skills/kiso-page",
         "./skills/kiso-propose",
         "./skills/kiso-review"
       ],
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

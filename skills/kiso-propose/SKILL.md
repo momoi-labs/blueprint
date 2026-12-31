@@ -11,18 +11,23 @@ build a local copy that the next product copies again.
 ## 1. Confirm the gap
 
 1. Read `kiso/AGENTS.md`, the component catalog and the pattern catalog from
-   the installed contracts.
-2. Check that no token, component or pattern already covers the need,
+   the Contracts path in `docs/kiso.md`: the installed package, or the
+   `@momoi-labs/kiso@<version>` GitHub tag for terminal-only projects. For a
+   terminal UI need, also read `kiso/docs/terminal-interfaces.md` and check
+   `kiso-tokens`.
+2. Check the newest Kiso release first. If a newer version already covers
+   the need, the answer is an upgrade, not an issue.
+3. Check that no token, component or pattern already covers the need,
    alone or composed.
-3. Read `kiso/docs/evolution.md`. If the need is a deliberate deferral, say
+4. Read `kiso/docs/evolution.md`. If the need is a deliberate deferral, say
    so and quote its "When to reconsider" column.
-4. Search open and closed issues in `momoi-labs/blueprint` for the same need.
+5. Search open and closed issues in `momoi-labs/blueprint` for the same need.
    If one exists, add the new evidence as a comment instead.
 
 ## 2. Gather evidence
 
-- Describe the product case: the screen, the task, and what the current
-  contract cannot express.
+- Describe the product case: the screen or terminal view, the task, and what
+  the current contract cannot express.
 - Look for the same need in other Momoi Labs products, and list the files.
   Repetition is the signal Kiso grows from.
 - Name what the product does today, if it already built something.
@@ -43,7 +48,7 @@ Use this structure, following earlier issues such as
 
 ## Proposal
 
-<the smallest addition: token, component contract, pattern or class>
+<the smallest addition: token, component contract, pattern, class, or terminal rule>
 
 Out of scope: <what stays in the product>
 
@@ -52,7 +57,8 @@ Out of scope: <what stays in the product>
 <files and ADRs in each product>
 ```
 
-Show the issue to the user before you create it. The issue is public.
+Show the issue or comment to the user before you post it. The repository is
+public.
 
 ## 4. Record the exception
 
