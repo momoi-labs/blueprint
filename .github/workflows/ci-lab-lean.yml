@@ -24,17 +24,16 @@ jobs:
           node scripts/build-kiso-package.mjs
           (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css)
           (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
-          node lab/strip-has.mjs scripts/fixtures/dist/assets/*.css apps/kiso-gallery/dist/assets/*.css
-          tar cf - --exclude='node_modules/@typescript' --exclude='node_modules/@rolldown' --exclude='node_modules/rolldown' --exclude='node_modules/style-dictionary' --exclude='node_modules/@jsonjoy.com' --exclude='node_modules/lightningcss*' --exclude='node_modules/colorjs.io' --exclude='node_modules/@zip.js' --exclude='node_modules/typescript' --exclude='node_modules/vite' --exclude='node_modules/@types' --exclude='node_modules/.cache' node_modules packages/kiso-react/dist packages/kiso/LICENSE packages/kiso/README.md packages/kiso/kiso packages/kiso/tokens apps/kiso-gallery/dist scripts/fixtures/dist | zstd -1 -T0 > dist.tar.zst; ls -la dist.tar.zst
+          tar cf - --exclude='node_modules/@typescript' --exclude='node_modules/style-dictionary' --exclude='node_modules/@jsonjoy.com' --exclude='node_modules/colorjs.io' --exclude='node_modules/@zip.js' --exclude='node_modules/typescript' --exclude='node_modules/@types' --exclude='node_modules/.cache' node_modules packages/kiso-react/dist packages/kiso/LICENSE packages/kiso/README.md packages/kiso/kiso packages/kiso/tokens apps/kiso-gallery/dist scripts/fixtures/dist | zstd -1 -T0 > dist.tar.zst; ls -la dist.tar.zst
       - uses: actions/cache@v4
         with: { path: ~/.cache/ms-playwright, key: "lab-shell-only-${{ runner.os }}-1" }
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist.tar.zst, compression-level: 0, retention-days: 1 }
   shard:
-    name: "lean ${{ matrix.s }}/18"
+    name: "lean ${{ matrix.s }}/28"
     needs: build
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] } }
+    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] } }
     env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
     steps:
       - uses: actions/checkout@v4
@@ -48,4 +47,4 @@ jobs:
       - name: Tests
         run: |
           tar xf dist.tar.zst
-          node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/18 --concurrency=5
+          node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/28 --concurrency=5
