@@ -8,29 +8,40 @@ permissions:
   contents: read
 concurrency: { group: ci-lab-fast, cancel-in-progress: true }
 jobs:
-  rust-export:
-    name: "gallery export, ${{ matrix.v }}"
+  nsh-web:
+    name: "nsh web ${{ matrix.n }}"
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { v: [incremental, incremental-dev] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: tabi-1, app: tabi-smoke-nsh, f: "navigates Products" }
+          - { n: tabi-2, app: tabi-smoke-nsh, f: "renders Charts" }
+          - { n: gallery-thumb, app: kiso-nsh-gallery, f: "thumb ends" }
+          - { n: gallery-slider, app: kiso-nsh-gallery, f: "Slider follows" }
+          - { n: gallery-boots, app: kiso-nsh-gallery, f: "boots bundled" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            crates/tui-kiso/target
-          key: lab-rust-export-${{ matrix.v }}-2
-          restore-keys: "${{ matrix.v == 'incremental' && 'lab-rust-release-1' || 'lab-rust-export-incremental-dev-1' }}"
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
       - run: |
-          case '${{ matrix.v }}' in as-is) ;; *) git apply lab/rust-export.patch ;; esac
-          P=--release; D=release
-          case '${{ matrix.v }}' in *opt1) export CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=64 ;; *dev) P=; D=debug; export CARGO_PROFILE_DEV_DEBUG=0 ;; esac
-          time cargo build $P --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery --example screens
+          (curl -fsSL https://nsh.dev/install.sh | NSH_VERSION=v0.10.1 sh) > /dev/null 2>&1 & 
+          npm run build > /dev/null && npm run build --workspace=@momoi-labs/kiso-nsh > /dev/null
+          wait
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+      - run: cd apps/${{ matrix.app }} && time nsh test --target web --filter "${{ matrix.f }}"
+  export-opt:
+    name: "gallery export ${{ matrix.o }}/${{ matrix.u }}"
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [{ o: 1, u: 64 }, { o: 2, u: 64 }] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git apply lab/rust-export.patch
+          export CARGO_PROFILE_RELEASE_OPT_LEVEL=${{ matrix.o }} CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${{ matrix.u }} CARGO_PROFILE_RELEASE_INCREMENTAL=true
+          B="cargo build --release --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery"
+          $B 2>/dev/null
           echo '// lab' >> crates/tui-kiso/src/lib.rs
-          echo REBUILD; time cargo build $P --manifest-path crates/tui-kiso/Cargo.toml --locked --example gallery --example screens
-          echo EXPORT; time crates/tui-kiso/target/$D/examples/gallery --json apps/kiso-gallery/src/generated/tui-gallery.json
-          echo SCREENS; time crates/tui-kiso/target/$D/examples/screens --json apps/kiso-gallery/src/generated/tui-screens.json
-          echo PIXELS; time crates/tui-kiso/target/$D/examples/screens --graphics-snapshots apps/kiso-gallery/src/generated/tui-pixels
+          echo REBUILD; time $B
+          echo EXPORT; time crates/tui-kiso/target/release/examples/gallery --json apps/kiso-gallery/src/generated/tui-gallery.json
           git status --porcelain -- apps/kiso-gallery/src/generated | sed 's/^/CHANGED /' | head
-          git diff --stat -- apps/kiso-gallery/src/generated | tail -3
