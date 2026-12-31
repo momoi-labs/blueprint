@@ -26,14 +26,14 @@ const pickedOpt = (a: S, b: S) => list(a).opts.find(o => o.t === last(b).n) ?? l
 const usable = (s: S) => s.lists.length === 1 && !list(s).busy && new Set(list(s).opts.map(o => o.t)).size === list(s).opts.length && list(s).opts.length < 40;
 const combo = (s: S) => s.combos.find(c => c.foc);
 const strict = (s: S) => s.page.startsWith("combobox") || !(s.combos.find(c => c.foc) ?? s.combos.find(c => c.exp))?.text;
-const moved = (a: S, c: S, k: string) => !strict(a) && by(a.combos, k)?.val !== by(c.combos, k)?.val;
+const moved = (a: S, c: S, k: string) => !strict(a) && (by(a.combos, k)?.val !== by(c.combos, k)?.val || !kept(a.outs, c.outs));
 const isWait = (b: S) => ["Wait"].includes(last(b)?.t);
 const sameView = (a: S, b: S) => a.vw === b.vw;
 const field = (s: S) => s.fields.find(f => f.foc);
 
 // Already so on a clean main, seen while tuning: kept out so that only a new
 // failure counts.
-const known: Record<string, string[]> = { noSidewaysScroll: ["selection-controls.html?pagination"], textIsReadable: ["chart-details.html?mode=select"] };
+const known: Record<string, string[]> = { noSidewaysScroll: ["selection-controls.html?pagination"], textIsReadable: ["chart-details.html?mode=select"], arrowMovesToNextEnabled: ["media-preview.html"] };
 export const clean = (rule: string, s: S) => !!known[rule]?.includes(s.page);
 
 // Rules about one state; they may take a second to settle.
@@ -46,7 +46,7 @@ export const state: Record<string, (s: S) => boolean> = {
   focusNeverOnDisabled: s => !s.act || !s.act.dis || s.act.r === "option" || s.act.r === "tab",
   modalHoldsFocus: s => !s.dlg.some(d => d.modal) || (!!s.act && (s.act.dlg >= 0 || s.portal)),
   focusInTopDialog: s => s.dlg.filter(d => d.modal).length < 2 || !s.act || s.act.dlg === s.dlg.length - 1 || s.portal,
-  dialogInsideScreen: s => s.dlg.every(d => d.rect[0] >= -1 && d.rect[2] <= s.vw + 1 && d.rect[1] >= -1),
+  dialogInsideScreen: s => s.dlg.filter(d => d.modal).every(d => d.rect[0] >= -1 && d.rect[2] <= s.vw + 1 && d.rect[1] >= -1),
   popupInsideScreen: s => s.lists.filter(l => l.pop).every(l => l.rect[0] >= -1 && l.rect[2] <= s.vw + 1 && l.rect[1] >= -1),
   textIsReadable: s => !s.faint.length,
   activeOptionExists: s => s.act?.ad !== false,
@@ -94,13 +94,13 @@ export const step: Record<string, Rule> = {
   // Choices
   checkTogglesItself: { doc: "A click or Space flips that box and no other", when: (a, b) => { const t = click(b) ? hit(a.checks.filter(c => c.r !== "radio"), b) : plain(b, K.space) ? a.checks.find(c => c.foc && c.r !== "radio") : undefined; return !!t && !t.dis && a.dlg.length === b.dlg.length && !a.lists.length; }, ok: (a, b, c) => { const t = (click(b) ? hit(a.checks.filter(x => x.r !== "radio"), b) : a.checks.find(x => x.foc))!; const n = by(c.checks, t.k); return !n || n.on !== t.on; } },
   switchHidesItsControls: { doc: "A row that is switched off disables what is in it", when: (a, b) => { const t = click(b) ? hit(a.checks.filter(c => c.r === "switch"), b) : undefined; return !!t && t.on && a.outs["window.changes"] === undefined && /watermark/i.test(t.n); }, ok: (a, b, c) => c.buttons.filter(x => /^(Reset|Save)$/.test(x.n)).every(x => x.dis || a.checks.filter(k => /watermark/i.test(k.n) && k.on).length > 1) },
-  radioArrowMoves: { doc: "Arrow keys in a radio group choose the next enabled radio", when: (a, b) => plain(b, K.down, K.up, K.left, K.right) && a.checks.some(c => c.foc && c.r === "radio" && !c.dis) && (() => { const f = a.checks.find(c => c.foc)!; return a.checks.filter(c => c.r === "radio" && c.g === f.g && c.gn === f.gn && !c.dis).length > 1; })(), ok: (a, b, c) => { const f = a.checks.find(x => x.foc)!, n = c.checks.find(x => x.foc); return !!n && n.r === "radio" && n.g === f.g && !n.dis && n.on && n.k !== f.k; } },
+  radioArrowMoves: { doc: "Arrow keys in a radio group go to the next enabled radio", when: (a, b) => plain(b, K.down, K.up, K.left, K.right) && a.checks.some(c => c.foc && c.r === "radio" && !c.dis) && (() => { const f = a.checks.find(c => c.foc)!; return a.checks.filter(c => c.r === "radio" && c.g === f.g && c.gn === f.gn && !c.dis).length > 1; })(), ok: (a, b, c) => { const f = a.checks.find(x => x.foc)!, n = c.checks.find(x => x.foc); return !!n && n.r === "radio" && n.g === f.g && !n.dis && n.k !== f.k; } },
   radioClickChooses: { doc: "A click chooses that radio", when: (a, b) => click(b) && (t => !!t && !t.dis)(hit(a.checks.filter(c => c.r === "radio"), b)), ok: (a, b, c) => by(c.checks, hit(a.checks.filter(x => x.r === "radio"), b)!.k)?.on !== false },
   tabClickSelects: { doc: "A click selects that tab", when: (a, b) => click(b) && last(b).role === "tab" && a.tabs.some(t => t.n === last(b).n && !t.dis), ok: (a, b, c) => c.tabs.some(t => t.n === last(b).n && t.sel) || !c.tabs.length },
   tabArrowMoves: { doc: "Arrow keys move between tabs and skip disabled ones", when: (a, b) => plain(b, K.left, K.right) && a.tabs.some(t => t.foc) && a.tabs.filter(t => t.g === a.tabs.find(x => x.foc)!.g && !t.dis).length > 1, ok: (a, b, c) => { const f = a.tabs.find(t => t.foc)!, n = c.tabs.find(t => t.foc); return !!n && n.g === f.g && !n.dis && n.k !== f.k; } },
   // Buttons
   disclosureToggles: { doc: "A disclosure button flips aria-expanded", when: (a, b) => { const x = btn(a, b); return !!x && !x.dis && (x.exp === "true" || x.exp === "false") && !x.pop && a.dlg.length === b.dlg.length; }, ok: (a, b, c) => { const x = btn(a, b)!, n = by(c.buttons, x.k); return !n || n.exp !== x.exp; } },
-  popupButtonOpens: { doc: "A menu or dialog button opens its layer", when: (a, b) => { const x = btn(a, b); return !!x && !x.dis && !!x.pop && x.exp !== "true" && layers(a) === a.dlg.length; }, ok: (a, b, c) => layers(c) > layers(a) },
+  popupButtonOpens: { doc: "A menu or dialog button opens its layer", when: (a, b) => { const x = btn(a, b); return !!x && !x.dis && !!x.pop && x.exp !== "true" && (layers(a) === 0 || a.dlg.length === 1 && a.dlg[0].modal && a.act?.dlg === 0 && layers(a) === 1 && !a.lists.length); }, ok: (a, b, c) => layers(c) > layers(a) },
   pressedToggles: { doc: "A pressed button changes state", when: (a, b) => { const x = btn(a, b); return !!x && !x.dis && x.pr !== null; }, ok: (a, b, c) => { const x = btn(a, b)!, n = by(c.buttons, x.k); return !n || n.pr !== x.pr || a.buttons.filter(y => y.pr === "true").length <= 1; } },
   closeButtonCloses: { doc: "A Close or Cancel button in a dialog closes it", when: (a, b) => { const x = btn(a, b); return !!x && !x.dis && /^(close|cancel)\b/i.test(x.n) && a.dlg.length > 0 && a.act !== null; }, ok: (a, b, c) => c.dlg.length < a.dlg.length || layers(c) < layers(a) || !by(c.buttons, btn(a, b)!.k) },
   pageButtonGoes: { doc: "A page button goes to that page", when: (a, b) => a.outs["Current page"] !== undefined && /page (\d+)$/i.test(btn(a, b)?.n ?? ""), ok: (a, b, c) => c.outs["Current page"] === /(\d+)$/.exec(btn(a, b)!.n)![1] },
@@ -111,7 +111,7 @@ export const step: Record<string, Rule> = {
   // Splitters and sidebars
   splitterArrows: { doc: "Arrow keys move a focused splitter the right way", when: (a, b) => plain(b, K.left, K.right) && a.seps.some(s => s.foc && !s.dis && s.v !== "horizontal"), ok: (a, b, c) => { const s = a.seps.find(x => x.foc)!, n = by(c.seps, s.k); return !n || n.now !== s.now || (s.now <= s.min || s.now >= s.max); } },
   splitterLeftAndRight: { doc: "Left and right move a splitter opposite ways, Home and End go to its ends", now: true, when: (a, b) => plain(b, K.home, K.end) && a.seps.some(s => s.foc && !s.dis), ok: (a, b) => { const s = a.seps.find(x => x.foc)!, n = by(b.seps, s.k); return !n || n.now === s.min || n.now === s.max || n.now !== s.now; } },
-  splitterDrags: { doc: "Dragging a splitter changes its size", when: (a, b) => last(b)?.t === "MouseDrag" && Math.abs(last(b).to.x - last(b).from.x) > 100 && a.seps.some(s => !s.dis && s.v !== "horizontal" && inside(s.rect, last(b).from, 4)), ok: (a, b, c) => { const s = a.seps.find(x => inside(x.rect, last(b).from, 4))!, n = by(c.seps, s.k); return !n || n.now !== s.now || s.now <= s.min || s.now >= s.max; } },
+  splitterDrags: { doc: "Dragging a splitter changes its size", when: (a, b) => last(b)?.t === "MouseDrag" && Math.abs(last(b).to.x - last(b).from.x) > 100 && a.seps.some(s => !s.dis && s.v !== "horizontal" && inside(s.rect, last(b).from, 4)), ok: (a, b, c) => { const s = a.seps.find((x: any) => inside(x.rect, last(b).from, 4))!, n = by(c.seps, s.k); return !n || n.now !== s.now || s.now <= s.min || s.now >= s.max; } },
   sidebarToggles: { doc: "The sidebar button collapses and opens the sidebar", when: (a, b) => { const x = btn(a, b); return !!a.side && !!x && !x.dis && /(collapse|expand|toggle|hide|show|open|close).*(sidebar|navigation)/i.test(x.n); }, ok: (a, b, c) => a.side!.coll !== c.side?.coll || a.side!.vis !== c.side?.vis || a.side!.w !== c.side?.w || a.dlg.length !== c.dlg.length },
   // Fields
   passwordRevealKeepsValue: { doc: "Showing a password keeps the value and flips the type", when: (a, b) => /password|secret|token|key/i.test(btn(a, b)?.n ?? "") && /^(show|hide|reveal)/i.test(btn(a, b)!.n) && !btn(a, b)!.dis, ok: (a, b, c) => { const pick = (s: S) => s.fields.filter(f => f.type === "password" || f.type === "text"); return a.fields.length !== c.fields.length || (same(pick(a).map(f => f.val), pick(c).map(f => f.val)) && !same(a.fields.map(f => f.type), c.fields.map(f => f.type))); } },

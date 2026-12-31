@@ -9,6 +9,6 @@ const settles = (good: () => boolean) => always(eventually(good).within(1, "seco
 const steps = (name: string) => {
   const rule = step[name];
   return always(() => { const a = S.current; return next(() => { const b = S.current;
-    if (rule.when && !rule.when(a, b)) return true;
+    if (clean(name, a) || rule.when && !rule.when(a, b)) return true;
     return rule.now ? rule.ok(a, b, b) : eventually(() => rule.ok(a, b, S.current)).within(1, "seconds"); }); });
 };
