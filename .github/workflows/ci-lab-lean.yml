@@ -9,20 +9,27 @@ permissions:
 concurrency: { group: ci-lab-lean, cancel-in-progress: true }
 jobs:
   shard:
-    name: "lean ${{ matrix.s }}/12"
+    name: "lean ${{ matrix.s }}/16"
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
-    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs" }
+    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] } }
+    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
     steps:
-      - name: Warm Chrome's files
-        run: nohup cat /opt/google/chrome/chrome /opt/google/chrome/*.pak /opt/google/chrome/*.dat > /dev/null 2>&1 &
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - uses: actions/cache@v4
+        id: c
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+          restore-keys: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: npm ci && npx playwright install --only-shell chromium
       - name: Build
         run: |
+          (find ~/.cache/ms-playwright/chromium_headless_shell-* -type f | xargs cat > /dev/null) &
           node scripts/build-kiso-package.mjs
           (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css)
-          (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
+          if [ "$(node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/16 --plan=kind)" = gallery ]; then (cd apps/kiso-gallery && npx vite build --logLevel error); else node scripts/build-fixtures.mjs > /dev/null 2>&1; fi
       - name: Tests
-        run: node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/12 --concurrency=5
+        run: node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/16 --concurrency=5

@@ -1,6 +1,46 @@
 [
 [
 "appearance-browser.test.mjs",
+"A floating header with an outer-only large Manga frame stays inside the page",
+1811
+],
+[
+"appearance-browser.test.mjs",
+"Accent samples resolve both themes on a dark page",
+2171
+],
+[
+"appearance-browser.test.mjs",
+"Accent samples resolve both themes on a light page",
+2442
+],
+[
+"appearance-browser.test.mjs",
+"Alert has one live preview for every severity and appearance in dark",
+2079
+],
+[
+"appearance-browser.test.mjs",
+"Alert has one live preview for every severity and appearance in light",
+2135
+],
+[
+"appearance-browser.test.mjs",
+"Appearance usage copies current settings from any page at 1440px",
+2334
+],
+[
+"appearance-browser.test.mjs",
+"Appearance usage copies current settings from any page at 390px",
+2259
+],
+[
+"appearance-browser.test.mjs",
+"DetailSelect selects the last option by click and keyboard at 1440px",
+1671
+],
+[
+"appearance-browser.test.mjs",
 "DetailSelect selects the last option by click and keyboard at 390px",
 1272
 ],
@@ -11,23 +51,38 @@
 ],
 [
 "appearance-browser.test.mjs",
+"Intro keeps its reading width while scrolling at the frame edge",
+1661
+],
+[
+"appearance-browser.test.mjs",
+"Navigation stays reachable on Home and after route changes at 1440px",
+1590
+],
+[
+"appearance-browser.test.mjs",
 "Old Appearance bookmarks open the Theme generator",
 1158
 ],
 [
-"appearance-code.test.mjs",
-"HTML includes current settings and omits system theme",
-0
+"appearance-browser.test.mjs",
+"Plain header preference stays transparent and static in a desktop inset shell",
+1604
 ],
 [
-"appearance-code.test.mjs",
-"JavaScript applies phone overrides below 700px",
-4
+"appearance-browser.test.mjs",
+"gold accent can be selected and restored in dark",
+2243
 ],
 [
-"appearance-code.test.mjs",
-"JavaScript applies the current configuration and clears a forced theme",
-9
+"appearance-browser.test.mjs",
+"lime accent can be selected and restored in light",
+2337
+],
+[
+"appearance-browser.test.mjs",
+"red accent can be selected and restored in light",
+2220
 ],
 [
 "appearance-export-completeness.test.mjs",
@@ -35,194 +90,19 @@
 474
 ],
 [
-"appearance-init.test.mjs",
-"Pixel migrates its old detail size once and keeps later corner and ink changes independent",
-3
-],
-[
-"appearance-init.test.mjs",
-"a complete saved look keeps every value",
-1
-],
-[
-"appearance-init.test.mjs",
-"a first visit then one change keeps the rest of Kiso classic after a reload",
-3
-],
-[
-"appearance-init.test.mjs",
-"a saved chart style becomes its line and fill",
-1
-],
-[
-"appearance-init.test.mjs",
-"any earlier saved value fills the rest from the frozen SNES settings",
-4
-],
-[
-"appearance-init.test.mjs",
-"appearance and preset defaults match the complete 6e814f70 settings",
-0
-],
-[
-"appearance-init.test.mjs",
-"blocked storage still allows live changes and defaults on reload",
-1
-],
-[
-"appearance-init.test.mjs",
-"existing grid saves keep the grid",
-1
-],
-[
-"appearance-init.test.mjs",
-"frameless borders retain the saved corner and mark choices",
-1
-],
-[
-"appearance-init.test.mjs",
-"ignores malformed storage and unsupported values",
-2
-],
-[
-"appearance-init.test.mjs",
-"legacy Off mark size migrates to None without enabling marks",
-1
-],
-[
-"appearance-init.test.mjs",
-"migrates the asym border preset into an independent corner choice",
-0
-],
-[
-"appearance-init.test.mjs",
-"migrates the heading preference without overriding a saved visual style",
-1
-],
-[
-"appearance-init.test.mjs",
-"migrates the round border preset into an independent corner choice",
-0
-],
-[
-"appearance-init.test.mjs",
-"migrates the soft border preset into an independent corner choice",
-0
-],
-[
-"appearance-init.test.mjs",
-"migrates the square border preset into an independent corner choice",
-0
-],
-[
-"appearance-init.test.mjs",
-"new visits use Kiso classic before React starts",
-1
-],
-[
-"appearance-init.test.mjs",
-"normalizes saved rounded presets from borderStyle",
-4
-],
-[
-"appearance-init.test.mjs",
-"normalizes saved rounded presets from cornerStyle",
-4
-],
-[
-"appearance-init.test.mjs",
-"persists changes, restores them on reload, and resets system mode",
-2
-],
-[
-"appearance-init.test.mjs",
-"persists curved dots charts independently of borders",
-1
-],
-[
-"appearance-init.test.mjs",
-"persists curved scanlines charts independently of borders",
-1
-],
-[
-"appearance-init.test.mjs",
-"persists stepped squares charts independently of borders",
-1
-],
-[
-"appearance-init.test.mjs",
-"persists straight none charts independently of borders",
-1
-],
-[
-"appearance-init.test.mjs",
-"persists straight tint charts independently of borders",
-1
-],
-[
-"appearance-init.test.mjs",
-"phone overrides replace main choices only below 700px",
-0
-],
-[
-"appearance-init.test.mjs",
-"random appearances preserve theme and produce supported frame combinations",
-5
-],
-[
-"appearance-init.test.mjs",
-"restores and saves asym with an enabled size",
-1
-],
-[
-"appearance-init.test.mjs",
-"restores and saves rounded with an enabled size",
-1
-],
-[
-"appearance-init.test.mjs",
-"restores backgrounds, independent scopes, outer overrides and legacy values",
-1
-],
-[
-"appearance-init.test.mjs",
-"restores bright and red accents in both themes before React starts",
-5
-],
-[
-"appearance-init.test.mjs",
-"restores the complete appearance before React starts",
-1
-],
-[
-"appearance-init.test.mjs",
-"retains the existing theme and accent storage keys",
-1
-],
-[
-"appearance-init.test.mjs",
-"saves the look after its theme and accent copies",
-0
-],
-[
-"appearance-init.test.mjs",
-"shadow migration preserves legacy elevation without rerunning Pixel size migration",
-6
-],
-[
-"appearance-init.test.mjs",
-"the first-visit look is Kiso classic, violet and system",
-0
-],
-[
-"appearance-init.test.mjs",
-"unknown chart treatments fall back to a straight line without fill",
-1
-],
-[
 "appearance-share.test.mjs",
 "Share actions copy a link, copy settings and paste them at 1440px light",
 1339
+],
+[
+"appearance-share.test.mjs",
+"Share actions copy a link, copy settings and paste them at 390px dark",
+1920
+],
+[
+"appearance-share.test.mjs",
+"Share copies the Diagram options and Paste sets them",
+2466
 ],
 [
 "appearance-share.test.mjs",
@@ -291,8 +171,18 @@
 ],
 [
 "appearance-share.test.mjs",
+"every alert option in the preview is shared and reset",
+2097
+],
+[
+"appearance-share.test.mjs",
 "every app-shell option in the preview is shared and reset",
 1383
+],
+[
+"appearance-share.test.mjs",
+"every demo value a share accepts is the chosen option of its control",
+2292
 ],
 [
 "appearance-share.test.mjs",
@@ -301,8 +191,43 @@
 ],
 [
 "appearance-share.test.mjs",
+"every form-field option in the preview is shared and reset",
+1716
+],
+[
+"appearance-share.test.mjs",
+"every pane-grid option in the preview is shared and reset",
+1815
+],
+[
+"appearance-share.test.mjs",
 "every scope-switcher option in the preview is shared and reset",
 1415
+],
+[
+"appearance-share.test.mjs",
+"every site-header option in the preview is shared and reset",
+1715
+],
+[
+"appearance-share.test.mjs",
+"every site-heading option in the preview is shared and reset",
+1634
+],
+[
+"appearance-share.test.mjs",
+"every site-section option in the preview is shared and reset",
+1600
+],
+[
+"appearance-share.test.mjs",
+"every table option in the preview is shared and reset",
+1734
+],
+[
+"appearance-share.test.mjs",
+"every toast option in the preview is shared and reset",
+1889
 ],
 [
 "appearance-share.test.mjs",
@@ -313,6 +238,11 @@
 "appearance-share.test.mjs",
 "opening a share link applies and saves the look, then cleans the URL",
 690
+],
+[
+"appearance-share.test.mjs",
+"the Table page keeps its inline options with Share and Reset",
+2182
 ],
 [
 "check-alert-presentation-browser.mjs",
@@ -328,6 +258,11 @@
 "check-alert-presentation-browser.mjs",
 "Alert treatments, rich content and contrast at 390/dark",
 291
+],
+[
+"check-alert-presentation-browser.mjs",
+"Overlay alert honors side top, middle, and bottom",
+1940
 ],
 [
 "check-app-shell-panel-browser.mjs",
@@ -501,6 +436,11 @@
 ],
 [
 "check-app-shell-phone-browser.mjs",
+"Explicit outer modes hold at 1280px",
+1612
+],
+[
+"check-app-shell-phone-browser.mjs",
 "Explicit outer modes hold at 390px",
 1450
 ],
@@ -581,6 +521,11 @@
 ],
 [
 "check-appearance-frames-browser.mjs",
+"Curved Card and Diagram casts have no background seam at DPR 2",
+2239
+],
+[
+"check-appearance-frames-browser.mjs",
 "Forced colors keep the standard checkbox and switch shapes",
 284
 ],
@@ -643,6 +588,11 @@
 "check-appearance-frames-browser.mjs",
 "Momoi masks follow the active accent in light",
 551
+],
+[
+"check-appearance-frames-browser.mjs",
+"New border contours, clearance, patterns and frameless suppression compose",
+2258
 ],
 [
 "check-appearance-frames-browser.mjs",
@@ -731,6 +681,16 @@
 ],
 [
 "check-appearance-frames-browser.mjs",
+"Table bands and separators fill every contour in dark",
+1827
+],
+[
+"check-appearance-frames-browser.mjs",
+"Table bands and separators fill every contour in light",
+1622
+],
+[
+"check-appearance-frames-browser.mjs",
 "The Pixel shell header preserves its border at 175% and 200% scale",
 993
 ],
@@ -748,6 +708,26 @@
 "check-appearance-frames-browser.mjs",
 "asym corners survive independent borders, sizes and nested scopes",
 715
+],
+[
+"check-appearance-frames-browser.mjs",
+"brush fills reach every ink edge in solid and translucent panels",
+1984
+],
+[
+"check-appearance-frames-browser.mjs",
+"brush footer and header bands reach the contour with live content",
+2090
+],
+[
+"check-appearance-frames-browser.mjs",
+"manga fills reach every ink edge in solid and translucent panels",
+1988
+],
+[
+"check-appearance-frames-browser.mjs",
+"manga footer and header bands reach the contour with live content",
+2168
 ],
 [
 "check-appearance-frames-browser.mjs",
@@ -813,6 +793,11 @@
 "check-chart-details-browser.mjs",
 "DetailSelect overlays without page growth at 320px, top",
 601
+],
+[
+"check-chart-details-browser.mjs",
+"DetailSelect preserves selection fill on opening with thin separators across appearances",
+1906
 ],
 [
 "check-chart-details-browser.mjs",
@@ -1166,8 +1151,18 @@
 ],
 [
 "check-dashboard-expand-browser.mjs",
+"Expanded Chart honors fixed height, container width changes, and immediate exact-values toggle",
+1647
+],
+[
+"check-dashboard-expand-browser.mjs",
 "Expanded Chart preserves local CSS overrides without data-chart-* attributes",
 1324
+],
+[
+"check-dashboard-expand-browser.mjs",
+"Expanded Chart re-measures before paint when series count or headline changes while closed",
+1638
 ],
 [
 "check-dashboard-expand-browser.mjs",
@@ -1178,6 +1173,16 @@
 "check-dashboard-expand-browser.mjs",
 "Expanded DashboardPanel blocks background scroll and avoids scrollbar layout shift",
 1004
+],
+[
+"check-dashboard-expand-browser.mjs",
+"Expanded DashboardPanel preserves Tab handlers, ScopeSwitcher keyboard navigation, and closes open Kiso Tooltip before panel",
+1876
+],
+[
+"check-dashboard-expand-browser.mjs",
+"Expanded split Chart preserves focus and ArrowRight across 2 -> 1 -> 2 series updates and aligns hover cursors on resize",
+1924
 ],
 [
 "check-dashboard-expand-browser.mjs",
@@ -1211,6 +1216,11 @@
 ],
 [
 "check-dialog-scroll-browser.mjs",
+"Changing or restoring a setting keeps the row height on a phone",
+2224
+],
+[
+"check-dialog-scroll-browser.mjs",
 "Crossing into a short screen keeps focus, typed text and the scroll position",
 393
 ],
@@ -1221,8 +1231,38 @@
 ],
 [
 "check-dialog-scroll-browser.mjs",
+"Every control in the header shows its whole focus outline when the header scrolls",
+1592
+],
+[
+"check-dialog-scroll-browser.mjs",
+"In forced colors the header edge shows in every nesting",
+2213
+],
+[
+"check-dialog-scroll-browser.mjs",
 "Restore has a 44px touch target that leaves the controls around it alone",
 551
+],
+[
+"check-dialog-scroll-browser.mjs",
+"The filter bar gives the search its own row on a phone",
+1856
+],
+[
+"check-dialog-scroll-browser.mjs",
+"The keyboard scrolls a body with nothing to focus, and a link inside takes over the tab stop",
+1540
+],
+[
+"check-dialog-scroll-browser.mjs",
+"The section title lines up with its first row, stays while rows scroll, and stacks as a heading",
+1992
+],
+[
+"check-dialog-scroll-browser.mjs",
+"The settings dialog keeps its documented size while a filter empties it",
+1899
 ],
 [
 "check-dialog-scroll-browser.mjs",
@@ -1238,6 +1278,26 @@
 "check-dialog-scroll-browser.mjs",
 "Unframed rows are divided by a hairline and restoring a default does not move them",
 530
+],
+[
+"check-dialog-scroll-browser.mjs",
+"form: only the body scrolls and the dialog stays in the viewport",
+1643
+],
+[
+"check-dialog-scroll-browser.mjs",
+"scroll: only the body scrolls and the dialog stays in the viewport",
+2156
+],
+[
+"check-dialog-scroll-browser.mjs",
+"settings: only the body scrolls and the dialog stays in the viewport",
+2381
+],
+[
+"check-dialog-scroll-browser.mjs",
+"text: only the body scrolls and the dialog stays in the viewport",
+1720
 ],
 [
 "check-dialog-spacing-browser.mjs",
@@ -1262,12 +1322,22 @@
 [
 "check-filter-input-browser.mjs",
 "(direct script)",
-1000
+11770
 ],
 [
 "check-guided-inputs-browser.mjs",
 "Action tiles activate once through native keys and do not submit",
 298
+],
+[
+"check-guided-inputs-browser.mjs",
+"Choice frames and step markers follow appearance settings in dark",
+1880
+],
+[
+"check-guided-inputs-browser.mjs",
+"Choice frames and step markers follow appearance settings in light",
+1914
 ],
 [
 "check-guided-inputs-browser.mjs",
@@ -1457,7 +1527,7 @@
 [
 "check-lifecycle-browser.mjs",
 "(direct script)",
-1000
+2852
 ],
 [
 "check-log-contrast-browser.mjs",
@@ -1786,6 +1856,11 @@
 ],
 [
 "check-pane-grid-browser.mjs",
+"Masonry sizes container total, matches grid gap and width, and supports RTL, print, and live flow toggles",
+1564
+],
+[
+"check-pane-grid-browser.mjs",
 "Moving a pane into a row keeps every size and wraps the row onto a second line",
 737
 ],
@@ -1818,6 +1893,21 @@
 "check-panel-shadows-browser.mjs",
 "a bare floating Header casts the same shadow outside the shell",
 355
+],
+[
+"check-panel-shadows-browser.mjs",
+"a floating Header casts a visible shaped shadow in dark",
+2341
+],
+[
+"check-panel-shadows-browser.mjs",
+"a floating Header casts a visible shaped shadow in light",
+2298
+],
+[
+"check-panel-shadows-browser.mjs",
+"a floating Header follows the panel shadow style in light",
+1844
 ],
 [
 "check-panel-shadows-browser.mjs",
@@ -1986,6 +2076,11 @@
 ],
 [
 "check-scope-switcher-browser.mjs",
+"Loading, error with Retry and empty states keep focus and stay usable",
+2440
+],
+[
+"check-scope-switcher-browser.mjs",
 "Long lists scroll inside a bounded popup; first, last and destinations stay reachable",
 320
 ],
@@ -2003,6 +2098,16 @@
 "check-scope-switcher-browser.mjs",
 "Static block opens on the selected option and passes axe",
 626
+],
+[
+"check-selection-controls-browser.mjs",
+"Long Select at 320/light scrolls to both ends and preserves keyboard behavior",
+2144
+],
+[
+"check-selection-controls-browser.mjs",
+"Long Select at 390/dark scrolls to both ends and preserves keyboard behavior",
+1590
 ],
 [
 "check-selection-controls-browser.mjs",
@@ -2051,8 +2156,18 @@
 ],
 [
 "check-settings-browser.mjs",
+"Sidebar variant shows Navigation on wide containers and a Select on narrow ones",
+2036
+],
+[
+"check-settings-browser.mjs",
 "Tab from the Switch skips the whole inactive body, and hide removes it",
 417
+],
+[
+"check-settings-browser.mjs",
+"Table variant toggles the aside without remounting and collapses below 860px",
+1932
 ],
 [
 "check-settings-browser.mjs",
@@ -2432,7 +2547,7 @@
 [
 "check-tabs-sections-browser.mjs",
 "(direct script)",
-1000
+508
 ],
 [
 "check-theme-selector-browser.mjs",
@@ -2617,7 +2732,7 @@
 [
 "check-touch-browser.mjs",
 "(direct script)",
-1000
+3185
 ],
 [
 "check-visual-style-browser.mjs",
@@ -2656,6 +2771,11 @@
 ],
 [
 "code-output-browser.test.mjs",
+"OutputPanel without defaultValue keeps its tab when tabs reorder, drop and come back, and resets after all tabs clear",
+2373
+],
+[
+"code-output-browser.test.mjs",
 "TestRunner falls back to all groups when a rerun drops the chosen group",
 710
 ],
@@ -2663,6 +2783,21 @@
 "code-output-browser.test.mjs",
 "TestRunner rows without an index and with a long group fit a 390px viewport",
 649
+],
+[
+"combinations-browser.test.mjs",
+"Theme Generator renders all 12 gallery presets",
+1765
+],
+[
+"components-browser.test.mjs",
+"Diagram borders still show with frames and marks on the outer panel only at 390px",
+2148
+],
+[
+"components-browser.test.mjs",
+"Diagram offers corner size and strength only when they show, a diagram background over a solid page at 1280px",
+1589
 ],
 [
 "components-browser.test.mjs",
@@ -2678,6 +2813,11 @@
 "components-browser.test.mjs",
 "Diagram offers corner size and strength only when they show, its own square corners and solid background at 1280px",
 885
+],
+[
+"components-browser.test.mjs",
+"Diagram offers corner size and strength only when they show, phone values over a plain page at 390px",
+2132
 ],
 [
 "components-browser.test.mjs",
@@ -2701,13 +2841,33 @@
 ],
 [
 "components-browser.test.mjs",
+"an option that the look cancels cannot be chosen, chart with {\"chartLegend\":\"sidebar\"}",
+1554
+],
+[
+"components-browser.test.mjs",
+"an option that the look cancels cannot be chosen, diagram with {\"cornerMarks\":\"none\",\"shadowStyle\":\"auto\"}",
+1510
+],
+[
+"components-browser.test.mjs",
 "an option that the look cancels cannot be chosen, diagram with {\"cornerMarks\":\"none\"}",
 1026
 ],
 [
 "components-browser.test.mjs",
+"an option that the look cancels cannot be chosen, diagram with {\"frameScope\":\"outer\",\"markScope\":\"outer\"}",
+1511
+],
+[
+"components-browser.test.mjs",
 "an option that the look cancels cannot be chosen, diagram with {\"frameScope\":\"outer\"}",
 1415
+],
+[
+"components-browser.test.mjs",
+"an option that the look cancels cannot be chosen, diagram with {\"markClearance\":\"sheet\"}",
+1604
 ],
 [
 "components-browser.test.mjs",
@@ -2718,6 +2878,21 @@
 "components-browser.test.mjs",
 "an option that the look cancels cannot be chosen, diagram with {\"shadowScope\":\"first\"}",
 1353
+],
+[
+"components-browser.test.mjs",
+"an option that the look cancels cannot be chosen, diagram with {\"shadowScope\":\"outer\",\"shadowStyle\":\"auto\"}",
+1504
+],
+[
+"components-browser.test.mjs",
+"the Diagram offset border shows under an old share without a shadow at 390px",
+2154
+],
+[
+"components-browser.test.mjs",
+"the failed Basic node shows its marks while Node border is none at 390px",
+1795
 ],
 [
 "components-browser.test.mjs",
@@ -2746,6 +2921,11 @@
 ],
 [
 "components-browser.test.mjs",
+"the skip link reaches the content and every page has its title",
+2429
+],
+[
+"components-browser.test.mjs",
 "\u201c/\u201d in the open phone drawer goes to its filter, #components",
 698
 ],
@@ -2758,6 +2938,31 @@
 "components-browser.test.mjs",
 "\u201c/\u201d types in a field and focuses the filter elsewhere",
 1266
+],
+[
+"corner-marks-browser.test.mjs",
+"Forced colors hide every sheet mark instead of drawing its border",
+1855
+],
+[
+"default-look-browser.test.mjs",
+"Reset restores Kiso classic, violet and system, also after a reload",
+1664
+],
+[
+"default-look-browser.test.mjs",
+"a complete saved look does not change",
+1501
+],
+[
+"default-look-browser.test.mjs",
+"a first visit then dark keeps Kiso classic with dark after a reload",
+1649
+],
+[
+"default-look-browser.test.mjs",
+"a first visit through a share link shows the look of the link",
+1792
 ],
 [
 "default-look-browser.test.mjs",
@@ -2773,6 +2978,11 @@
 "default-look-browser.test.mjs",
 "a lone theme keeps the frozen SNES settings for the rest",
 782
+],
+[
+"default-look-browser.test.mjs",
+"a project code shows the same look on a first visit and over the frozen SNES settings",
+1809
 ],
 [
 "default-look-browser.test.mjs",
@@ -2798,6 +3008,16 @@
 "default-look-browser.test.mjs",
 "nothing saved and no share link shows Kiso classic from the first paint, system light",
 1121
+],
+[
+"diagram-browser.test.mjs",
+"Code stays inside its section with highlighted, copyable code at 1440px dark",
+1694
+],
+[
+"diagram-browser.test.mjs",
+"Code stays inside its section with highlighted, copyable code at 390px light",
+1775
 ],
 [
 "diagram-browser.test.mjs",
@@ -2831,6 +3051,11 @@
 ],
 [
 "generator-roundtrip-browser.test.mjs",
+"editing a control and clicking a preset in project mode change only defined fields and preserve rest attributes",
+2135
+],
+[
+"generator-roundtrip-browser.test.mjs",
 "importing JSON v3 with diverging TUI renders the Rust snippet and divergence alert",
 1155
 ],
@@ -2843,6 +3068,41 @@
 "generator-roundtrip-browser.test.mjs",
 "invalid input in the Import dialog shows an inline error and leaves state unchanged",
 1004
+],
+[
+"generator-sync-browser.test.mjs",
+"Reset in theme clears both settings and projectConfig across theme and components",
+2099
+],
+[
+"generator-sync-browser.test.mjs",
+"a delayed reset storage event does not wipe a newer imported project or delete it on the next edit",
+1997
+],
+[
+"generator-sync-browser.test.mjs",
+"incoming v3 share URL works when localStorage is blocked and survives viewport resize",
+1805
+],
+[
+"generator-sync-browser.test.mjs",
+"opening a v3 share link enters project mode with Kiso fallbacks across components and theme",
+1911
+],
+[
+"home-browser.test.mjs",
+"Home changes the whole site between three presets and keeps the store at 1280px",
+1648
+],
+[
+"home-browser.test.mjs",
+"Home changes the whole site between three presets and keeps the store at 390px",
+1586
+],
+[
+"home-browser.test.mjs",
+"Home links reach the components, Start and every part of its screen",
+1863
 ],
 [
 "home-browser.test.mjs",
@@ -2881,6 +3141,11 @@
 ],
 [
 "landing-browser.test.mjs",
+"Home keeps the floating header of the other pages",
+1546
+],
+[
+"landing-browser.test.mjs",
 "Home keeps the plain header of the other pages",
 1499
 ],
@@ -2896,8 +3161,73 @@
 ],
 [
 "landing-browser.test.mjs",
+"landing bands leave the default shell alone at 1440px",
+1643
+],
+[
+"landing-browser.test.mjs",
+"landing bands leave the default shell alone at 390px",
+1861
+],
+[
+"landing-browser.test.mjs",
+"landing bands move Home past a framed shell at 1024px",
+2302
+],
+[
+"landing-browser.test.mjs",
+"landing bands move Home past a framed shell at 1440px",
+2466
+],
+[
+"landing-browser.test.mjs",
+"landing bands move Home past a framed shell at 1920px",
+2147
+],
+[
+"landing-browser.test.mjs",
+"landing catalog exposes source and only web devices",
+1662
+],
+[
+"landing-browser.test.mjs",
+"landing example is the Tabi & Smoke storefront at 1440px, dark",
+1593
+],
+[
+"landing-browser.test.mjs",
 "landing example is the Tabi & Smoke storefront at 390px, light",
 1251
+],
+[
+"landing-browser.test.mjs",
+"the storefront follows Full and Contained without a second width limit",
+1622
+],
+[
+"layout-browser.test.mjs",
+"A saved Pixels device migrates to TUI and keeps the text-only login",
+1580
+],
+[
+"layout-browser.test.mjs",
+"Layout previews draw no partial Momoi glyph at 1440px in light",
+1587
+],
+[
+"layout-browser.test.mjs",
+"Layout previews draw no partial Momoi glyph at 390px in dark",
+1528
+],
+[
+"layout-browser.test.mjs",
+"Navigation overlays the page from the left at 390px",
+1995
+],
+[
+"layout-browser.test.mjs",
+"Navigation overlays the page from the left at 900px",
+1795
 ],
 [
 "layout-browser.test.mjs",
@@ -2916,6 +3246,11 @@
 ],
 [
 "layout-browser.test.mjs",
+"The full brand bar covers from the sidebar header top and aligns with the top bar, SNES full fill",
+1731
+],
+[
+"layout-browser.test.mjs",
 "The full brand bar covers from the sidebar header top and aligns with the top bar, auto spacing",
 748
 ],
@@ -2923,6 +3258,11 @@
 "layout-browser.test.mjs",
 "The full brand bar covers from the sidebar header top and aligns with the top bar, compact spacing",
 670
+],
+[
+"layout-browser.test.mjs",
+"The full brand bar covers from the sidebar header top and aligns with the top bar, dialog preview",
+2191
 ],
 [
 "layout-browser.test.mjs",
@@ -2940,9 +3280,24 @@
 929
 ],
 [
+"layout-browser.test.mjs",
+"the top bar keeps one compact lockup in the accent",
+2015
+],
+[
 "motion-browser.test.mjs",
 "Rail toggles respond without animation in reduce mode",
 1394
+],
+[
+"motion-browser.test.mjs",
+"Rail toggles respond without animation in unsupported mode",
+1552
+],
+[
+"motion-browser.test.mjs",
+"The component list animates, accepts interrupted toggles and retains demo values",
+1578
 ],
 [
 "motion-browser.test.mjs",
@@ -2951,178 +3306,13 @@
 ],
 [
 "preset-browser.test.mjs",
+"the settings tabs move with the horizontal arrows at 390px",
+1711
+],
+[
+"preset-browser.test.mjs",
 "the settings tabs move with the vertical arrows at 1280px",
 1468
-],
-[
-"project-config.test.mjs",
-"a full index.html imports from its html tag",
-0
-],
-[
-"project-config.test.mjs",
-"a full preset does not unset or fill anything else",
-0
-],
-[
-"project-config.test.mjs",
-"a preset changes only the fields it defines",
-0
-],
-[
-"project-config.test.mjs",
-"a preset on an empty project sets only its own fields and phone overrides",
-0
-],
-[
-"project-config.test.mjs",
-"a project keeps unset fields unset",
-0
-],
-[
-"project-config.test.mjs",
-"all 11 delivery repos and variants import, export, persist, and round-trip share v3 without losing unset fields",
-10
-],
-[
-"project-config.test.mjs",
-"all 12 gallery presets have valid options and apply cleanly standalone and onto project configs",
-38
-],
-[
-"project-config.test.mjs",
-"canvas backgrounds survive gallery and project links and HTML export",
-13
-],
-[
-"project-config.test.mjs",
-"divergence warns for pg-probe solid web against translucent TUI",
-0
-],
-[
-"project-config.test.mjs",
-"divergence warns on accent, border and legend and ignores unset or unrelated values",
-0
-],
-[
-"project-config.test.mjs",
-"duplicate attributes keep their values and order on an unchanged export",
-0
-],
-[
-"project-config.test.mjs",
-"every key of AppearanceSettings is classified exactly once",
-0
-],
-[
-"project-config.test.mjs",
-"export never writes gallery-only fields as generated settings",
-0
-],
-[
-"project-config.test.mjs",
-"gallery-only and unknown attributes pass through verbatim in order",
-0
-],
-[
-"project-config.test.mjs",
-"importing a project and exporting it without edits returns the same attributes",
-5
-],
-[
-"project-config.test.mjs",
-"invalid and unrecognized values are skipped and kept as rest",
-0
-],
-[
-"project-config.test.mjs",
-"invalid phone overrides are skipped",
-0
-],
-[
-"project-config.test.mjs",
-"new fields are classified by paint versus placement",
-0
-],
-[
-"project-config.test.mjs",
-"outer attributes set to inherit survive",
-0
-],
-[
-"project-config.test.mjs",
-"parseProjectConfig restores saved configs and rejects malformed storage values",
-1
-],
-[
-"project-config.test.mjs",
-"phone overrides import into appearance.phone and export back",
-0
-],
-[
-"project-config.test.mjs",
-"project preview helpers resolve Kiso fallbacks and strip gallery-only fields",
-0
-],
-[
-"project-config.test.mjs",
-"rust snippet accepts snes and rejects an unknown accent",
-0
-],
-[
-"project-config.test.mjs",
-"rust snippet chains only the non-default look fields",
-0
-],
-[
-"project-config.test.mjs",
-"rust snippet for dark uses the token constant",
-0
-],
-[
-"project-config.test.mjs",
-"rust snippet for light uses Accent::tokens(true)",
-0
-],
-[
-"project-config.test.mjs",
-"share v1 and v2 still read and fill from the receiver defaults",
-0
-],
-[
-"project-config.test.mjs",
-"share v3 keeps unset fields unset and carries kiso, tui and demos",
-0
-],
-[
-"project-config.test.mjs",
-"share v3 skips invalid fields, wrong sections and gallery-only keys",
-0
-],
-[
-"project-config.test.mjs",
-"share v3 without optional parts has no kiso, tui or demos",
-0
-],
-[
-"project-config.test.mjs",
-"single-quoted values and mixed case names import",
-0
-],
-[
-"project-config.test.mjs",
-"the exported phone script clears an override on desktop when the field is unset",
-1
-],
-[
-"project-config.test.mjs",
-"the exported phone script runs and picks overrides below 700px",
-1
-],
-[
-"project-config.test.mjs",
-"valid duplicates keep the first value on an unchanged export",
-0
 ],
 [
 "range-controls-browser.test.mjs",
@@ -3131,8 +3321,38 @@
 ],
 [
 "range-controls-browser.test.mjs",
+"Slider keeps fractional bounds when the thumb center is clicked",
+2013
+],
+[
+"range-controls-browser.test.mjs",
+"Slider keeps min and max when the thumb center is clicked",
+1906
+],
+[
+"range-controls-browser.test.mjs",
+"Slider squares off under square and pixel frames outside Aresta",
+1922
+],
+[
+"range-controls-browser.test.mjs",
 "Slider thumb stays inside the control at min and max",
 1474
+],
+[
+"range-controls-browser.test.mjs",
+"Stepper buttons and keys step through an off-grid max on the step grid",
+1813
+],
+[
+"range-controls-browser.test.mjs",
+"Stepper keeps keyboard focus after a button press",
+1516
+],
+[
+"routes-browser.test.mjs",
+"a layout opens its guide, whose section link survives a reload and Back",
+1907
 ],
 [
 "routes-browser.test.mjs",
@@ -3143,6 +3363,11 @@
 "routes-browser.test.mjs",
 "the index link opens every component",
 737
+],
+[
+"routes-browser.test.mjs",
+"the terminal page switches between every screen",
+1540
 ],
 [
 "search-browser.test.mjs",
@@ -3156,13 +3381,38 @@
 ],
 [
 "settings-dialog-browser.test.mjs",
+"The settings dialog filters, restores and closes by keyboard at 1280",
+1612
+],
+[
+"settings-dialog-browser.test.mjs",
+"The settings dialog filters, restores and closes by keyboard at 390",
+1539
+],
+[
+"settings-dialog-browser.test.mjs",
 "Under Changed, focus moves to the next row and then to the filter",
 1338
+],
+[
+"settings-dialog-browser.test.mjs",
+"Under Changed, restoring the last row focuses the row before it",
+1579
 ],
 [
 "share-fixtures-browser.test.mjs",
 "codes over another saved look: version 3, partial, over a saved look",
 1362
+],
+[
+"site-browser.test.mjs",
+"A prompted command copies without its prompt",
+2190
+],
+[
+"site-browser.test.mjs",
+"SiteHeader sticks, follows the band under it and folds into a menu",
+2437
 ],
 [
 "site-browser.test.mjs",
@@ -3173,6 +3423,16 @@
 "site-browser.test.mjs",
 "SiteSection takes its options at 390px",
 846
+],
+[
+"site-browser.test.mjs",
+"Spark charts open on the pinned moment",
+2137
+],
+[
+"site-chrome-browser.test.mjs",
+"Components clears the filter on a plain click and leaves the page alone on a modified one",
+1592
 ],
 [
 "site-chrome-browser.test.mjs",
@@ -3186,6 +3446,31 @@
 ],
 [
 "site-chrome-browser.test.mjs",
+"Leaving and opening Terminal places the focus on desktop",
+2214
+],
+[
+"site-chrome-browser.test.mjs",
+"Leaving and opening Terminal places the focus on phone",
+2062
+],
+[
+"site-chrome-browser.test.mjs",
+"Search finds every page and component on phone",
+2320
+],
+[
+"site-chrome-browser.test.mjs",
+"The heading keeps focus after the search closes with motion on",
+2468
+],
+[
+"site-chrome-browser.test.mjs",
+"The phone component list opens, filters and gives the focus back",
+2350
+],
+[
+"site-chrome-browser.test.mjs",
 "The project links name the repository and the published version",
 650
 ],
@@ -3193,6 +3478,11 @@
 "site-chrome-browser.test.mjs",
 "The skip link is the first stop and moves past the top bar",
 683
+],
+[
+"slide-browser.test.mjs",
+"presenter view stacks its regions in a narrow container",
+1587
 ],
 [
 "slide-browser.test.mjs",
@@ -3205,9 +3495,19 @@
 1495
 ],
 [
+"slide-browser.test.mjs",
+"stepped reveal hides later steps in place and print shows them",
+1501
+],
+[
 "start-browser.test.mjs",
 "Start copies every React step at 1280px",
 1500
+],
+[
+"start-browser.test.mjs",
+"Start copies every React step at 390px",
+1675
 ],
 [
 "start-browser.test.mjs",
@@ -3226,6 +3526,16 @@
 ],
 [
 "tui-browser.test.mjs",
+"A TUI page named as a component does not open that component's options",
+1581
+],
+[
+"tui-browser.test.mjs",
+"A click on a name in the screen's sidebar opens that component",
+1632
+],
+[
+"tui-browser.test.mjs",
 "A decoded frame with a non-string value falls back to Text",
 1211
 ],
@@ -3241,6 +3551,11 @@
 ],
 [
 "tui-browser.test.mjs",
+"A phone opens Terminal from the menu and scrolls the screen, not the page",
+2012
+],
+[
+"tui-browser.test.mjs",
 "A screen reader reads the screen's text, not its drawn lines",
 1246
 ],
@@ -3248,5 +3563,15 @@
 "tui-browser.test.mjs",
 "Every terminal state and scroll position has a distinct frame in every theme",
 1091
+],
+[
+"tui-browser.test.mjs",
+"Pixels open first and keep the scroll, state and sidebar links across mode changes",
+2130
+],
+[
+"tui-browser.test.mjs",
+"The TUI tab lists every gallery page and draws the first",
+1560
 ]
 ]

@@ -8,18 +8,27 @@ const [i, n] = opt.shard.split('/').map(Number);
 const SERIAL = new Set(['check-chart-range-browser.mjs', 'check-phone-components-browser.mjs', 'check-time-range-live-browser.mjs', 'appearance-share.test.mjs']);
 const list = JSON.parse(readFileSync(opt.list, 'utf8'));
 // Keep the tests of one file together, cut the line in n equal pieces; a serial file never splits.
-const perFile = Map.groupBy(list, t => t[0]);
-const units = [...perFile].sort((a, b) => b[1].reduce((x, t) => x + t[2], 0) - a[1].reduce((x, t) => x + t[2], 0))
+const cost = u => u.reduce((x, t) => x + t[2] + 120, 0);
+const fixture = f => f.startsWith('check-');
+// Fixture shards and gallery shards stay apart, so each one builds only its own site.
+const unitsOf = list => [...Map.groupBy(list, t => t[0])].sort((a, b) => cost(b[1]) - cost(a[1]))
   .flatMap(([f, ts]) => (SERIAL.has(f) ? [ts] : ts.map(t => [t])));
-const bins = Array.from({ length: n }, () => ({ ms: 0, tests: [] }));
-const cost = u => u.reduce((x, t) => x + t[2] + 60, 0);
-const share = units.reduce((x, u) => x + cost(u), 0) / n;
-// Big files first: fill the current bin up to its share, then the emptiest one.
-let cur = 0;
-for (const u of units) {
-  if (bins[cur].ms + cost(u) > share * 1.02) cur = bins.indexOf(bins.reduce((x, y) => (y.ms < x.ms ? y : x)));
-  bins[cur].ms += cost(u); bins[cur].tests.push(...u);
-}
+const groups = [list.filter(t => fixture(t[0])), list.filter(t => !fixture(t[0]))];
+const nf = Math.max(1, Math.min(n - 1, Math.round(n * cost(groups[0]) / cost(list))));
+const pack = (units, n) => {
+  const bins = Array.from({ length: n }, () => ({ ms: 0, tests: [] }));
+  const share = units.reduce((x, u) => x + cost(u), 0) / n;
+  const big = units.filter(u => cost(u) > share / 3).sort((a, b) => cost(b) - cost(a));
+  const min = () => bins.indexOf(bins.reduce((x, y) => (y.ms < x.ms ? y : x)));
+  const put = (i, u) => { bins[i].ms += cost(u); bins[i].tests.push(...u); };
+  for (const u of big) put(min(), u);
+  let cur = min();
+  for (const u of units.filter(u => !big.includes(u))) { if (bins[cur].ms + cost(u) > share * 1.02) cur = min(); put(cur, u); }
+  return bins;
+};
+const bins = [...pack(unitsOf(groups[0]), nf), ...pack(unitsOf(groups[1]), n - nf)];
+const kind = i <= nf ? 'fixtures' : 'gallery';
+if (opt.plan) { console.log(opt.plan === 'kind' ? kind : bins.map((b, i) => `${i + 1} ${b.ms} ${b.tests.length} ${new Set(b.tests.map(t => t[0])).size}`).join('\n')); process.exit(0); }
 const mine = new Map();
 for (const [file, name] of bins[i - 1].tests) { if (!mine.has(file)) mine.set(file, new Set()); mine.get(file).add(name); }
 const path = f => (f.startsWith('check-') ? `scripts/${f}` : `apps/kiso-gallery/tests/${f}`);
@@ -27,7 +36,7 @@ const { installFastHooks } = await import('../scripts/lib/fast-hooks.mjs');
 const { createSharedRuntime } = await import('../scripts/lib/test-runtime.mjs');
 installFastHooks();
 const t0 = performance.now();
-const runtime = await createSharedRuntime({ kind: 'all', browsers: Number(opt.browsers ?? 2), scale2Browsers: mine.has('check-appearance-frames-browser.mjs') ? 1 : 0, scale16Browsers: 0 });
+const runtime = await createSharedRuntime({ kind, browsers: Number(opt.browsers ?? 2), scale2Browsers: mine.has('check-appearance-frames-browser.mjs') ? 1 : 0, scale16Browsers: 0 });
 globalThis.__KISO_RUNTIME__ = runtime;
 const t1 = performance.now();
 const jobs = [];
