@@ -21,6 +21,8 @@ const browser = contextOptions => ({
     mouse: async ({ page }, steps) => { for (const [action, ...args] of steps) await page.mouse[action](...args); },
     tap: async ({ iframe }, selector) => { await iframe.locator(selector).tap(); },
     emulateMedia: async ({ page }, media) => { await page.emulateMedia(media); },
+    // Another tab of the same context: writes storage, so the test frame gets the event.
+    secondPage: async ({ context }, url, value) => { const other = await context.newPage(); try { await other.goto(url); await other.evaluate(v => localStorage.setItem('from', v), value); } finally { await other.close(); } },
   },
 });
 const shared = { setupFiles: ['./setup.js'], testTimeout: 15_000, hookTimeout: 15_000, expect: { poll: { interval: 16, timeout: 5000 } } };
@@ -41,6 +43,9 @@ export default defineConfig({
       { extends: true, test: { name: 'unit', environment: 'node', include: ['unit/*.test.js', ...(process.env.LAB_EXTRA ? ['extra/*.test.js'] : [])] } },
       { extends: true, test: { ...shared, name: 'browser', include: ['browser/*.test.js'], browser: browser({}) } },
       { extends: true, test: { ...shared, name: 'phone', include: ['phone/*.test.js'], browser: browser({ hasTouch: true, isMobile: true }) } },
+      ...(process.env.LAB_SCALE ? [{ extends: true, test: { ...shared, name: 'scale', isolate: !process.env.LAB_NO_ISOLATE, include: [`${process.env.LAB_SCALE}/*.test.js`], browser: browser({}) } }] : []),
+      ...(process.env.LAB_PROBE ? [{ extends: true, test: { ...shared, name: 'probe', include: [`probe/${process.env.LAB_PROBE}.test.js`],
+        browser: browser({ hasTouch: true, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] }) } }] : []),
       ...(process.env.LAB_SWEEP ? [{ extends: true, test: { ...shared, testTimeout: 400_000, name: 'sweep', include: ['sweep/*.test.js'], browser: browser({}) } }] : []),
     ],
   },

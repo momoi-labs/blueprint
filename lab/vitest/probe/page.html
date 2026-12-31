@@ -1,0 +1,5 @@
+<!doctype html><html><body><button id="b">0</button><script type="module">
+const n = Number(localStorage.getItem('probe-n') ?? 0) + 1; localStorage.setItem('probe-n', n);
+document.getElementById('b').textContent = 'load ' + n + ' ' + location.search;
+document.getElementById('b').onclick = e => { e.target.dataset.trusted = e.isTrusted; };
+</script></body></html>

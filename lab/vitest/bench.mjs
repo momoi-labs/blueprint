@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-const opt = Object.fromEntries(process.argv.slice(2).map(a => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.join('=') || '1']; }));
+const opt = Object.fromEntries(process.argv.slice(2).map(a => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.length ? v.join('=') : '1']; }));
 const repo = fileURLToPath(new URL('../../', import.meta.url)), here = fileURLToPath(new URL('.', import.meta.url));
 const workers = opt.workers ?? '4';
 const burn = opt.burn ? spawn(process.execPath, [`${here}burn.mjs`, opt.burn], { stdio: 'ignore' }) : null;
@@ -11,7 +11,7 @@ const runs = [], perTest = new Map(), fails = [];
 for (let i = 1; i <= Number(opt.n ?? 3); i++) {
   if (opt.cold) rmSync(`${here}node_modules/.vite`, { recursive: true, force: true });
   const t0 = Date.now();
-  const [cmd, args, cwd] = opt.mode === 'old'
+  const [cmd, args, cwd] = opt.mode === 'scale' ? [process.execPath, ['lab/vitest/old-scale.mjs', opt.times, workers], repo] : opt.mode === 'old'
     ? [process.execPath, ['lab/lean.mjs', `--list=${opt.list}`, `--shard=${opt.shard}`, `--concurrency=${workers}`], repo]
     : [process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...(opt.args ?? '').split(' ').filter(Boolean)], here];
   const out = await new Promise(resolve => {
