@@ -32,7 +32,7 @@ for (const width of [390, 1280]) {
       await search.waitFor();
       await page.evaluate(() => Promise.all(
         document.getAnimations()
-          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+          .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
           .map(a => a.finished.catch(() => {})),
       ));
       const height = (await dialog.boundingBox()).height;

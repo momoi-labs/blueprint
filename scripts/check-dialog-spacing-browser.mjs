@@ -31,7 +31,7 @@ for (const colorScheme of ['light', 'dark']) for (const width of [320, 1280]) {
           await dialog.waitFor();
           await page.evaluate(() => Promise.all(
             document.getAnimations()
-              .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+              .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
               .map(a => a.finished.catch(() => {})),
           ));
           const spacing = await dialog.evaluate(element => {
