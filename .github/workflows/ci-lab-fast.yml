@@ -11,7 +11,7 @@ jobs:
   rust-export:
     name: "gallery export, ${{ matrix.v }}"
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { v: [as-is, incremental, incremental-opt1, incremental-dev] } }
+    strategy: { fail-fast: false, matrix: { v: [incremental, incremental-dev] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -20,8 +20,8 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             crates/tui-kiso/target
-          key: lab-rust-export-${{ matrix.v }}-1
-          restore-keys: "${{ (matrix.v == 'as-is' || matrix.v == 'incremental') && 'lab-rust-release-1' || 'none' }}"
+          key: lab-rust-export-${{ matrix.v }}-2
+          restore-keys: "${{ matrix.v == 'incremental' && 'lab-rust-release-1' || 'lab-rust-export-incremental-dev-1' }}"
       - run: |
           case '${{ matrix.v }}' in as-is) ;; *) git apply lab/rust-export.patch ;; esac
           P=--release; D=release

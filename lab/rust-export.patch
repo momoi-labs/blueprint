@@ -40,3 +40,55 @@ index e97c007..6cf865f 100644
                      if next[base] == buffers[base] || scrolled.iter().any(|prior| prior[base] == next[base]) {
                          break;
                      }
+diff --git a/crates/tui-kiso/examples/support/vectors.rs b/crates/tui-kiso/examples/support/vectors.rs
+index 14456be..328ea8b 100644
+--- a/crates/tui-kiso/examples/support/vectors.rs
++++ b/crates/tui-kiso/examples/support/vectors.rs
+@@ -26,17 +26,37 @@ impl Export {
+         size: (u16, u16),
+         scroll: usize,
+     ) {
+-        for ((_, encoder), &(a, light)) in self.0.iter_mut().zip(themes) {
+-            let mut keys = events.to_vec();
+-            let mut images = Vec::new();
+-            for _ in 0..=scroll {
+-                let theme = Theme::truecolor(ACCENTS[a].tokens(light));
+-                let (frame, theme) = compose_state(theme, a, light, &keys, size);
+-                images.push(json::string(&frame.svg(&theme, [9., 18.])));
+-                keys.push(KeyCode::Char('j').into());
++        // Themes do not share state, so each thread draws its own. One app
++        // per theme takes the scroll keys in turn, without replaying them.
++        let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
++        let mut work: Vec<_> = self.0.iter_mut().zip(themes).collect();
++        let share = work.len().div_ceil(workers).max(1);
++        std::thread::scope(|scope| {
++            for part in work.chunks_mut(share) {
++                scope.spawn(move || {
++                    for ((_, encoder), &(a, light)) in part.iter_mut() {
++                        let mut app = App::new(Theme::truecolor(ACCENTS[a].tokens(light)), a, light);
++                        let press = |app: &mut App, event: KeyEvent| {
++                            if app.main {
++                                app.draw(&mut ComponentFrame::new(size.0, size.1));
++                            }
++                            app.key(event);
++                        };
++                        events.iter().for_each(|&event| press(&mut app, event));
++                        let mut images = Vec::new();
++                        for position in 0..=scroll {
++                            if position > 0 {
++                                press(&mut app, KeyCode::Char('j').into());
++                            }
++                            let mut frame = ComponentFrame::new(size.0, size.1);
++                            app.draw(&mut frame);
++                            images.push(json::string(&frame.svg(&app.theme, [9., 18.])));
++                        }
++                        writeln!(encoder, "[{},[{}]]", json::string(id), images.join(",")).unwrap();
++                    }
++                });
+             }
+-            writeln!(encoder, "[{},[{}]]", json::string(id), images.join(",")).unwrap();
+-        }
++        });
+     }
+ 
+     pub fn write(self, file: &Path) -> io::Result<()> {
