@@ -416,6 +416,12 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Components", exact: true });
     await drawer.waitFor();
+    const settle = () => page.evaluate(() => Promise.all(
+      document.getAnimations()
+        .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(a => a.finished.catch(() => {})),
+    ));
+    await settle();
     const drawerStyle = el => {
       const s = getComputedStyle(el);
       const header = getComputedStyle(el.querySelector('[data-slot="dialog-header"]'));
@@ -437,6 +443,7 @@ for (const width of [390, 900]) test(`Navigation overlays the page from the left
     await menu.click();
     const pagesDrawer = page.getByRole("dialog", { name: "Navigation", exact: true });
     await pagesDrawer.waitFor();
+    await settle();
     assert.deepEqual(await pagesDrawer.evaluate(drawerStyle), navigationStyle, "Both drawers share width, paper and header spacing");
     assert.equal((await pagesDrawer.boundingBox()).x, 0, "The menu opens at the left edge");
     await page.keyboard.press("Escape");
