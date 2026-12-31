@@ -25,6 +25,11 @@ async function open(viewport = { width: 1400, height: 900 }, query = '') {
 const dialog = page => page.getByRole('dialog');
 // Radix restores focus a task after the dialog leaves the DOM.
 const focusReturns = (page, label) => page.waitForFunction(name => document.activeElement?.getAttribute('aria-label') === name, label);
+const settled = page => page.evaluate(() => Promise.all(
+  document.getAnimations()
+    .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
+    .map(a => a.finished.catch(() => {})),
+));
 const plotHeight = page => page.locator('.dashboard-panel-dialog .chart-plot').first().evaluate(el => el.offsetHeight);
 
 test('V on a focused pane opens it full viewport; Escape returns focus to the head', async () => {
@@ -1718,6 +1723,7 @@ test('Expanded DashboardPanel isolates consumer capture listeners, handles force
     // Close Panel -> #portal-root must have zero aria-hidden / data-aria-hidden left over NM1
     await layerPage.keyboard.press('Escape');
     await panelDlg.waitFor({ state: 'detached' });
+    await settled(layerPage);
     assert.equal(await nm1Dlg.count(), 1);
     assert.equal(await layerPage.locator('#portal-root').getAttribute('aria-hidden'), null);
     assert.equal(await layerPage.locator('#portal-root').getAttribute('data-aria-hidden'), null);
@@ -1737,6 +1743,7 @@ test('Expanded DashboardPanel isolates consumer capture listeners, handles force
     assert.equal(await layerPage.getByRole('dialog', { name: 'Body popover' }).count(), 0);
     await layerPage.keyboard.press('Escape');
     await confirmDlg.waitFor({ state: 'detached' });
+    await settled(layerPage);
     assert.equal(await bodyPop.evaluate(el => !el.closest('[aria-hidden="true"]')), true);
     await layerPage.keyboard.press('Escape');
     await bodyPop.waitFor({ state: 'detached' });
@@ -2193,6 +2200,7 @@ test('Expanded DashboardPanel preserves Tab handlers, ScopeSwitcher keyboard nav
       }
     }
     await page.evaluate(() => { window.__cancelSingleDialogTab = false; window.__stopSingleDialogTab = false; });
+    await settled(page);
     await singleBtn.focus();
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close');
