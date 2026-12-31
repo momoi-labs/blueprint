@@ -18,7 +18,7 @@ after(async () => { await browser?.close(); await server.close(); });
 
 const settled = page => page.evaluate(() => Promise.all(
   document.getAnimations()
-    .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+    .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {})),
 ));
 

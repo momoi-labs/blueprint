@@ -66,7 +66,7 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
         await dialog.waitFor();
         await page.evaluate(() => Promise.all(
           document.getAnimations()
-            .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+            .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
             .map(a => a.finished.catch(() => {})),
         ));
         if (screenshots) await dialog.screenshot({ path: `${screenshots}/${role}-${width}-${colorScheme}.png` });
@@ -89,7 +89,7 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
       await page.goto(url);
       const settle = () => page.evaluate(() => Promise.all(
         document.getAnimations()
-          .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+          .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
           .map(a => a.finished.catch(() => {})),
       ));
       await page.getByRole("button", { name: "Manage sessions", exact: true }).click();

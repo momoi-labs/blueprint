@@ -1219,7 +1219,7 @@ for (const border of ['manga', 'brush']) test(`${border} footer and header bands
     await page.getByRole('dialog').waitFor();
     await page.evaluate(() => Promise.all(
       document.getAnimations()
-        .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+        .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
         .map(a => a.finished.catch(() => {})),
     ));
     await assertFooter(page.getByRole('dialog'), `${border}-dialog`);
