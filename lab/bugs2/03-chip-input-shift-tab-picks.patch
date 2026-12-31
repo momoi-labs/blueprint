@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/chip-input.tsx b/packages/kiso-react/src/chip-input.tsx
+index 33bc690..e4c9740 100644
+--- a/packages/kiso-react/src/chip-input.tsx
++++ b/packages/kiso-react/src/chip-input.tsx
+@@ -128,7 +128,7 @@ function ChipInputField({
+         : (index + step + available.length) % available.length];
+       setActiveId(next.id);
+     } else if (
+-      (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) &&
++      (event.key === "Enter" || event.key === "Tab") &&
+       index >= 0
+     ) {
+       // Tab only commits a highlighted suggestion; with none it still leaves

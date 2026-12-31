@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/steps.tsx b/packages/kiso-react/src/steps.tsx
+index 71a6246..1a5d0f3 100644
+--- a/packages/kiso-react/src/steps.tsx
++++ b/packages/kiso-react/src/steps.tsx
+@@ -56,7 +56,7 @@ export function Steps({ label, items, current, orientation = "horizontal", respo
+       {items.map((item, index) => {
+         const status = item.status ?? "upcoming";
+         const active = item.id === current;
+-        const canNavigate = status !== "disabled" && (item.href || (item.navigable && onStepChange));
++        const canNavigate = item.href || (status !== "disabled" && item.navigable && onStepChange);
+         const content = <>
+           <span className="steps-marker" aria-hidden="true">{status === "completed" ? <Check /> : status === "disabled" ? <Lock /> : status === "error" ? "!" : index + 1}</span>
+           <span className="steps-copy">

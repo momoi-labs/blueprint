@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/pane-grid.tsx b/packages/kiso-react/src/pane-grid.tsx
+index de0aed8..7e4eb1f 100644
+--- a/packages/kiso-react/src/pane-grid.tsx
++++ b/packages/kiso-react/src/pane-grid.tsx
+@@ -632,7 +632,7 @@ export function PaneGrid({
+     const startMove = (id: string, event: React.PointerEvent<HTMLElement>) => {
+       const pane = paneElement(id)
+       if (!pane) return
+-      if ((event.target as HTMLElement).closest("button, a, input, select, textarea, [role='button']:not(.grid-pane-head)")) return
++      if ((event.target as HTMLElement).closest("a, input, select, textarea, [role='button']:not(.grid-pane-head)")) return
+       event.preventDefault()
+       const handle = event.currentTarget
+       // A pointer the browser has already handed to scrolling cannot be captured.

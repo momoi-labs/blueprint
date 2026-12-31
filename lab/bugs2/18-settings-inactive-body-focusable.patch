@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/settings.tsx b/packages/kiso-react/src/settings.tsx
+index da26e7f..588873c 100644
+--- a/packages/kiso-react/src/settings.tsx
++++ b/packages/kiso-react/src/settings.tsx
+@@ -261,7 +261,7 @@ export function SettingsRow({
+       {hasBody && (
+         <div className="settings-row-body" hidden={isHidden} data-inactive={isDisabled ? "disabled" : undefined}>
+           {hasChildren && (
+-            <fieldset className="settings-row-fieldset" disabled={isDisabled} inert={isDisabled || undefined} aria-labelledby={ids.titleId}>
++            <fieldset className="settings-row-fieldset" disabled={isDisabled} aria-labelledby={ids.titleId}>
+               {children}
+             </fieldset>
+           )}

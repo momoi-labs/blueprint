@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..d6b60ec 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -247,7 +247,7 @@
+ .kiso-react-dialog {
+   display: flex;
+   flex-direction: column;
+-  max-height: calc(100dvh - 2 * var(--spacing-lg));
++  max-height: 48rem;
+ }
+ .kiso-react-dialog > *,
+ .kiso-react-drawer > * {

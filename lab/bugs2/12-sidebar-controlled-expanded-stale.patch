@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/app-shell.tsx b/packages/kiso-react/src/app-shell.tsx
+index be655a7..a5665ad 100644
+--- a/packages/kiso-react/src/app-shell.tsx
++++ b/packages/kiso-react/src/app-shell.tsx
+@@ -295,7 +295,7 @@ function ApplicationShellSidebar({
+       size="sm"
+       className="sidebar-toggle btn-icon"
+       aria-controls={sidebarId}
+-      aria-expanded={!isCollapsed}
++      aria-expanded={!internalCollapsed}
+       aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+       title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+       onClick={toggleSidebar}

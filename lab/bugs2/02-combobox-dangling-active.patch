@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/combobox.tsx b/packages/kiso-react/src/combobox.tsx
+index 2c460be..f9a37ed 100644
+--- a/packages/kiso-react/src/combobox.tsx
++++ b/packages/kiso-react/src/combobox.tsx
+@@ -174,7 +174,7 @@ export function Combobox({
+             aria-autocomplete="list"
+             aria-expanded={visible}
+             aria-controls={visible ? listId : undefined}
+-            aria-activedescendant={visible && ready ? optionId(current) : undefined}
++            aria-activedescendant={visible ? optionId(current) : undefined}
+             aria-busy={loading || undefined}
+             value={query}
+             onChange={event => typed(event.target.value)}

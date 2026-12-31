@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/file-dropzone.tsx b/packages/kiso-react/src/file-dropzone.tsx
+index 375b8a3..9f986e9 100644
+--- a/packages/kiso-react/src/file-dropzone.tsx
++++ b/packages/kiso-react/src/file-dropzone.tsx
+@@ -46,7 +46,6 @@ export function FileDropzone({ label, description, icon, error, onFilesSelected,
+       onFilesRejected?.(rejected);
+       return;
+     }
+-    setRejection(undefined);
+     onFilesSelected(files);
+   }
+ 

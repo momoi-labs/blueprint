@@ -1,0 +1,14 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..17abb7e 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -498,6 +498,9 @@
+ 
+ [data-slot="tabs-content"] { padding-block-start: var(--spacing-lg); }
+ 
++/* A shorter bar leaves more of the page visible. */
++.bottom-nav-link { height: var(--size-control-lg); }
++
+ [data-slot="toast-viewport"] { max-width: calc(100vw - 2 * var(--spacing-lg)); }
+ [data-slot="toast"] { max-width: 100%; }
+ [data-slot="toast"][data-variant="success"] { border-color: var(--color-success-border); }

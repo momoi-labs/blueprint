@@ -1,0 +1,15 @@
+diff --git a/packages/kiso-react/src/markdown-editor.tsx b/packages/kiso-react/src/markdown-editor.tsx
+index 86ca104..7f0afb7 100644
+--- a/packages/kiso-react/src/markdown-editor.tsx
++++ b/packages/kiso-react/src/markdown-editor.tsx
+@@ -139,8 +139,8 @@ export function MarkdownEditor({
+       guarded.current = event;
+       event.preventDefault();
+     };
+-    window.addEventListener("keydown", guard, true);
+-    return () => window.removeEventListener("keydown", guard, true);
++    window.addEventListener("keydown", guard);
++    return () => window.removeEventListener("keydown", guard);
+   }, [open]);
+ 
+   useEffect(() => {

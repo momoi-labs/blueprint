@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/scope-switcher.tsx b/packages/kiso-react/src/scope-switcher.tsx
+index 55d636b..f8b1145 100644
+--- a/packages/kiso-react/src/scope-switcher.tsx
++++ b/packages/kiso-react/src/scope-switcher.tsx
+@@ -265,7 +265,7 @@ function ScopeSegment(props: ScopeSegmentProps) {
+   function changeOpen(next: boolean) {
+     setOpen(next);
+     typed.current = { text: "", at: 0 };
+-    if (!next) { setQuery(""); setActiveValue(null); }
++    if (!next) setActiveValue(null);
+     else setActiveValue(value ?? null);
+   }
+ 

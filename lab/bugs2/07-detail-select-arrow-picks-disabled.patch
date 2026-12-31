@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/detail-select.tsx b/packages/kiso-react/src/detail-select.tsx
+index 447a986..1cbc885 100644
+--- a/packages/kiso-react/src/detail-select.tsx
++++ b/packages/kiso-react/src/detail-select.tsx
+@@ -89,7 +89,7 @@ export function DetailSelect({ label, options, value, defaultValue, onValueChang
+                   }
+                   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return
+                   const enabled = options.map((option, index) => ({ option, button: buttons.current[index] }))
+-                    .filter(item => item.button && !item.option.disabled)
++                    .filter(item => item.button)
+                   const position = enabled.findIndex(item => item.button === event.currentTarget)
+                   const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1
+                     : (position + (event.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length

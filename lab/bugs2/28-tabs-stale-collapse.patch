@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/tabs.tsx b/packages/kiso-react/src/tabs.tsx
+index 9843f27..f76d2f8 100644
+--- a/packages/kiso-react/src/tabs.tsx
++++ b/packages/kiso-react/src/tabs.tsx
+@@ -51,7 +51,6 @@ function SectionedTabs({
+   const [shown, setShown] = React.useState(value);
+   if (shown !== value) {
+     setShown(value);
+-    setCollapsedFor(undefined);
+   }
+   const collapsed = value !== undefined && collapsedFor === value;
+   const select = (next: string) => {

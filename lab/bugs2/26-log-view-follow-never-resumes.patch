@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/log-view.tsx b/packages/kiso-react/src/log-view.tsx
+index e6333a1..744e1a1 100644
+--- a/packages/kiso-react/src/log-view.tsx
++++ b/packages/kiso-react/src/log-view.tsx
+@@ -84,7 +84,7 @@ function LogView({
+         className="log-scroll"
+         onScroll={(event) => {
+           const bottom = isAtBottom(event.currentTarget)
+-          setAtBottom(bottom)
++          setAtBottom(current => current && bottom)
+           if (bottom !== following) onFollowChange?.(bottom)
+         }}
+       >

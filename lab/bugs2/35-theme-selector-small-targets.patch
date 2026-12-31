@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..fb8a90b 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -17,6 +17,7 @@
+   border-radius: var(--radius-lg);
+   background: var(--color-muted);
+ }
++.theme-buttons .btn { min-width: var(--size-control-sm); min-height: var(--size-control-sm); }
+ .theme-buttons .btn[aria-checked="true"] {
+   background: var(--color-card);
+   color: var(--color-foreground);

@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/filter-input.tsx b/packages/kiso-react/src/filter-input.tsx
+index 0dc5ebc..f810ed4 100644
+--- a/packages/kiso-react/src/filter-input.tsx
++++ b/packages/kiso-react/src/filter-input.tsx
+@@ -150,7 +150,7 @@ export function FilterInput({
+       setEdit({ ...edit, error: !result.ok ? result.error : "Enter a valid condition. Groups cannot be empty." }); return;
+     }
+     const next: FilterNode = node.kind === "group" ? { ...node, children: result.value } : { ...result.value[0], join: node.join };
+-    onValueChange(replaceNode(value, edit.path, next)); setMessage("Filter updated."); closeEdit();
++    onValueChange(replaceNode(value, edit.path, next)); setMessage("Filter updated."); setEdit(null);
+   }
+   function remove(path: number[]) {
+     if (disabled) return;

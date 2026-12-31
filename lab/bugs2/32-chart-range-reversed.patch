@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/chart.tsx b/packages/kiso-react/src/chart.tsx
+index 1af1b32..e9d0302 100644
+--- a/packages/kiso-react/src/chart.tsx
++++ b/packages/kiso-react/src/chart.tsx
+@@ -182,7 +182,7 @@ export function Chart({ data, series, label, variant = "line", layout: requested
+         stop()
+         if (!range) return
+         if (range.from === range.to) toggleChartPin(group, range.from)
+-        else selectRange?.({ from: Math.min(range.from, range.to), to: Math.max(range.from, range.to) })
++        else selectRange?.({ from: range.from, to: range.to })
+       }
+       const cancel = (key: KeyboardEvent) => { if (key.key === "Escape") { key.preventDefault(); stop() } }
+       const stop = () => {

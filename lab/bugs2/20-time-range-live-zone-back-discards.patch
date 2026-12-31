@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/time-range-live.tsx b/packages/kiso-react/src/time-range-live.tsx
+index c65afd9..72126fc 100644
+--- a/packages/kiso-react/src/time-range-live.tsx
++++ b/packages/kiso-react/src/time-range-live.tsx
+@@ -137,7 +137,7 @@ export function LiveControl({ value, now, maxDuration, resumeDuration, onValueCh
+       <PopoverContent className="time-range-live-content" aria-label={label} onEscapeKeyDown={event => {
+         if (escape.current.drag?.() || escape.current.fields?.()) event.preventDefault()
+       }}>
+-        {view === "zone" ? <TimeZoneView zone={zone} text={text} onBack={() => setView("main")} onChoose={chooseZone} />
++        {view === "zone" ? <TimeZoneView zone={zone} text={text} onBack={() => { setView("main"); setFields(cleanFields) }} onChoose={chooseZone} />
+         : <div className="time-range-live-panel">
+           <div className="time-range-live-main">
+             <div className="time-range-live-state">

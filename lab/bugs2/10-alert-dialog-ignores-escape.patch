@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/alert-dialog.tsx b/packages/kiso-react/src/alert-dialog.tsx
+index ad80538..bee3ea1 100644
+--- a/packages/kiso-react/src/alert-dialog.tsx
++++ b/packages/kiso-react/src/alert-dialog.tsx
+@@ -77,6 +77,7 @@ function AlertDialogContent({
+           className
+         )}
+         onKeyDown={(event) => handleOverlayContentKeyDown(event, onKeyDown)}
++        onEscapeKeyDown={(event) => event.preventDefault()}
+         {...props}
+       >
+         <PanelShadow />

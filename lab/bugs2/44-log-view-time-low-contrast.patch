@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..e8fb9a3 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -504,6 +504,8 @@
+ [data-slot="toast"][data-variant="warning"] { border-color: var(--color-warning-border); }
+ [data-slot="toast"][data-variant="error"] { border-color: var(--color-danger-border); }
+ 
++.logview .log-time { color: var(--color-muted-foreground); }
++
+ /* An expanded DashboardPanel: the dialog surface fills the viewport less a
+    margin, and edge to edge on a phone. The body gives its Chart the height
+    left after the head. */

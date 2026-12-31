@@ -1,0 +1,20 @@
+diff --git a/packages/kiso-react/src/lifecycle.tsx b/packages/kiso-react/src/lifecycle.tsx
+index f35938d..d4f6172 100644
+--- a/packages/kiso-react/src/lifecycle.tsx
++++ b/packages/kiso-react/src/lifecycle.tsx
+@@ -43,13 +43,8 @@ export function Lifecycle({ status, actions, destructive, actionsLabel = "Action
+               className="lifecycle-sheet"
+               onClick={(event) => {
+                 if (!(event.target as Element).closest("button:not(:disabled), a[href]")) return
+-                // An action that owns its confirmation renders it inside the
+-                // sheet; closing the sheet would unmount both. Its dialog
+-                // opens over the sheet instead.
+-                requestAnimationFrame(() => {
+-                  const dialogs = document.querySelectorAll("[role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']")
+-                  if (![...dialogs].some((dialog) => dialog !== sheet.current)) setOpen(false)
+-                })
++                // Let the action's own handler run before the sheet goes.
++                requestAnimationFrame(() => setOpen(false))
+               }}
+             >
+               {actions}

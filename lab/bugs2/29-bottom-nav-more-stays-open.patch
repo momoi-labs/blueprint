@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/app-shell.tsx b/packages/kiso-react/src/app-shell.tsx
+index be655a7..d1bdfb8 100644
+--- a/packages/kiso-react/src/app-shell.tsx
++++ b/packages/kiso-react/src/app-shell.tsx
+@@ -455,7 +455,7 @@ function ApplicationShellBottomNav({ navigation, navigationLabel, footer }: {
+         <DrawerHeader><DrawerTitle>More</DrawerTitle></DrawerHeader>
+         <DrawerBody
+           onClick={(event) => {
+-            if ((event.target as Element).closest("a[href], [data-slot='navigation-link'], [data-shell-navigate]")) setMoreOpen(false)
++            if ((event.target as Element).closest("[data-slot='bottom-nav-link'], [data-shell-navigate]")) setMoreOpen(false)
+           }}
+         >
+           <ApplicationShellNavigation navigation={rest} navigationLabel={`${navigationLabel}, more`} />

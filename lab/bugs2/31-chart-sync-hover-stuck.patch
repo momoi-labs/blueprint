@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/chart-sync.ts b/packages/kiso-react/src/chart-sync.ts
+index b4dc838..f12baef 100644
+--- a/packages/kiso-react/src/chart-sync.ts
++++ b/packages/kiso-react/src/chart-sync.ts
+@@ -34,7 +34,7 @@ function update(id: string, next: (state: ChartSyncState) => ChartSyncState) {
+ 
+ export function setChartHover(id: string, source: object, timestamp: number | null) {
+   update(id, state => timestamp === null
+-    ? state.source === source ? { ...state, hover: null, source: null } : state
++    ? state.source === source ? { ...state, source: null } : state
+     : state.source === source && state.hover === timestamp ? state : { ...state, hover: timestamp, source })
+ }
+ 

@@ -1,0 +1,14 @@
+diff --git a/packages/kiso-react/src/combobox.tsx b/packages/kiso-react/src/combobox.tsx
+index 2c460be..4cbb528 100644
+--- a/packages/kiso-react/src/combobox.tsx
++++ b/packages/kiso-react/src/combobox.tsx
+@@ -116,8 +116,7 @@ export function Combobox({
+ 
+   function show() {
+     if (open || disabled) return;
+-    const at = flat.findIndex(option => option.value === value);
+-    setActive(Math.max(0, at));
++    setActive(0);
+     setOpen(true);
+   }
+   function pick(option: ComboboxOption) {

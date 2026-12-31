@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..30cf3fb 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -288,6 +288,7 @@
+   height: min(80rem, 85dvh, calc(100dvh - 2 * var(--spacing-lg)));
+ }
+ .settings-dialog > :has(> .dialog-body) { flex: 1 1 auto; max-height: none; }
++.settings-row-body[data-inactive="disabled"] { opacity: 0.5; }
+ .kiso-react-dialog.settings-dialog .dialog-header {
+   padding-block-end: var(--spacing-md);
+   border-block-end: 1px solid var(--color-border);

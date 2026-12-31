@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/split.tsx b/packages/kiso-react/src/split.tsx
+index a44697e..f8740aa 100644
+--- a/packages/kiso-react/src/split.tsx
++++ b/packages/kiso-react/src/split.tsx
+@@ -95,7 +95,7 @@ function Splitter({
+       /* Covers the pointer being released and the drag being cancelled. */
+       onLostPointerCapture={(event) => {
+         onLostPointerCapture?.(event)
+-        setDragging(false)
++        dragStart.current = { x: event.clientX, size }
+       }}
+       onKeyDown={(event) => {
+         onKeyDown?.(event)

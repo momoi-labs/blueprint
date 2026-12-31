@@ -1,0 +1,17 @@
+diff --git a/packages/kiso-react/src/dashboard-grid.tsx b/packages/kiso-react/src/dashboard-grid.tsx
+index 24511bc..9eeda0c 100644
+--- a/packages/kiso-react/src/dashboard-grid.tsx
++++ b/packages/kiso-react/src/dashboard-grid.tsx
+@@ -1855,10 +1855,8 @@ function ExpandedPanelHost({ handleRef, pane, title, children }: {
+   const [open, setOpen] = React.useState(false)
+   const [seed, setSeed] = React.useState<ChartFillSeed | null>(null)
+   const expand = React.useCallback<Expand>((from) => {
+-    // Return focus where it was: the Expand button, a control in the pane, or
+-    // the head when the pointer opened it.
+-    opener.current = isFocusableElement(from) && pane.current?.contains(from) ? from
+-      : pane.current?.querySelector<HTMLElement>("[data-slot='grid-pane-head']") ?? null
++    // Return focus to the pane that opened the dialog.
++    opener.current = pane.current?.querySelector<HTMLElement>("[data-slot='grid-pane-head']") ?? null
+     setSeed(estimateExpandedChartDims(pane.current))
+     setOpen(true)
+   }, [pane])

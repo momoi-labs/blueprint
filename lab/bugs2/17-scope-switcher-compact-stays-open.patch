@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/scope-switcher.tsx b/packages/kiso-react/src/scope-switcher.tsx
+index 55d636b..17cd8a8 100644
+--- a/packages/kiso-react/src/scope-switcher.tsx
++++ b/packages/kiso-react/src/scope-switcher.tsx
+@@ -277,7 +277,6 @@ function ScopeSegment(props: ScopeSegmentProps) {
+     leavingCompact.current = compact;
+     changeOpen(false);
+     if (next !== value) onValueChange(next);
+-    if (compact) closeCompact();
+   }
+ 
+   // Status changes never move focus, but a focused element that disappears

@@ -1,0 +1,14 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..4da7e21 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -360,6 +360,9 @@
+   max-height: min(20rem, var(--radix-popover-content-available-height));
+ }
+ 
++/* Chips keep their full text; the box wraps them. */
++.chip-input .chip { flex: none; max-width: none; }
++
+ /* Portalled surfaces: above the page, never wider than it. */
+ .kiso-react-floating {
+   z-index: 70;

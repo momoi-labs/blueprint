@@ -1,10 +1,57 @@
-base1|45|20|combobox settings settings?view=sidebar|SHOW=3
-base2|45|20|nested-dialog guided-inputs chart-sync|SHOW=3
-base3|45|20|chip-input chip-input?mode=keyboard filter-input markdown-editor|SHOW=3
-base4|45|20|selection-controls selection-controls?pagination selection-controls?split media-preview|SHOW=3
-base5|45|20|chart-details chart-details?mode=select chart-range dashboard-expand?controls=1&dynamic=1|SHOW=3
-base6|45|20|sidebar pane-grid scope-switcher time-range-live|SHOW=3
-base7|45|20|app-shell-phone?action&bottom&more app-shell-phone?sidebar&more&form password-input code-block|SHOW=3
-base8|45|20|log-virtualization lifecycle tabs-sections inline-fields|SHOW=3
-base9|45|20|theme-selector dialog-scroll log-contrast|SHOW=3
-
+base0|90|20|combobox chip-input?mode=normal filter-input|SHOW=2
+base3|90|20|markdown-editor chart-details?mode=select media-preview|SHOW=2
+base6|90|20|nested-dialog dashboard-expand sidebar?headerToggle&controlled|SHOW=2
+base9|90|20|sidebar?headerToggle&noHeader&collapsed pane-grid scope-switcher|SHOW=2
+base12|90|20|scope-switcher?long settings?active=false time-range-live|SHOW=2
+base15|90|20|guided-inputs guided-inputs?long password-input|SHOW=2
+base18|90|20|code-block log-virtualization?uncontrolled lifecycle?confirm|SHOW=2
+base21|90|20|tabs-sections app-shell-phone?sidebar=bottom&more inline-fields|SHOW=2
+base24|90|20|chart-sync chart-range selection-controls?split|SHOW=2
+base27|90|20|theme-selector?variant=compact selection-controls?pagination settings?view=sidebar|SHOW=2
+base30|90|20|dialog-scroll?view=text chip-input?mode=layout-long app-shell-phone?bottom|SHOW=2
+base33|90|20|log-contrast selection-controls|SHOW=2
+01-combobox-reopen-first|90|20|combobox combobox|SHOW=1
+02-combobox-dangling-active|90|20|combobox combobox|SHOW=1
+03-chip-input-shift-tab-picks|90|20|chip-input?mode=normal chip-input?mode=normal|SHOW=1
+04-filter-input-save-loses-focus|90|20|filter-input filter-input|SHOW=1
+05-filter-input-escape-keeps-draft|90|20|filter-input filter-input|SHOW=1
+06-markdown-editor-escape-closes-dialog|90|20|markdown-editor markdown-editor|SHOW=1
+07-detail-select-arrow-picks-disabled|90|20|chart-details?mode=select chart-details?mode=select|SHOW=1
+08-media-preview-plays-after-close|90|20|media-preview media-preview|SHOW=1
+09-media-preview-ended-stays-pause|90|20|media-preview media-preview|SHOW=1
+10-alert-dialog-ignores-escape|90|20|nested-dialog nested-dialog|SHOW=1
+11-dashboard-grid-expand-focus-wrong|90|20|dashboard-expand dashboard-expand|SHOW=1
+12-sidebar-controlled-expanded-stale|90|20|sidebar?headerToggle&controlled sidebar?headerToggle&controlled|SHOW=1
+13-sidebar-drawer-loses-focus|90|20|sidebar?headerToggle&noHeader&collapsed sidebar?headerToggle&noHeader&collapsed|SHOW=1
+14-pane-grid-resize-past-free|90|20|pane-grid pane-grid|SHOW=1
+15-pane-grid-head-action-dead|90|20|pane-grid pane-grid|SHOW=1
+16-scope-switcher-query-kept|90|20|scope-switcher scope-switcher|SHOW=1
+17-scope-switcher-compact-stays-open|90|20|scope-switcher?long scope-switcher?long|SHOW=1
+18-settings-inactive-body-focusable|90|20|settings?active=false settings?active=false|SHOW=1
+19-time-range-live-escape-closes-all|90|20|time-range-live time-range-live|SHOW=1
+20-time-range-live-zone-back-discards|90|20|time-range-live time-range-live|SHOW=1
+21-file-dropzone-error-stays|90|20|guided-inputs guided-inputs|SHOW=1
+22-steps-disabled-link|90|20|guided-inputs?long guided-inputs?long|SHOW=1
+23-action-tile-submits-form|90|20|guided-inputs guided-inputs|SHOW=1
+24-password-input-submit-keeps-visible|90|20|password-input password-input|SHOW=1
+25-code-block-fold-wont-close|90|20|code-block code-block|SHOW=1
+26-log-view-follow-never-resumes|90|20|log-virtualization?uncontrolled log-virtualization?uncontrolled|SHOW=1
+27-lifecycle-confirm-vanishes|90|20|lifecycle?confirm lifecycle?confirm|SHOW=1
+28-tabs-stale-collapse|90|20|tabs-sections tabs-sections|SHOW=1
+29-bottom-nav-more-stays-open|90|20|app-shell-phone?sidebar=bottom&more app-shell-phone?sidebar=bottom&more|SHOW=1
+30-select-close-loses-focus|90|20|inline-fields inline-fields|SHOW=1
+31-chart-sync-hover-stuck|90|20|chart-sync chart-sync|SHOW=1
+32-chart-range-reversed|90|20|chart-range chart-range|SHOW=1
+33-split-drag-sticks|90|20|selection-controls?split selection-controls?split|SHOW=1
+34-detail-select-list-offscreen|90|20|chart-details?mode=select chart-details?mode=select|SHOW=1
+35-theme-selector-small-targets|90|20|theme-selector?variant=compact theme-selector?variant=compact|SHOW=1
+36-pagination-overflows-phone|90|20|selection-controls?pagination selection-controls?pagination|SHOW=1
+37-dashboard-expand-button-unnamed|90|20|dashboard-expand dashboard-expand|SHOW=1
+38-settings-section-select-unnamed|90|20|settings?view=sidebar settings?view=sidebar|SHOW=1
+39-settings-inactive-low-contrast|90|20|settings?active=false settings?active=false|SHOW=1
+40-dialog-taller-than-window|90|20|dialog-scroll?view=text dialog-scroll?view=text|SHOW=1
+41-markdown-editor-list-overflow|90|20|markdown-editor markdown-editor|SHOW=1
+42-chip-input-long-chip-overflow|90|20|chip-input?mode=layout-long chip-input?mode=layout-long|SHOW=1
+43-bottom-nav-short-targets|90|20|app-shell-phone?bottom app-shell-phone?bottom|SHOW=1
+44-log-view-time-low-contrast|90|20|log-contrast log-contrast|SHOW=1
+45-select-list-offscreen|90|20|selection-controls selection-controls|SHOW=1

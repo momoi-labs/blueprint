@@ -1,0 +1,16 @@
+diff --git a/packages/kiso-react/src/media-preview.tsx b/packages/kiso-react/src/media-preview.tsx
+index c00c6c8..35c84c1 100644
+--- a/packages/kiso-react/src/media-preview.tsx
++++ b/packages/kiso-react/src/media-preview.tsx
+@@ -42,9 +42,9 @@ export function AudioPreview({ src, label, className, onClick, ref, ...props }:
+ 
+   // A new source, or leaving the page, stops the old sound.
+   React.useEffect(() => () => {
+-    stop()
++    setOn(false)
+     audio.current = null
+-  }, [src, stop])
++  }, [src])
+ 
+   const toggle = () => {
+     // The player, not the last render, says whether this one plays, so a

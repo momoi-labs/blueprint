@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/styles.css b/packages/kiso-react/src/styles.css
+index 32029ab..0dae74d 100644
+--- a/packages/kiso-react/src/styles.css
++++ b/packages/kiso-react/src/styles.css
+@@ -349,7 +349,6 @@
+ [data-slot="select-item"] { justify-content: space-between; }
+ [data-slot="select-content"] {
+   min-width: var(--radix-select-trigger-width);
+-  max-height: var(--radix-select-content-available-height);
+   overflow: hidden;
+ }
+ [data-slot="select-viewport"] { min-height: 0; }

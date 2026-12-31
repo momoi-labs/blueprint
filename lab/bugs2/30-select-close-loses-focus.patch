@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/select.tsx b/packages/kiso-react/src/select.tsx
+index 556bc39..7093aa6 100644
+--- a/packages/kiso-react/src/select.tsx
++++ b/packages/kiso-react/src/select.tsx
+@@ -57,6 +57,7 @@ function SelectContent({
+         position={position}
+         sideOffset={sideOffset}
+         className={cn("menu kiso-react-floating", className)}
++        onCloseAutoFocus={(event) => event.preventDefault()}
+         {...props}
+       >
+         <SelectPrimitive.Viewport data-slot="select-viewport">
