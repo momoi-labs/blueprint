@@ -1,0 +1,32 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab, five shards
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/five']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-five, cancel-in-progress: true }
+jobs:
+  shard:
+    name: "react ${{ matrix.s }}/${{ matrix.n }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy: { fail-fast: false, matrix: { include: [{ s: 1, n: 5 }, { s: 2, n: 5 }, { s: 3, n: 5 }, { s: 4, n: 5 }, { s: 5, n: 5 }] } }
+    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "lab-nmshell-${{ runner.os }}-${{ hashFiles('package-lock.json') }}"
+          fail-on-cache-miss: true
+      - name: Build
+        run: |
+          node scripts/build-kiso-package.mjs
+          (cd packages/kiso-react && npx tsc -p tsconfig.json --noCheck && cp src/styles.css dist/styles.css)
+          (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
+      - name: Tests
+        run: node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/${{ matrix.n }} --concurrency=6
