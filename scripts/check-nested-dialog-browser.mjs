@@ -21,6 +21,14 @@ const settled = page => page.evaluate(() => Promise.all(
     .filter(a => a.timeline instanceof DocumentTimeline && a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {})),
 ));
+const recession = locator => locator.evaluate(el => {
+  const style = getComputedStyle(el);
+  return { opacity: parseFloat(style.opacity), brightness: Number(/^brightness\(([\d.]+)\)$/.exec(style.filter)?.[1]) };
+});
+const assertDimmedOpaque = ({ opacity, brightness }, label) => {
+  assert.equal(opacity, 1, `${label} stays opaque`);
+  assert(brightness < 0.95, `${label} dims with brightness (${brightness})`);
+};
 
 for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
   for (const [kind, role, name] of [['Dialog', 'dialog', 'child dialog'], ['AlertDialog', 'alertdialog', 'child alert']]) {
@@ -59,7 +67,8 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
             hitsChildOverlay: top === overlays[overlays.length - 1],
             childOnTop: child.contains(document.elementFromPoint(c.left + c.width / 2, c.top + 8)),
             parentNestedOpen: parent.hasAttribute('data-nested-open'),
-            parentDimmed: parseFloat(parentStyle.opacity) < 0.95,
+            parentOpaque: parseFloat(parentStyle.opacity) === 1,
+            parentDimmed: Number(/^brightness\(([\d.]+)\)$/.exec(parentStyle.filter)?.[1]) < 0.95,
             childNested: child.hasAttribute('data-nested'),
             childOverlayNested: overlays[overlays.length - 1].hasAttribute('data-nested'),
             childOverlayTransparent: childOverlayStyle.backgroundColor === 'rgba(0, 0, 0, 0)',
@@ -75,6 +84,7 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
           hitsChildOverlay: true,
           childOnTop: true,
           parentNestedOpen: true,
+          parentOpaque: true,
           parentDimmed: true,
           childNested: true,
           childOverlayNested: true,
@@ -153,6 +163,10 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     assert.equal(depths[2].depth, '');
     assert(depths[0].zIndex < depths[1].zIndex && depths[1].zIndex < depths[2].zIndex, 'strictly increasing z-index');
     assert(depths[0].width < depths[1].width, 'deeper parent scales smaller than immediate parent');
+    const [grandparentLook, parentLook] = [await recession(parent), await recession(childDlg)];
+    assertDimmedOpaque(grandparentLook, 'depth-2 parent');
+    assertDimmedOpaque(parentLook, 'depth-1 parent');
+    assert(grandparentLook.brightness < parentLook.brightness, 'deeper parent dims more');
     await page.keyboard.press('Escape');
     await grand.waitFor({ state: 'hidden' });
     await settled(page);
@@ -174,7 +188,7 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     await settled(page);
     const drawerAfter = await drawer.boundingBox();
     assert.equal(await drawer.evaluate(el => el.hasAttribute('data-nested-open')), true);
-    assert(await drawer.evaluate(el => parseFloat(getComputedStyle(el).opacity) < 0.95));
+    assertDimmedOpaque(await recession(drawer), 'drawer parent');
     assert(Math.abs(drawerAfter.x - drawerBefore.x) < 0.5 && Math.abs(drawerAfter.y - drawerBefore.y) < 0.5, 'drawer stays anchored to viewport edge');
     assert.equal(await page.evaluate(() => {
       const overlays = document.querySelectorAll('.kiso-react-overlay');
@@ -203,6 +217,7 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     const child = reduced.getByRole('alertdialog', { name: 'child alert' });
     await child.waitFor();
     assert.equal(await parent.evaluate(el => el.hasAttribute('data-nested-open')), true);
+    assertDimmedOpaque(await recession(parent), 'reduced-motion parent');
     await reduced.keyboard.press('Escape');
     await child.waitFor({ state: 'hidden' });
     await reduced.keyboard.press('Escape');

@@ -203,13 +203,13 @@
   box-shadow: var(--panel-shadow-legacy, var(--appearance-frame-shadow, var(--corner-frame-shadow, var(--shadow-md), var(--appearance-cast-shadow, 0 0 transparent)))) var(--panel-shadow-projection, var(--panel-shadow-paint));
   transition:
     transform var(--motion-duration-normal) var(--motion-easing-standard),
-    opacity var(--motion-duration-normal) var(--motion-easing-standard);
+    filter var(--motion-duration-normal) var(--motion-easing-standard);
 }
 .kiso-react-dialog[data-nested] {
   --kiso-overlay-nested: 1;
 }
 .kiso-react-dialog[data-nested-open] {
-  opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
+  filter: brightness(calc(1 - var(--kiso-dialog-stack-depth) * 0.16));
   pointer-events: none !important;
 }
 .kiso-react-dialog:where(:not(.dashboard-panel-dialog, .layout-dialog))[data-state="open"] {
@@ -600,13 +600,13 @@
   background-color: color-mix(in srgb, var(--frame-fill) calc((1 - var(--appearance-expressive, 0)) * (1 - var(--pixel-enabled, 0)) * 100%), transparent);
   border: 1px var(--appearance-panel-border, solid) var(--appearance-border-color, var(--corner-border-color, var(--appearance-cast-border, var(--color-border))));
   box-shadow: var(--panel-shadow-legacy, var(--appearance-frame-shadow, var(--corner-frame-shadow, var(--shadow-md), var(--appearance-cast-shadow, 0 0 transparent)))) var(--panel-shadow-projection, var(--panel-shadow-paint));
-  transition: opacity var(--motion-duration-normal) var(--motion-easing-standard);
+  transition: filter var(--motion-duration-normal) var(--motion-easing-standard);
 }
 .kiso-react-drawer[data-nested] {
   --kiso-overlay-nested: 1;
 }
 .kiso-react-drawer[data-nested-open] {
-  opacity: calc(1 - var(--kiso-dialog-stack-depth) * 0.18);
+  filter: brightness(calc(1 - var(--kiso-dialog-stack-depth) * 0.16));
   pointer-events: none !important;
 }
 .kiso-react-drawer[data-placement="side"] {
