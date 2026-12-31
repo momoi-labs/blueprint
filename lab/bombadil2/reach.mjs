@@ -5,13 +5,14 @@ import { state, step } from './rules.ts';
 const [page, ...files] = process.argv.slice(2);
 const find = o => { if (!o || typeof o !== 'object') return null; if ('vw' in o && 'dlg' in o && 'combos' in o) return o; for (const v of Object.values(o)) { const f = find(v); if (f) return f; } return null; };
 const time = o => { for (const [k, v] of Object.entries(o ?? {})) { if (/^time(stamp)?/.test(k) && typeof v === 'number') return v; if (v && typeof v === 'object' && !Array.isArray(v)) { const t = time(v); if (t) return t; } } return null; };
-const reach = {}, bad = {}; let states = 0, sample = '';
+const reach = {}, bad = {}, own = {}; let states = 0, sample = '';
 for (const f of files) {
   let out; try { out = execFileSync('npx', ['bombadil', 'trace', '--json', f], { maxBuffer: 1 << 30, encoding: 'utf8' }); } catch (e) { console.log('TRACE-ERROR', String(e).slice(0, 300)); continue; }
   const rows = out.split('\n').filter(Boolean).map(l => JSON.parse(l));
   sample ||= JSON.stringify(rows[1] ?? rows[0]).slice(0, 1500);
   const s = rows.map(r => ({ s: find(r), t: time(r) })).filter(r => r.s);
   states += s.length;
+  for (const x of rows) { const v = (x.metadata?.violations ?? x.violations ?? x.metadata?.state?.violations); if (v?.length) for (const y of v) { const n = y.property ?? y.name ?? y; own[n] ??= []; own[n].push(f.replace(/.*-(\d+)\.bin$/, '$1') + '#' + x.index); } }
   const t0 = s[0]?.t ?? 0, sec = t => ((t - t0) / (t0 > 1e14 ? 1e6 : t0 > 1e11 ? 1e3 : 1));
   const note = (rule, i, why) => { (bad[rule] ??= []).push({ f: f.replace(/.*-(\d+)\.bin$/, '$1'), i, at: +sec(s[i].t).toFixed(1), why }); };
   for (const [rule, ok] of Object.entries(state)) for (let i = 0; i < s.length; i++) {
@@ -31,5 +32,6 @@ for (const f of files) {
 }
 if (process.env.SAMPLE) console.log('SAMPLE', sample);
 console.log(`PAGE ${page} runs=${files.length} states=${states}`);
+for (const [n, l] of Object.entries(own)) console.log(`OWN ${page} ${n} n=${l.length} ${l.slice(0, 4)}`);
 console.log(`REACH ${page} ` + JSON.stringify(reach));
 for (const [rule, l] of Object.entries(bad)) { console.log(`BAD ${page} ${rule} n=${l.length} runs=${new Set(l.map(x => x.f)).size} first=${Math.min(...l.map(x => x.at))}`); for (const x of l.slice(0, Number(process.env.SHOW ?? 2))) console.log(`  @run${x.f}#${x.i} ${x.at}s ${x.why}`); }

@@ -9,7 +9,6 @@ for page in "$@"; do
   code=$?
   echo "RUN $page exit=$code wall=$(echo "$(date +%s.%N) - $s" | bc)"
   grep -oE '^[A-Za-z]+ was violated|[A-Za-z]+ was violated' $d/log.txt | sort | uniq -c | sed "s|^|VIOL $page |"
-  if [ -n "$HEAD" ]; then head -c 3500 $d/log.txt; ls -la $d | head; fi
   node reach.mjs "$page" $d/r*.bin
-  tail -c 600 $d/log.txt | sed 's/^/TAIL /' | tail -4
+  sed 's/\x1b\[[0-9;]*[A-Za-z]//g' $d/log.txt | grep -vE '^Worker|^ +[0-9]+ +(-|[0-9]+) |^$' | tail -${TAILN:-4} | cut -c1-400 | sed 's/^/TAIL /'
 done
