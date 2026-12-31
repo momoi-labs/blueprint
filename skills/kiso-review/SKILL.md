@@ -11,8 +11,9 @@ fix them unless the user asks.
 
 ## 1. Load the context
 
-1. Read the project's `docs/kiso.md`. If it does not exist, say so and
-   suggest the `kiso-adopt` skill.
+1. Read the project's `docs/kiso.md`. If it does not exist, report the
+   missing file, suggest the `kiso-adopt` skill, and stop before running
+   steps that depend on Contracts, Paths, and Pattern choices.
 2. Read `kiso/AGENTS.md` from the Contracts path in `docs/kiso.md`: the
    installed package for web or mixed projects, or the
    `@momoi-labs/kiso@<version>` GitHub tag named in Contracts for
@@ -29,11 +30,12 @@ fix them unless the user asks.
 
 For web console code in scope when the change is on the current checkout, run
 `npx @momoi-labs/kiso-check <source folder>` in static mode. Read the flagged
-lines before calling a candidate a finding. Keep only findings attributable
-to files in scope, and summarize out-of-scope findings in one line:
-`N findings outside this change; use kiso-audit.` Run live mode only if the
-app is already running. If the PR is not checked out or the app is not
-running, list the unrun checks in the report.
+lines before calling a candidate a finding. For a diff or pull request, keep
+only findings introduced or exposed by the change; for an explicit file
+review, keep findings in the reviewed files. Summarize all other findings in
+one line: `N findings outside this change; use kiso-audit.` Run live mode
+only if the app is already running. If the PR is not checked out or the app
+is not running, list the unrun checks in the report.
 
 Search web files in scope for:
 
@@ -59,8 +61,9 @@ For each screen or view in scope:
    unlisted screen is a finding.
 2. Read the pattern file and the component contracts it links to. When shell
    chrome changed, also read `kiso/docs/patterns/shell-layout.md`. For
-   console list, detail, or create screens, check against the console page
-   rules in `kiso-page`'s `console-pages.md` reference.
+   console list, detail, or form (create, edit, and account) screens, check
+   against the console page rules in `kiso-page`'s `console-pages.md`
+   reference.
 3. For web screens, compare placement, loading, empty and error states,
    responsive behavior and keyboard flow. Check copy against
    `kiso/docs/voice-and-tone.md` and every state against
