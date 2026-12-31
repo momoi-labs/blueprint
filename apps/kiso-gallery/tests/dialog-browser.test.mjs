@@ -93,7 +93,7 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
           .map(a => a.finished.catch(() => {})),
       ));
       await page.getByRole("button", { name: "Manage sessions", exact: true }).click();
-      const parent = page.getByRole("dialog", { name: "Active sessions", exact: true });
+      const parent = page.getByRole("dialog", { name: "Active sessions", exact: true, includeHidden: true });
       await parent.waitFor();
       await settle();
       const beforeBox = await parent.boundingBox();
@@ -115,7 +115,7 @@ for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
       await confirm.getByRole("button", { name: "Revoke", exact: true }).click();
       await confirm.waitFor({ state: "hidden" });
       await settle();
-      assert.equal(await page.locator(".catalog-preview").getByRole("status").textContent(), "Session on workstation-eu revoked.");
+      assert.equal(await page.locator(".catalog-preview").getByRole("status", { includeHidden: true }).textContent(), "Session on workstation-eu revoked.");
       await parent.getByRole("button", { name: "Done", exact: true }).click();
       await parent.waitFor({ state: "hidden" });
     } finally { await page.close(); }

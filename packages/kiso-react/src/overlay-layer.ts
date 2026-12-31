@@ -422,7 +422,6 @@ export function useDialogStack(
     }
     const node = nodeRef.current
     if (node && node.getAttribute("data-state") === "closed") {
-      // Keep stack z-index and nested overlay suppression stable while exit animation plays.
       return { level: lastActiveRef.current.level, depth: 0, nested: lastActiveRef.current.nested }
     }
     return defaultDialogStackState
