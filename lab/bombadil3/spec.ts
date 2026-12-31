@@ -2,7 +2,7 @@ import { always, next } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
 import { snapshot } from "./snapshot.ts";
 import { clean, state, step } from "./rules.ts";
-export { play } from "./actions.ts";
+export { play, settle } from "./actions.ts";
 export { noUncaughtExceptions, noUnhandledPromiseRejections, noConsoleErrors } from "@antithesishq/bombadil/browser/defaults/properties";
 const S = extract(snapshot);
 // Every action is followed by waits until nothing moves, so a rule is judged
