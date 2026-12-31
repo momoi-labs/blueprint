@@ -1,0 +1,31 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab, lean variants
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/variants']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-variants, cancel-in-progress: true }
+jobs:
+  shard:
+    name: "${{ matrix.v }} ${{ matrix.s }}/12"
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { s: [7, 10], v: [chrome-c4, chrome-c8, chrome-nogpu-c5, shell-c5, shell-nogpu-c5] } }
+    env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: "${{ matrix.v }}" }
+    steps:
+      - name: Warm Chrome's files
+        run: nohup cat /opt/google/chrome/chrome /opt/google/chrome/*.pak /opt/google/chrome/*.dat > /dev/null 2>&1 &
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - name: Build
+        run: |
+          node scripts/build-kiso-package.mjs
+          (cd packages/kiso-react && npx tsc -p tsconfig.json && cp src/styles.css dist/styles.css)
+          (cd apps/kiso-gallery && npx vite build --logLevel error) & node scripts/build-fixtures.mjs > /dev/null 2>&1 & wait
+      - name: Headless shell
+        if: contains(matrix.v, 'shell')
+        run: time npx playwright install --only-shell chromium
+      - name: Tests
+        run: time node lab/lean.mjs --list=lab/lean.json --shard=${{ matrix.s }}/12 --concurrency=$(echo $LAB_V | grep -oE '[0-9]+$')
