@@ -1,0 +1,42 @@
+# Throwaway experiments for the CI analysis. Never merge this file.
+name: CI lab, Bombadil against mutants
+on:
+  push:
+    branches: [claude/project-thread-m0hw08]
+    paths: ['lab/triggers/bombadil-mutants']
+permissions:
+  contents: read
+concurrency: { group: ci-lab-bombadil-mutants, cancel-in-progress: true }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.l.outputs.m }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "m=$(jq -Rnc '[inputs|select(length>0)]' lab/triggers/bombadil-mutants)" >> "$GITHUB_OUTPUT"
+  mutant:
+    name: "${{ matrix.m }}"
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix: { m: "${{ fromJSON(needs.list.outputs.m) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: node_modules, key: "lab-nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}", fail-on-cache-miss: true }
+      - run: "case '${{ matrix.m }}' in base*) ;; *) git apply 'lab/mut/${{ matrix.m }}.patch' ;; esac"
+      - run: npm run build:gallery
+      - run: |
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && npm init -y >/dev/null && npm install --no-audit --no-fund @antithesishq/bombadil@0.9.0
+          cp "$GITHUB_WORKSPACE/lab/bombadil/spec.ts" .
+          (cd "$GITHUB_WORKSPACE/apps/kiso-gallery/dist" && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 1
+          for start in components theme example/dashboard; do
+            npx bombadil browser test "http://127.0.0.1:4173/#$start" spec.ts --headless --no-sandbox --no-screenshots --time-limit 60s --output-path "out-$(echo $start | tr / -).bin" > log.txt 2>&1 || true
+            echo "START $start ACTIONS $(grep -cE '^[0-9]+:[0-9.]+ ' log.txt)"
+            for p in $(grep -oE '^[A-Za-z]+ was violated' log.txt | sort -u | cut -d' ' -f1); do echo "VIOLATED $start $p x$(grep -c "^$p was violated" log.txt)"; done
+          done
