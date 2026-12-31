@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 const [times, concurrency] = process.argv.slice(2).map(Number);
-const list = JSON.parse(readFileSync('lab/vitest/old.json', 'utf8')).filter(t => t[0].startsWith('check-') && !t[1].startsWith('('));
+const list = JSON.parse(readFileSync('lab/vitest/old.json', 'utf8')).filter(t => t[0].startsWith('check-') && !t[1].startsWith('(') && t[0].includes(process.env.LAB_ONLY ?? ''));
 const { installFastHooks } = await import('../../scripts/lib/fast-hooks.mjs');
 const { createSharedRuntime } = await import('../../scripts/lib/test-runtime.mjs');
 installFastHooks();
@@ -23,7 +23,7 @@ await Promise.all(Array.from({ length: concurrency }, async () => {
   for (let q; (q = queue.shift());) {
     const s = performance.now();
     try { await q.fn(); console.log(`T|1|${Math.round(performance.now() - s)}|${q.file}|${q.name}`); }
-    catch (e) { console.log(`T|0|${Math.round(performance.now() - s)}|${q.file}|${q.name}`); console.log(`LABFAIL ${String(e?.message ?? e).split('\n')[0]}`); }
+    catch (e) { console.log(`T|0|${Math.round(performance.now() - s)}|${q.file}|${q.name}`); console.log(`LABFAIL ${String(e?.message ?? e).split('\n').slice(0, 5).join(' / ')} ${String(e?.stack).match(/browser\.mjs[^)\s]*/)?.[0] ?? ''}`); }
   }
 }));
 console.log(`PHASES start=${Math.round(t1 - t0)} tests=${Math.round(performance.now() - t1)}`);

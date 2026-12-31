@@ -1,4 +1,1 @@
-scale | all | - | bash lab/vitest/scale.sh
-flake normal | all | - | bash lab/vitest/flake.sh 30 4 0
-flake load | all | - | bash lab/vitest/flake.sh 25 8 4
-probe | dist | - | cd lab/vitest && LAB_PROBE=blockers node bench.mjs --name=probe --mode=new --n=1 --show '--args=--project probe'; LAB_PROBE=reload node bench.mjs --name=probe-reload --mode=new --n=1 --show --limit=90 '--args=--project probe'
+pin | all | - | bash lab/vitest/pin.sh

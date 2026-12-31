@@ -1,2 +1,4 @@
-sweep old | all | - | node lab/vitest/bench.mjs --name=sweep-old --mode=old --n=20 --list=lab/vitest/old-sweep.json --shard=2/2
-sweep new | dist | - | LAB_SWEEP=1 node lab/vitest/bench.mjs --name=sweep-new --mode=new --n=20 '--args=--project sweep'
+sweep old load 1 | all | - | node lab/vitest/bench.mjs --name=sweep-old-load --mode=old --n=10 --burn=4 --list=lab/vitest/old-sweep.json --shard=2/2
+sweep new load 1 | dist | - | LAB_SWEEP=1 node lab/vitest/bench.mjs --name=sweep-new-load --mode=new --n=10 --burn=4 '--args=--project sweep'
+sweep old load 2 | all | - | node lab/vitest/bench.mjs --name=sweep-old-load --mode=old --n=10 --burn=4 --list=lab/vitest/old-sweep.json --shard=2/2
+sweep new load 2 | dist | - | LAB_SWEEP=1 node lab/vitest/bench.mjs --name=sweep-new-load --mode=new --n=10 --burn=4 '--args=--project sweep'
