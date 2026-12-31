@@ -31,7 +31,7 @@ for (const colorScheme of ['light', 'dark']) for (const width of [390, 1440]) {
       try {
         await page.goto(url);
         await page.getByRole('button', { name: 'Open parent dialog' }).click();
-        const parent = page.getByRole('dialog', { name: 'Parent dialog' });
+        const parent = page.getByRole('dialog', { name: 'Parent dialog', includeHidden: true });
         await parent.waitFor();
         await settled(page);
         const parentBefore = await parent.boundingBox();
@@ -112,9 +112,8 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
   try {
     await page.goto(url);
 
-    // 1. Sibling Dialog + AlertDialog stack cleanly
     await page.getByRole('button', { name: 'Open sibling parent' }).click();
-    const sibParent = page.getByRole('dialog', { name: 'Sibling parent' });
+    const sibParent = page.getByRole('dialog', { name: 'Sibling parent', includeHidden: true });
     await sibParent.waitFor();
     await settled(page);
     await sibParent.getByRole('button', { name: 'Open sibling alert' }).click();
@@ -130,13 +129,12 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     await page.keyboard.press('Escape');
     await sibParent.waitFor({ state: 'hidden' });
 
-    // 2. Three-level stack: parent (depth 2) -> child (depth 1) -> grandchild (depth 0)
     await page.getByRole('button', { name: 'Open parent dialog' }).click();
-    const parent = page.getByRole('dialog', { name: 'Parent dialog' });
+    const parent = page.getByRole('dialog', { name: 'Parent dialog', includeHidden: true });
     await parent.waitFor();
     await settled(page);
     await parent.getByRole('button', { name: 'Open child dialog' }).click();
-    const childDlg = page.getByRole('dialog', { name: 'child dialog' });
+    const childDlg = page.getByRole('dialog', { name: 'child dialog', includeHidden: true });
     await childDlg.waitFor();
     await settled(page);
     await childDlg.getByRole('button', { name: 'Open grandchild alert' }).click();
@@ -165,9 +163,8 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     await page.keyboard.press('Escape');
     await parent.waitFor({ state: 'hidden' });
 
-    // 3. AlertDialog opened over a side Drawer dims the Drawer in place without detaching it from the edge
     await page.getByRole('button', { name: 'Open drawer parent' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Drawer parent' });
+    const drawer = page.getByRole('dialog', { name: 'Drawer parent', includeHidden: true });
     await drawer.waitFor();
     await settled(page);
     const drawerBefore = await drawer.boundingBox();
@@ -189,14 +186,13 @@ test('Sibling-rendered dialogs, 3-level stacks, Drawer parents, and reduced-moti
     await drawer.waitFor({ state: 'hidden' });
   } finally { await page.close(); }
 
-  // 4. Reduced motion suppresses animations and transitions while preserving static stack depth
   const reduced = await browser.newPage({ viewport: { width: 1280, height: 844 }, reducedMotion: 'reduce' });
   reduced.setDefaultTimeout(5000);
   await reduced.route('https://fonts.googleapis.com/**', route => route.abort());
   try {
     await reduced.goto(url);
     await reduced.getByRole('button', { name: 'Open parent dialog' }).click();
-    const parent = reduced.getByRole('dialog', { name: 'Parent dialog' });
+    const parent = reduced.getByRole('dialog', { name: 'Parent dialog', includeHidden: true });
     await parent.waitFor();
     assert.deepEqual(await parent.evaluate(el => {
       const s = getComputedStyle(el);
