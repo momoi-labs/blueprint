@@ -1,0 +1,12 @@
+diff --git a/packages/kiso-react/src/media-preview.tsx b/packages/kiso-react/src/media-preview.tsx
+index c00c6c8..ceddf41 100644
+--- a/packages/kiso-react/src/media-preview.tsx
++++ b/packages/kiso-react/src/media-preview.tsx
+@@ -55,7 +55,6 @@ export function AudioPreview({ src, label, className, onClick, ref, ...props }:
+       element.addEventListener("ended", () => {
+         element.currentTime = 0
+         if (playing?.audio === element) playing = null
+-        setOn(false)
+       })
+       element.addEventListener("error", stop)
+       audio.current = element

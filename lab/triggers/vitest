@@ -1,3 +1,5 @@
-timing 1 | all | - | bash lab/vitest/timing.sh 5
-timing 2 | all | - | bash lab/vitest/timing.sh 5
-timing 3 | all | - | bash lab/vitest/timing.sh 5
+bugs a | dist | - | BASE=1 bash lab/vitest/bugs.sh 01 02 03 04 05 07
+bugs b | dist | - | bash lab/vitest/bugs.sh 08 09 11 14 15 16
+bugs c | dist | - | bash lab/vitest/bugs.sh 17 31 32 34 37 42
+flake normal | all | - | bash lab/vitest/flake.sh 30 4 0
+flake load | all | - | bash lab/vitest/flake.sh 25 8 4

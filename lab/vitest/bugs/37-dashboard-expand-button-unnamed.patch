@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/dashboard-grid.tsx b/packages/kiso-react/src/dashboard-grid.tsx
+index 24511bc..d9f7ed9 100644
+--- a/packages/kiso-react/src/dashboard-grid.tsx
++++ b/packages/kiso-react/src/dashboard-grid.tsx
+@@ -1889,7 +1889,7 @@ export function DashboardPanel({ className, expandable = false, id, title, actio
+   const button = expandable && <TooltipProvider>
+     <Tooltip open={tipOpen} onOpenChange={setTipOpen}>
+       <TooltipTrigger asChild>
+-        <Button className="btn-icon" size="sm" variant="ghost" aria-label={`Expand ${title}`} aria-keyshortcuts="v"
++        <Button className="btn-icon" size="sm" variant="ghost" aria-keyshortcuts="v"
+           onClick={event => expand(event.currentTarget)}>
+           <Maximize2 className="icon icon-sm" aria-hidden="true" />
+         </Button>

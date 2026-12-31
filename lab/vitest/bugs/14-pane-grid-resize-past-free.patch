@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/pane-grid.tsx b/packages/kiso-react/src/pane-grid.tsx
+index de0aed8..6ab8651 100644
+--- a/packages/kiso-react/src/pane-grid.tsx
++++ b/packages/kiso-react/src/pane-grid.tsx
+@@ -490,7 +490,7 @@ export function PaneGrid({
+       const size = layout.sizes[id]!
+       if (masonry) return columns
+       if (!line) return size
+-      return scrolling ? Math.min(columns, size + scrollMax - line.used) : size + line.free
++      return scrolling ? Math.min(columns, size + scrollMax - line.used) : columns
+     }
+ 
+     const resize = (id: string, next: number) => {

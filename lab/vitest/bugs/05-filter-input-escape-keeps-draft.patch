@@ -1,0 +1,13 @@
+diff --git a/packages/kiso-react/src/filter-input.tsx b/packages/kiso-react/src/filter-input.tsx
+index 0dc5ebc..df407a6 100644
+--- a/packages/kiso-react/src/filter-input.tsx
++++ b/packages/kiso-react/src/filter-input.tsx
+@@ -170,7 +170,7 @@ export function FilterInput({
+       else if (draft.trim()) commit();
+     } else if (event.key === "Escape") {
+       setDismissed(true); setError("");
+-      if (wholeExpression) { setWholeExpression(false); updateDraft(""); setDismissed(true); setMessage("Expression edit canceled. Filters unchanged."); }
++      if (wholeExpression) { setWholeExpression(false); setMessage("Expression edit canceled. Filters unchanged."); }
+     } else if (event.key === "Backspace" && !draft && !wholeExpression && value.length) {
+       event.preventDefault();
+       const last = value.at(-1)!;
