@@ -12,7 +12,7 @@ jobs:
     name: "react ${{ matrix.s }}/${{ matrix.n }}"
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy: { fail-fast: false, matrix: { include: [{ s: 1, n: 5 }, { s: 2, n: 5 }, { s: 3, n: 5 }, { s: 4, n: 5 }, { s: 5, n: 5 }] } }
+    strategy: { fail-fast: false, matrix: { s: [1, 2, 3, 4, 5], n: [5], rep: [1, 2] } }
     env: { KISO_FULL_SWEEP: '0', PLAYWRIGHT_MODULE: "${{ github.workspace }}/lab/pw-chrome.mjs", LAB_V: shell }
     steps:
       - uses: actions/checkout@v4
