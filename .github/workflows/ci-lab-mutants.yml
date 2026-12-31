@@ -36,9 +36,9 @@ jobs:
         run: npm run build:gallery && node scripts/build-fixtures.mjs
       - name: Unit
         run: |
-          set +e; node --test packages/kiso-react/tests/*.test.mjs scripts/tests/*.test.mjs > unit.txt 2>&1; echo "UNIT exit $?"; grep -E '^✖' unit.txt | sort -u | head -20
+          set +e; node --test packages/kiso-react/tests/*.test.mjs scripts/tests/*.test.mjs > unit.txt 2>&1; echo "UNIT exit $?"; grep -E '^✖' unit.txt | sort -u | head -20 || true
         shell: bash
       - name: Fixtures
-        run: node lab/run.mjs --out=f.json --list=1 --kind=fixtures --concurrency=4
+        run: node lab/run.mjs --out=f.json --list=1 --kind=fixtures --concurrency=2
       - name: Gallery
         run: node lab/run.mjs --out=g.json --list=1 --kind=gallery --concurrency=4

@@ -29,6 +29,9 @@ jobs:
           (cd "$GITHUB_WORKSPACE/apps/kiso-gallery/dist" && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 1
           npx bombadil browser test 'http://127.0.0.1:4173/#${{ matrix.page }}' spec.ts --headless --no-sandbox --no-screenshots --time-limit 60s --output-path out.bin > log.txt 2>&1 || echo "exit $?"
-          grep -vE '^\s*$' log.txt | cut -c1-600 | tail -90
+          echo "ACTIONS $(grep -cE '^[0-9]+:[0-9.]+ ' log.txt)"
+          for p in $(grep -oE '^[A-Za-z]+ was violated' log.txt | sort -u | cut -d' ' -f1); do
+            echo "VIOLATED $p x$(grep -c "^$p was violated" log.txt)"
+            grep -m1 -B6 -A26 "^$p was violated" log.txt | cut -c1-260 | sed 's/^/    /'
+          done
           ls -la out.bin
-          npx bombadil trace --help | head -20

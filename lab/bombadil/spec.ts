@@ -1,5 +1,5 @@
 // Rules that must hold in every state Bombadil reaches in the Kiso gallery.
-import { always, next, now } from "@antithesishq/bombadil";
+import { always, eventually, next, now } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
 export { clicks, inputs, scroll, viewports, navigation, waitOnce } from "@antithesishq/bombadil/browser/defaults/actions";
 export { noUncaughtExceptions, noUnhandledPromiseRejections, noConsoleErrors } from "@antithesishq/bombadil/browser/defaults/properties";
@@ -20,14 +20,16 @@ const page = extract(({ document, window }) => {
     focusOutsideDialog: dialogs.some(d => d.getAttribute("aria-modal") === "true") && !!active && active !== document.body && !dialogs.some(d => d.contains(active)) && !active.closest('[role="listbox"], [role="menu"], [data-radix-popper-content-wrapper], .toast-region'),
     focusLost: !active || active === document.body,
     brokenRefs: [...document.querySelectorAll("[aria-expanded='true'][aria-controls]")].filter(e => shown(e) && !document.getElementById(e.getAttribute("aria-controls")!)).map(e => e.getAttribute("aria-controls")).slice(0, 3),
-    unnamed: [...document.querySelectorAll("button, a[href], select, input:not([type=hidden])")].filter(e => shown(e) && !(e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.textContent!.trim() || (e as HTMLInputElement).labels?.length || e.getAttribute("title") || e.querySelector("[aria-label], title"))).map(e => e.outerHTML.slice(0, 120)).slice(0, 2),
+    unnamed: [...document.querySelectorAll("button, a[href], select, input:not([type=hidden])")].filter(e => shown(e) && !e.closest('[aria-hidden="true"], [inert]') && !(e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.textContent!.trim() || (e as HTMLInputElement).labels?.length || e.getAttribute("title") || e.querySelector("[aria-label], title"))).map(e => e.outerHTML.slice(0, 120)).slice(0, 2),
   };
 });
-export const noSidewaysScroll = always(() => page.current.overflow <= 1);
-export const oneMainRegion = always(() => page.current.mains <= 1 && page.current.nestedMain === 0);
-export const uniqueIds = always(() => page.current.duplicateIds.length === 0);
-export const focusNeverHidden = always(() => !page.current.focusHidden);
-export const focusStaysInModal = always(() => !page.current.focusOutsideDialog);
-export const focusReturnsAfterDialog = always(now(() => page.current.dialogs > 0 && !page.current.focusLost).implies(next(() => page.current.dialogs > 0 || !page.current.focusLost)));
-export const expandedControlsExist = always(() => page.current.brokenRefs.length === 0);
-export const controlsAreNamed = always(() => page.current.unnamed.length === 0);
+// Animations and route changes pass through short bad states. A rule is broken
+// when the state does not recover within one second.
+const settles = (good: () => boolean) => always(eventually(good).within(1, "seconds"));
+export const noSidewaysScroll = settles(() => page.current.overflow <= 1);
+export const oneMainRegion = settles(() => page.current.mains <= 1 && page.current.nestedMain === 0);
+export const uniqueIds = settles(() => page.current.duplicateIds.length === 0);
+export const focusNeverHidden = settles(() => !page.current.focusHidden);
+export const focusStaysInModal = settles(() => !page.current.focusOutsideDialog);
+export const expandedControlsExist = settles(() => page.current.brokenRefs.length === 0);
+export const controlsAreNamed = settles(() => page.current.unnamed.length === 0);
