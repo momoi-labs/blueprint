@@ -388,7 +388,7 @@
 .layout-list { display: grid; gap: var(--spacing-lg); }
 .layout-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--spacing-lg); align-items: start; }
 @media (max-width: 699px) { .layout-row { grid-template-columns: minmax(0, 1fr); } }
-.layout-row-info { display: grid; gap: var(--spacing-sm); min-width: 0; }
+.layout-row-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-sm); min-width: 0; }
 .layout-row-info > p { margin: 0; }
 .layout-row-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-md); }
 .layout-row-title > h2 { margin: 0; }
