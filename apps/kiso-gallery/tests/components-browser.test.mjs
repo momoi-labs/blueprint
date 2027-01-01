@@ -254,7 +254,11 @@ const reveal = {
   }),
 };
 const stage = ".demo-control-bar, .catalog-preview details.catalog-code { display: none !important } .catalog-header { visibility: hidden !important }";
-const freeze = "*, *::before, *::after { animation: none !important; transition: none !important } :is(.table-scroll, .chart-table-scroll, .diagram-scroll, .steps-list) { mask-image: none !important }";
+const freeze = `
+  *, *::before, *::after { animation: none !important; transition: none !important }
+  :is(.table-scroll, .chart-table-scroll, .diagram-scroll, .steps-list) { mask-image: none !important }
+  .diagram-group-title { translate: 0 round(-50%, 1px) }
+`;
 
 async function drawn(page, id) {
   const curtain = await page.addStyleTag({ content: stage });
