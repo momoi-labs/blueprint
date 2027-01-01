@@ -17,17 +17,18 @@ type FormPageProps = {
   message?: ReactNode;
   failed?: boolean;
   width?: PageWidth;
+  noValidate?: boolean;
   children: ReactNode;
 };
 
-function FormPage({ title, mode, submitLabel, onSubmit, onCancel, onDiscard, dirty = false, message, failed = false, width = "left", children }: FormPageProps) {
+function FormPage({ title, mode, submitLabel, onSubmit, onCancel, onDiscard, dirty = false, message, failed = false, width = "left", noValidate, children }: FormPageProps) {
   const tone = failed ? "danger" : dirty ? "warning" : "neutral";
   return <>
     <PageHeader>
       <PageHeaderTitle>{title}</PageHeaderTitle>
     </PageHeader>
     <Card className="form-page" data-fill="false" data-width={width}>
-      <Form onSubmit={onSubmit} aria-label={title}>
+      <Form onSubmit={onSubmit} aria-label={title} noValidate={noValidate}>
         <div className="form-body">{children}</div>
         <FormActions sticky tone={tone} message={message}>
           {mode === "create"

@@ -41,6 +41,7 @@ The card is at most 720px wide unless `width="full"`.
 | `message` | node | Text in FormActions, such as the unsaved-changes notice. |
 | `failed` | boolean | The last submit failed. Gives the message the danger tone. |
 | `width` | `"left" \| "center" \| "right" \| "full"` | Sets `data-width` on the card. Defaults to `left`. |
+| `noValidate` | boolean | Turns off the browser's validation bubbles when fields show their own [ValidationMessage](validation-message.md). |
 | `children` | node | The fields. |
 
 ```tsx
