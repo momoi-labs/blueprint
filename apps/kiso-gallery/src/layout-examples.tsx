@@ -35,6 +35,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
@@ -365,26 +366,28 @@ function TemplateList() {
             One application on ConsoleShell: the back office of a small shop that sells tools for ninjas.
             Sign in, then use the sidebar to reach every page. Each page shows its own code.
           </p>
-          <Table aria-label={`Pages of ${shopName}`}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Page</TableHead>
-                <TableHead>What it shows</TableHead>
-                <TableHead>Pattern guide</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {appTemplates.map(template => (
-                <TableRow key={template.id}>
-                  <TableCell>
-                    <Link href={standaloneUrl(`example/${template.id}`)} {...opener} onClick={open(template.id)}>{template.label}</Link>
-                  </TableCell>
-                  <TableCell className="muted">{template.description}</TableCell>
-                  <TableCell><PatternLink pattern={template.pattern} /></TableCell>
+          <TableFrame frame="none">
+            <Table aria-label={`Pages of ${shopName}`}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Page</TableHead>
+                  <TableHead>What it shows</TableHead>
+                  <TableHead>Pattern guide</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {appTemplates.map(template => (
+                  <TableRow key={template.id}>
+                    <TableCell>
+                      <Link href={standaloneUrl(`example/${template.id}`)} {...opener} onClick={open(template.id)}>{template.label}</Link>
+                    </TableCell>
+                    <TableCell className="muted">{template.description}</TableCell>
+                    <TableCell><PatternLink pattern={template.pattern} /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableFrame>
           <div className="row-wrap">
             <Button asChild variant="primary" size="sm">
               <a href={standaloneUrl("example/login")} {...opener} onClick={open("login", "desktop")}>Open app</a>
