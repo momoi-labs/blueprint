@@ -84,6 +84,7 @@
 .gen-scroll > .appearance-sketch { margin-top: 0; aspect-ratio: 3 / 2; }
 .gen-workspace .radio-group[data-variant="segmented"] { gap: var(--spacing-2xs); padding: var(--spacing-2xs); }
 .gen-workspace .radio-group[data-variant="segmented"] > .radio-item { padding: var(--spacing-xs) var(--spacing-sm); gap: var(--spacing-xs); font-size: var(--type-size-label); }
+.gen-scroll .radio-group[data-variant="segmented"]:has(> .radio-item:nth-of-type(6)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(min-content, 1fr)); }
 .gen-scroll .appearance-section h3 { display: flex; align-items: center; gap: var(--spacing-sm); padding-bottom: var(--spacing-xs); border-bottom: 1px solid var(--color-border); }
 .gen-scroll .appearance-section h3 .icon { width: var(--size-icon-sm); height: var(--size-icon-sm); color: var(--color-foreground); }
 .gen-flash { animation: gen-flash 1.2s ease-out; }
