@@ -9,7 +9,7 @@ import "./app.css";
 
 const Storefront = lazy(() => import("./templates/storefront").then(m => ({ default: m.Storefront })));
 
-const ownShell = (route: string) => ["dashboard", "crud", "charts", "reports", "report"].includes(route.split("/")[1] ?? "login");
+const ownShell = (route: string) => ["dashboard", "crud", "charts", "reports", "report", "settings"].includes(route.split("/")[1] ?? "login");
 
 function PhoneFrameView({ initialFrameLook }: { initialFrameLook: AppearanceSettings | null }) {
   const [frameLook, setFrameLook] = useState<AppearanceSettings | null>(initialFrameLook);

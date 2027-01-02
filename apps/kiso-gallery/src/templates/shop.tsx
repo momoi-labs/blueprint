@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState, type ReactNode } from "react";
-import { ChartLine, FileText, LayoutDashboard, Package, type LucideIcon } from "lucide-react";
+import { ChartLine, FileText, LayoutDashboard, Package, Settings, type LucideIcon } from "lucide-react";
 import {
   Badge,
   ConsoleShell,
@@ -10,12 +10,13 @@ import { ShopMark } from "./shop-mark";
 import { ProductScreens, consoleLayouts, consoleScreens, crudPath, defaultLayout, readTab, type ConsoleScreen, type DetailTab } from "./crud";
 import { DashboardLayout } from "./dashboard";
 import { loginResults, type LoginResult } from "./login-meta";
-import { products as catalog, reports, shopHref, stockState, type Product } from "./shop-data";
+import { products as catalog, reports, shopDefaults, shopHref, stockState, type Product, type ShopSettings } from "./shop-data";
 
 const ChartsLayout = lazy(() => import("./charts").then(m => ({ default: m.ChartsLayout })));
 const LoginLayout = lazy(() => import("./login").then(m => ({ default: m.LoginLayout })));
 const ReportLayout = lazy(() => import("./report").then(m => ({ default: m.ReportLayout })));
 const ReportsLayout = lazy(() => import("./reports").then(m => ({ default: m.ReportsLayout })));
+const SettingsLayout = lazy(() => import("./settings").then(m => ({ default: m.SettingsLayout })));
 
 export const shopName = "Tabi & Smoke";
 
@@ -26,6 +27,7 @@ export const shopPages = [
   ["charts", "Charts"],
   ["reports", "Reports"],
   ["report", "Monthly report"],
+  ["settings", "Settings"],
 ] as const;
 export type ShopPage = (typeof shopPages)[number][0];
 
@@ -54,6 +56,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
 }) {
   const [products, setProducts] = useState(catalog);
   const [selected, setSelected] = useState(catalog[0].sku);
+  const [settings, setSettings] = useState<ShopSettings>(shopDefaults);
   const at = readShopPath(path);
   if (at.page === "login") return <Suspense fallback={null}><LoginLayout key={at.result} result={at.result} onSignedIn={() => onNavigate("dashboard")} /></Suspense>;
 
@@ -87,8 +90,9 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
     charts: [{ label: "Charts" }],
     reports: [{ label: "Reports" }],
     report: [crumb("reports", "Reports"), { label: at.report.month }],
+    settings: [{ label: "Settings" }],
   };
-  const restock = !(at.page === "crud" && at.screen === "empty") && products.some(item => stockState(item) !== "In stock");
+  const restock = settings.restockDot && !(at.page === "crud" && at.screen === "empty") && products.some(item => stockState(item) !== "In stock");
 
   return (
     <ConsoleShell
@@ -112,9 +116,12 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
           destination("charts", "Charts", ChartLine, at.page === "charts"),
           destination("reports", "Reports", FileText, at.page === "reports" || at.page === "report"),
         ] },
+        { label: "System", destinations: [
+          destination("settings", "Settings", Settings, at.page === "settings"),
+        ] },
       ]}
       breadcrumb={[{ label: "Back office" }, ...crumbs[at.page]]}
-      status={<Badge variant="neutral">Shop open</Badge>}
+      status={settings.shopOpen ? <Badge variant="neutral">Shop open</Badge> : <Badge variant="warning">Shop closed</Badge>}
       account={{
         identity: "Aki Morino",
         theme,
@@ -126,6 +133,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
         : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout products={products} /></Suspense>
         : at.page === "reports" ? <Suspense fallback={null}><ReportsLayout go={onNavigate} /></Suspense>
         : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} /></Suspense>
+        : at.page === "settings" ? <Suspense fallback={null}><SettingsLayout settings={settings} onChange={setSettings} theme={theme} onThemeChange={onThemeChange} /></Suspense>
         : <ProductScreens screen={at.screen} layout={at.layout} tab={at.tab} products={products} product={product}
             go={(screen, tab) => { if (at.sku) setSelected(at.sku); onNavigate(crud(screen, tab)); }} open={open} onCreate={create} onSave={save} />}
     </ConsoleShell>

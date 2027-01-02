@@ -99,3 +99,16 @@ export const soldByCategory = (items: Product[]) => [...new Set(items.map(produc
     value: items.filter(product => product.category === category).reduce((sum, product) => sum + product.sold, 0),
   }))
   .sort((first, second) => second.value - first.value);
+
+export const shopDefaults = {
+  shopOpen: true,
+  domain: "https://best-gear.ninja",
+  reorder: "20",
+  restockDot: true,
+  degradedAlerts: true,
+  onTimeTarget: "95",
+  workingDays: "2",
+  timezone: "UTC",
+  consoleWidth: "auto",
+};
+export type ShopSettings = typeof shopDefaults;
