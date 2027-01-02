@@ -567,3 +567,15 @@
   .layout-terminal[data-size="compact"]:not([data-compare]) .layout-terminal-note { display: block; }
 }
 .layout-terminal-note { inline-size: min(100%, 30ch); margin-block-start: var(--spacing-lg); }
+.settings-head { display: grid; gap: var(--spacing-sm); min-width: 0; }
+.settings-filter-count { font-variant-numeric: tabular-nums; }
+.settings-switch { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
+.settings-inline { display: flex; align-items: center; gap: var(--spacing-xs); min-width: 0; inline-size: min(100%, 17rem); }
+.settings-inline > .input { flex: 1; min-width: 0; }
+.settings-number { inline-size: 8.5rem; }
+.settings-number > .input { min-width: 0; }
+.settings-number > .field-suffix { align-self: stretch; display: inline-flex; align-items: center; padding-inline-start: var(--spacing-sm); border-inline-start: 1px solid var(--color-border); font-family: var(--font-mono); font-size: var(--type-size-metadata); color: var(--color-muted-foreground); }
+.settings-row-origin .badge { align-self: center; }
+@media screen and (max-width: 640px) {
+  .settings-inline { inline-size: 100%; }
+}
