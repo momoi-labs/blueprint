@@ -45,8 +45,9 @@ const formerTabs: Record<string, DetailTab> = { nodes: "stock", events: "orders"
 export const readTab = (value = ""): DetailTab => detailTabs.find(tab => tab === value) ?? formerTabs[value] ?? "overview";
 export const defaultLayout = (screen: ConsoleScreen): PageWidth =>
   screen === "list" || screen === "empty" || screen === "detail" ? "full" : "left";
-export const crudPath = (screen: ConsoleScreen, layout?: string, tab?: DetailTab) =>
-  ["crud", screen, ...(layout || tab ? [layout ?? defaultLayout(screen)] : []), ...(tab ? [tab] : [])].join("/");
+export const crudPath = (screen: ConsoleScreen, layout?: string, tab?: DetailTab, sku?: string) =>
+  ["crud", screen, ...(layout || tab ? [layout ?? defaultLayout(screen)] : []), ...(tab ? [tab] : [])].join("/")
+  + (sku && (screen === "detail" || screen === "edit" || screen === "edit-dirty") ? `?sku=${encodeURIComponent(sku)}` : "");
 
 type Go = (screen: ConsoleScreen, tab?: DetailTab) => void;
 
@@ -208,7 +209,7 @@ function EditScreen({ product, dirtyStart, width, onSave }: { product: Product; 
   const dirty = !same(form.draft, saved);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!form.validate()) return;
+    if (!dirty || !form.validate()) return;
     const next = productOf(form.draft, product);
     setSaved(draftOf(next));
     form.reset(draftOf(next));
@@ -233,11 +234,11 @@ function EditScreen({ product, dirtyStart, width, onSave }: { product: Product; 
   </FormPage>;
 }
 
-function CreateScreen({ width, taken, go, onCreate }: { width: PageWidth; taken: string[]; go: Go; onCreate: (product: Product) => void }) {
+function CreateScreen({ width, taken, reorder, go, onCreate }: { width: PageWidth; taken: string[]; reorder: number; go: Go; onCreate: (product: Product) => void }) {
   const form = useProductForm({ name: "", sku: "", category: "Tools", price: "", stock: "0" }, taken);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (form.validate()) onCreate(productOf(form.draft, { reorder: 10, sold: 0, note: "New in the catalog." }));
+    if (form.validate()) onCreate(productOf(form.draft, { reorder, sold: 0, note: "New in the catalog." }));
   };
   return <FormPage
     width={width}
@@ -334,12 +335,13 @@ function DetailScreen({ product, width, tab, go }: { product: Product; width: Pa
   />;
 }
 
-export function ProductScreens({ screen, layout, tab, products, product, go, open, onCreate, onSave }: {
+export function ProductScreens({ screen, layout, tab, products, product, reorder, go, open, onCreate, onSave }: {
   screen: ConsoleScreen;
   layout: PageWidth;
   tab: DetailTab;
   products: Product[];
   product: Product;
+  reorder: number;
   go: Go;
   open: (sku: string) => void;
   onCreate: (product: Product) => void;
@@ -350,6 +352,6 @@ export function ProductScreens({ screen, layout, tab, products, product, go, ope
     : screen === "edit" || screen === "edit-dirty"
       ? <EditScreen key={`${screen}-${product.sku}`} product={product} dirtyStart={screen === "edit-dirty"} width={layout} onSave={onSave} />
       : screen === "create"
-        ? <CreateScreen width={layout} taken={products.map(item => item.sku)} go={go} onCreate={onCreate} />
+        ? <CreateScreen width={layout} taken={products.map(item => item.sku)} reorder={reorder} go={go} onCreate={onCreate} />
         : <DetailScreen product={product} width={layout} tab={tab} go={go} />;
 }
