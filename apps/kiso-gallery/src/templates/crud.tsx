@@ -164,7 +164,7 @@ function StockField({ form, hint }: { form: ProductForm; hint: ReactNode }) {
 function ProductFields({ form, lede, summary, readOnlySku, stockHint }: { form: ProductForm; lede: string; summary: string; readOnlySku: boolean; stockHint: ReactNode }) {
   return <div className="product-form" onKeyDown={submitShortcut}>
     <p className="muted product-form-lede">{lede}</p>
-    {form.failed && <Alert variant="error">{form.count === 1 ? "1 field needs" : `${form.count} fields need`} attention before you can {summary}.</Alert>}
+    {form.failed && <Alert variant="error"><AlertCircle className="icon icon-sm" aria-hidden="true" />{form.count === 1 ? "1 field needs" : `${form.count} fields need`} attention before you can {summary}.</Alert>}
     <fieldset className="product-form-section">
       <legend>Product identity</legend>
       <FormField label="Name" required placeholder="e.g. Split-Toe Tabi Boots" autoComplete="off" {...form.field("name")} />

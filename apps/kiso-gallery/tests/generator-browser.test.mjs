@@ -172,7 +172,7 @@ test("the Overview page header keeps the page gap in every preset", async () => 
         }, look);
         await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
         const seen = await frame.evaluate(header);
-        assert.equal(seen.parts, 3, `${label} at ${width}px shows the title, the description and the actions`);
+        assert.equal(seen.parts, 2, `${label} at ${width}px shows the title and the actions`);
         assert.ok(seen.space >= seen.gap - 0.5, `${label} at ${width}px: the header ends ${seen.space}px above the stats, the page gap is ${seen.gap}px`);
       }
     } finally { await frame.close(); }

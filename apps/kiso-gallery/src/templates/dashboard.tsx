@@ -49,7 +49,6 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
       </div>}>
         <PageHeaderTitle>Overview</PageHeaderTitle>
       </PageHeader>
-      <p className="sr-only" role="status">{announcement}</p>
       <Card className="layout-stats">
         {[
           ["Revenue", "$18,420", "+12.4%", "$2,030 more than August"],
@@ -103,6 +102,7 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
           </TableFrame>
         </DashboardPanel>
       </DashboardGrid>
+      <p className="sr-only" role="status">{announcement}</p>
     </>
   );
 }
