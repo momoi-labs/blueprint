@@ -23,11 +23,13 @@ import {
   TableHeader,
   TableRow,
 } from "@momoi-labs/kiso-react";
-import { StockBadge, money, salesSeries, type MonthlyReport, type Product } from "./shop-data";
+import { StockBadge, money, salesSeries, shopDefaults, storefrontOrigin, workingDayNames, type MonthlyReport, type Product, type ShopSettings } from "./shop-data";
 
 const reportDay = (value: number) => new Date(value).toISOString().slice(5, 10);
 
-export function ReportLayout({ report, products }: { report: MonthlyReport; products: Product[] }) {
+export function ReportLayout({ report, products, settings }: { report: MonthlyReport; products: Product[]; settings: ShopSettings }) {
+  const target = Number(settings.onTimeTarget);
+  const host = settings.domain === shopDefaults.domain ? "" : ` · ${storefrontOrigin(settings.domain).host}`;
   const daily = Array.from({ length: report.days }, (_, index) => ({
     timestamp: report.start + index * 86_400_000,
     values: {
@@ -48,13 +50,13 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
       >
         <p className="report-kicker">Shop report</p>
         <PageHeaderTitle>Tabi & Smoke, {report.month}</PageHeaderTitle>
-        <PageHeaderDescription>Back office · {report.period} · prepared on {report.prepared}</PageHeaderDescription>
+        <PageHeaderDescription>Back office · {report.period} · prepared on {report.prepared}{host}</PageHeaderDescription>
       </PageHeader>
       </div>
       <div className="report">
         <p>
           The shop took {report.orders} orders for {report.revenue} in revenue.
-          {report.onTime >= 95 ? " Shipping stayed above the 95% target for the whole month." : " Shipping fell below the 95% target this month."}
+          {report.onTime >= target ? ` Shipping stayed above the ${target}% target for the whole month.` : ` Shipping fell below the ${target}% target this month.`}
         </p>
         <section aria-labelledby="report-summary">
           <h2 id="report-summary">Summary</h2>
@@ -63,7 +65,7 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
               ["Revenue", report.revenue, "After refunds, before tax"],
               ["Orders", String(report.orders), "Paid orders in the month"],
               ["Average order", report.average, "Revenue for each order"],
-              ["Shipped on time", `${report.onTime}%`, "The target is 95%"],
+              ["Shipped on time", `${report.onTime}%`, `The target is ${target}%`],
             ].map(([label, value, detail]) => (
               <Stat key={label}>
                 <StatHeader>
@@ -124,8 +126,8 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
         </section>
         <Disclosure summary="Method" open>
           <p>
-            Counts come from the order system at midnight UTC each day. An order
-            counts as on time when it ships within two working days.
+            Counts come from the order system at midnight {settings.timezone} each day. An order
+            counts as on time when it ships within {workingDayNames[settings.workingDays]}.
           </p>
         </Disclosure>
       </div>
