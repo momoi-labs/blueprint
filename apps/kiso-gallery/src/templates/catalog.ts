@@ -5,6 +5,7 @@ import dashboard from "./dashboard.tsx?raw";
 import charts from "./charts.tsx?raw";
 import report from "./report.tsx?raw";
 import reports from "./reports.tsx?raw";
+import settings from "./settings.tsx?raw";
 import shop from "./shop.tsx?raw";
 import shopData from "./shop-data.tsx?raw";
 import shopMark from "./shop-mark.tsx?raw";
@@ -29,6 +30,7 @@ const components = {
   Chart: ["chart.md", "Reads several series across a window of time.", "Not a small trend of one series. Use Sparkline for that."],
   Checkbox: ["checkbox.md", "An independent yes or no, or membership in a list.", "Not an immediate setting. Use Switch for that."],
   DashboardGrid: ["dashboard-grid.md", "Panels on twelve columns that the reader moves and resizes.", "Does not load data. The product stores the layout."],
+  EmptyState: ["empty-state.md", "Stands in for a list or collection with zero items, or zero matches.", "Not an error. Use Alert for a failure."],
   DetailPage: ["detail-page.md", "One record: its title, one action and tabs with content or an empty state.", "Does not edit the record. Use FormPage for that."],
   Diagram: ["diagram.md", "Shows how the parts of a deployment connect.", "Not a list and not a graph editor."],
   Dialog: ["modal-dialog.md", "Blocks the page for a task or a decision, then returns.", "Not for a message that asks for no decision."],
@@ -45,6 +47,7 @@ const components = {
   PasswordInput: ["password-input.md", "Collects a secret, masked, with Show and Hide.", "Sets no password policy and checks no strength."],
   Search: ["search.md", "Narrows what is already in view.", "Does not search the whole product or own the data."],
   Select: ["select.md", "Picks exactly one value from a fixed set.", "Takes no free text and no second choice."],
+  Settings: ["settings.md", "A settings screen built from sections and rows, each with its origin and control.", "Does not store the values. The product does."],
   Sparkline: ["sparkline.md", "The shape of one series in a cell or a Stat.", "Does not answer the value at a given moment."],
   Spinner: ["spinner.md", "Work is happening and its length is unknown.", "Not for known progress or a page skeleton."],
   RadioGroup: ["radio-group.md", "Selects one value from visible options.", "Not navigation between pages."],
@@ -157,6 +160,15 @@ export const templates = [
     states: [],
     components: (["ConsoleShell", "PageHeader", "Button", "Card", "Stat", "Disclosure", "DashboardGrid", "Chart", "Meter", "Table", "Badge"] as const).map(component),
     files: [react("report.tsx", report), ...app, rust("report")],
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    description: "Shop preferences in sections, each row with its default, a reset and a filter for changed values.",
+    pattern: "settings",
+    states: [],
+    components: (["ConsoleShell", "PageHeader", "Settings", "Search", "EmptyState", "Switch", "Input", "RadioGroup", "Select", "Badge", "Button"] as const).map(component),
+    files: [react("settings.tsx", settings), ...app],
   },
   {
     id: "landing",

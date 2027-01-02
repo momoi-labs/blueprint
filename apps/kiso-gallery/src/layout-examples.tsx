@@ -74,7 +74,7 @@ function AppExample({ route }: { route: string }) {
   };
   const tab = at.screen === "detail" && at.tab !== "overview" ? at.tab : undefined;
   const loginState = at.page === "login" ? at.result === "success" ? "default" : at.result : undefined;
-  const terminal = at.page === "login" ? undefined
+  const terminal = at.page === "login" || at.page === "settings" ? undefined
     : at.page === "crud" ? `crud-${at.screen}${tab ? `-${tab}` : ""}`
     : at.page === "report" ? `report-${at.report.id}` : `${at.page}-default`;
   const title = shopPages.find(([value]) => value === at.page)![1];
@@ -111,7 +111,7 @@ function AppExample({ route }: { route: string }) {
             </RadioGroup>}
         </div>
         <div className="layout-scene-controls layout-app-devices">
-          <DeviceSwitch tui />
+          <DeviceSwitch tui={at.page !== "settings"} />
         </div>
       </div>
       <LayoutPreview route={route} loginState={loginState} terminal={terminal} title={title}>
@@ -532,7 +532,7 @@ export function ThemePreview({ page, device, accent, theme, onPage }: { page: st
   const route = `example/${page}`;
   const at = readShopPath(page);
   const label = shopPages.find(([value]) => value === at.page)?.[1] ?? shopName;
-  if (device === "tui") {
+  if (device === "tui" && at.page !== "settings") {
     const state = at.page === "login" ? "default" : at.page === "crud" ? "list" : at.page === "report" ? at.report.id : "default";
     return <Scaled className="hatch"><TuiScreen data={data} page={at.page} state={state} accent={accent} theme={theme} /></Scaled>;
   }

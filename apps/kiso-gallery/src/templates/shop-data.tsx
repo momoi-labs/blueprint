@@ -112,3 +112,13 @@ export const shopDefaults = {
   consoleWidth: "auto",
 };
 export type ShopSettings = typeof shopDefaults;
+export function storefrontOrigin(domain: string) {
+  const value = domain.trim();
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    return { host: url.hostname || value, protocol: `${url.protocol}//` };
+  } catch {
+    return { host: value, protocol: "https://" };
+  }
+}
+export const workingDayNames: Record<string, string> = { "1": "one working day", "2": "two working days", "3": "three working days" };

@@ -27,12 +27,14 @@ import {
 } from "@momoi-labs/kiso-react";
 import { usePaneLayout } from "../../../../kiso/blocks/react-prototype/src/use-pane-layout";
 import { crudPath } from "./crud";
-import { StockBadge, modified, sales, salesSeries, shopHref, soldByCategory, stockState, useReportRange, whole, type Product } from "./shop-data";
+import { StockBadge, modified, type ShopSettings, sales, salesSeries, shopHref, soldByCategory, stockState, useReportRange, whole, type Product } from "./shop-data";
 
 /* The overview follows the dashboard pattern: the range in the page header,
    a cluster of metrics, panels the reader can move and resize, and a short
    "needs attention" table that links into the products list. */
-export function DashboardLayout({ products, go, open }: { products: Product[]; go: (path: string) => void; open: (sku: string) => void }) {
+export function DashboardLayout({ products, settings, go, open }: { products: Product[]; settings: ShopSettings; go: (path: string) => void; open: (sku: string) => void }) {
+  const target = Number(settings.onTimeTarget);
+  const onTarget = 96 >= target;
   const paneLayout = usePaneLayout("kiso-overview-pane-layout");
   const range = useReportRange();
   const attention = products.filter(product => stockState(product) !== "In stock");
@@ -54,12 +56,12 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
           ["Revenue", "$18,420", "+12.4%", "$2,030 more than August"],
           ["Orders", "312", "+9.1%", "26 more than August"],
           ["Average order", "$59.04", "+3.0%", "$1.73 more than August"],
-          ["Shipped on time", "96%", "+2%", "Above the 95% target"],
+          ["Shipped on time", "96%", "+2%", `${onTarget ? "Above" : "Below"} the ${target}% target`],
         ].map(([label, value, delta, detail]) => (
           <Stat key={label}>
             <StatHeader>
               <StatLabel>{label}</StatLabel>
-              <StatDelta variant="success">{delta}</StatDelta>
+              <StatDelta variant={label === "Shipped on time" && !onTarget ? "warning" : "success"}>{delta}</StatDelta>
             </StatHeader>
             <StatValue>{value}</StatValue>
             <StatFoot>{detail}</StatFoot>

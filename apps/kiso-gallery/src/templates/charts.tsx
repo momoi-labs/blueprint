@@ -17,9 +17,11 @@ import {
   Sparkline,
 } from "@momoi-labs/kiso-react";
 import { usePaneLayout } from "../../../../kiso/blocks/react-prototype/src/use-pane-layout";
-import { sales, salesSeries, soldByCategory, stock, stockSeries, useReportRange, whole, type Product } from "./shop-data";
+import { sales, salesSeries, soldByCategory, stock, stockSeries, storefrontOrigin, useReportRange, whole, type Product, type ShopSettings } from "./shop-data";
 
-export function ChartsLayout({ products }: { products: Product[] }) {
+export function ChartsLayout({ products, settings }: { products: Product[]; settings: ShopSettings }) {
+  const origin = storefrontOrigin(settings.domain);
+  const degraded = settings.degradedAlerts;
   const paneLayout = usePaneLayout("kiso-charts-pane-layout");
   const { control, within, formatDay, select } = useReportRange();
   const shown = within(sales);
@@ -50,14 +52,14 @@ export function ChartsLayout({ products }: { products: Product[] }) {
         </DashboardPanel>
         <DashboardPanel id="systems" title="Shop systems" size={12} newRow>
           <Diagram direction="right" className="shop-systems"
-            label="Shop systems: the storefront repository builds an image that deploys to the web and orders services behind best-gear.ninja, which use a database and a failed cache"
+            label={`Shop systems: the storefront repository builds an image that deploys to the web and orders services behind ${origin.host}, which use a database and ${degraded ? "a failed" : "a"} cache`}
             footer={<div className="systems-key">
               <DiagramEdgeKey series={1}>Build &amp; deploy</DiagramEdgeKey>
-              <span className="systems-notice"><AlertCircle className="icon icon-sm" aria-hidden="true" />1 degraded: shop-cache (redis:7)</span>
+              {degraded && <span className="systems-notice"><AlertCircle className="icon icon-sm" aria-hidden="true" />1 degraded: shop-cache (redis:7)</span>}
             </div>}>
             <DiagramColumn>
-              <DiagramNode id="route" kind="route" title="best-gear.ninja">
-                <DiagramFact label="Origin">https://</DiagramFact>
+              <DiagramNode id="route" kind="route" title={origin.host}>
+                <DiagramFact label="Origin">{origin.protocol}</DiagramFact>
                 <DiagramFact label="Target">shop-web</DiagramFact>
               </DiagramNode>
               <DiagramNode id="repo" kind="repository" title="tabiandsmoke/storefront">
@@ -85,7 +87,7 @@ export function ChartsLayout({ products }: { products: Product[] }) {
             </DiagramColumn>
             <DiagramColumn>
               <DiagramGroup label="Data" title="stateful">
-                <DiagramNode id="cache" icon={Zap} label="Cache" title="shop-cache" status="failed" borderStyle="dash">
+                <DiagramNode id="cache" icon={Zap} label="Cache" title="shop-cache" status={degraded ? "failed" : undefined} borderStyle={degraded ? "dash" : undefined}>
                   <DiagramFact label="Engine">redis:7</DiagramFact>
                 </DiagramNode>
                 <DiagramNode id="db" kind="database" title="shop-db">
@@ -98,7 +100,7 @@ export function ChartsLayout({ products }: { products: Product[] }) {
             <DiagramEdge from="route" to="web" label=":8000" />
             <DiagramEdge from="image" to="web" series={1} />
             <DiagramEdge from="image" to="worker" label="deploy" series={1} />
-            <DiagramEdge from="web" to="cache" label="REDIS_URL" line="dotted" tone="danger" />
+            <DiagramEdge from="web" to="cache" label="REDIS_URL" line="dotted" tone={degraded ? "danger" : undefined} />
             <DiagramEdge from={["web", "worker"]} to="db" label="DATABASE_URL" />
           </Diagram>
         </DashboardPanel>

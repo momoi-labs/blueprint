@@ -130,13 +130,13 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
         onSignOut: () => onNavigate("login"),
       }}
     >
-      {at.page === "dashboard" ? <DashboardLayout products={products} go={onNavigate} open={open} />
-        : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout products={products} /></Suspense>
+      {at.page === "dashboard" ? <DashboardLayout products={products} settings={settings} go={onNavigate} open={open} />
+        : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout products={products} settings={settings} /></Suspense>
         : at.page === "reports" ? <Suspense fallback={null}><ReportsLayout go={onNavigate} /></Suspense>
-        : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} /></Suspense>
+        : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} settings={settings} /></Suspense>
         : at.page === "settings" ? <Suspense fallback={null}><SettingsLayout settings={settings} onChange={setSettings} theme={theme} onThemeChange={onThemeChange} /></Suspense>
         : <ProductScreens screen={at.screen} layout={at.layout} tab={at.tab} products={products} product={product}
-            reorder={Number(settings.reorder) || 20}
+            reorder={Number(settings.reorder === "" ? shopDefaults.reorder : settings.reorder)}
             go={(screen, tab) => onNavigate(crud(screen, tab))} open={open} onCreate={create} onSave={save} />}
     </ConsoleShell>
   );

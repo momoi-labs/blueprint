@@ -63,6 +63,11 @@ export function SettingsLayout({ settings, onChange, theme, onThemeChange }: {
     if (key === "reorder") setReorder(shopDefaults.reorder);
     set(key, shopDefaults[key]);
   };
+  const saveReorder = () => {
+    const next = reorder === "" ? shopDefaults.reorder : String(Number(reorder));
+    setReorder(next);
+    set("reorder", next);
+  };
   const changed = (key: Key) => settings[key] !== shopDefaults[key];
   const themeChanged = theme !== "system";
   const sectionChanged = (section: (typeof sections)[number]) => section.keys.some(changed) || (section.id === "appearance" && themeChanged);
@@ -114,11 +119,11 @@ export function SettingsLayout({ settings, onChange, theme, onThemeChange }: {
             <div className="field-control settings-number">
               <Input className="mono" inputMode="numeric" value={reorder} autoComplete="off"
                 onChange={event => setReorder(event.target.value.replace(/\D/g, ""))}
-                onKeyDown={event => { if (event.key === "Enter" && reorder !== settings.reorder) set("reorder", reorder || shopDefaults.reorder); }}
+                onKeyDown={event => { if (event.key === "Enter" && reorder !== settings.reorder) saveReorder(); }}
                 aria-labelledby={ids.titleId} aria-describedby={ids.descriptionId} />
               <span className="field-suffix">units</span>
             </div>
-            {save(reorder !== settings.reorder, () => set("reorder", reorder || shopDefaults.reorder))}
+            {save(reorder !== settings.reorder, saveReorder)}
           </div>
         )} />
       <SettingsRow title="Sidebar restock indicator" description="Show the amber dot beside Products when any item is at or below its reorder point."

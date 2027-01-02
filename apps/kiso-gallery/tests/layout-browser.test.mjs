@@ -1092,3 +1092,80 @@ test("Phone preview keeps route-specific named region semantics across routes an
     await assertRegion("Login");
   } finally { await page.close(); }
 });
+
+test("Settings opens inside the examples dialog from the app sidebar", async () => {
+  const page = await open(1440, "default", "light");
+  try {
+    await page.goto(`${url}#example/dashboard`);
+    const dialog = page.locator(".layout-dialog");
+    const frame = page.frameLocator(".layout-dialog iframe");
+    await frame.getByRole("heading", { level: 1, name: "Overview", exact: true }).waitFor();
+    await frame.locator(".app-shell .sidebar").getByRole("link", { name: "Settings", exact: true }).click();
+    await page.waitForFunction(() => window.location.hash === "#example/settings");
+    await frame.getByRole("heading", { level: 1, name: "Settings", exact: true }).waitFor();
+    await page.waitForTimeout(200);
+    assert(await dialog.isVisible(), "The dialog stays open on Settings");
+    assert.equal(await page.evaluate(() => window.location.hash), "#example/settings");
+    assert(await frame.getByRole("heading", { level: 1, name: "Settings", exact: true }).isVisible(), "The preview shows Settings, not the Layouts index");
+  } finally { await page.close(); }
+});
+
+test("Shop settings reach Overview, Charts, the monthly report and new products", async () => {
+  const page = await open(1440, "default", "light");
+  const shell = page.locator(".app-shell[data-shell-layout]");
+  const go = async (hash, heading) => {
+    await page.evaluate(hash => { window.location.hash = hash; }, hash);
+    await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+  };
+  const row = title => page.locator('[data-slot="settings-row"]', { has: page.getByText(title, { exact: true }) });
+  try {
+    await page.goto(`${url}?frame#example/dashboard`);
+    await page.getByText("Above the 95% target", { exact: true }).waitFor();
+    await go("example/charts", "Charts");
+    const systems = page.locator(".shop-systems");
+    await systems.getByText("best-gear.ninja", { exact: true }).waitFor();
+    await page.getByText("1 degraded: shop-cache (redis:7)", { exact: true }).waitFor();
+    await go("example/report", "Tabi & Smoke, September 2026");
+
+    await go("example/settings", "Settings");
+    await row("On-time shipping target").getByRole("radio", { name: "98%", exact: true }).click({ force: true });
+    await row("Working days window").getByRole("combobox").click();
+    await page.getByRole("option", { name: "3 working days", exact: true }).click();
+    await row("Report cutoff timezone").getByRole("combobox").click();
+    await page.getByRole("option", { name: "Asia/Tokyo", exact: true }).click();
+    const domain = row("Storefront domain");
+    await domain.getByRole("textbox").fill("http://tabi.example.com");
+    await domain.getByRole("button", { name: "Save", exact: true }).click();
+    await domain.getByText("Changed", { exact: true }).waitFor();
+    await row("Degraded service alerts").getByRole("switch").click();
+    const reorder = row("Default reorder threshold");
+    await reorder.getByRole("textbox").fill("0");
+    await reorder.getByRole("button", { name: "Save", exact: true }).click();
+    await reorder.getByText("Changed", { exact: true }).waitFor();
+    assert.equal(await reorder.getByRole("textbox").inputValue(), "0", "A zero threshold is kept");
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByText("Below the 98% target", { exact: true }).waitFor();
+    await go("example/charts", "Charts");
+    await systems.getByText("tabi.example.com", { exact: true }).waitFor();
+    await systems.getByText("http://", { exact: true }).waitFor();
+    assert.equal(await page.getByText("1 degraded: shop-cache (redis:7)", { exact: true }).count(), 0, "Alerts off hides the degraded notice");
+    assert.equal(await systems.locator('[data-status="failed"]').count(), 0, "Alerts off clears the failed status");
+    await go("example/report", "Tabi & Smoke, September 2026");
+    await page.getByText(/prepared on .* · tabi\.example\.com$/).waitFor();
+    await page.getByText("The target is 98%", { exact: true }).waitFor();
+    await page.getByText(/98% target/).first().waitFor();
+    const method = await page.locator(".report details p", { hasText: "midnight" }).textContent();
+    assert.match(method.replace(/\s+/g, " "), /midnight Asia\/Tokyo each day\. An order counts as on time when it ships within three working days\./);
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Products", exact: true }).click();
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "New product", exact: true }).waitFor();
+    await page.getByLabel("Name", { exact: true }).fill("Smoke pellets, dozen");
+    await page.getByLabel("SKU", { exact: true }).fill("SMK-0012");
+    await page.getByLabel("Price (USD)", { exact: true }).fill("12.00");
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: "Smoke pellets, dozen", exact: true }).waitFor();
+    await page.getByText("0 units · reorder at 0", { exact: true }).waitFor();
+  } finally { await page.close(); }
+});
