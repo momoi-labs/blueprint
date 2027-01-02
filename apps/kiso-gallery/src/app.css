@@ -70,7 +70,7 @@
 /* Alone in a tab: a bar with the controls, then the page filling the window
    and scrolling inside it, as in a product. */
 .layout-standalone { display: flex; flex-direction: column; height: 100dvh; }
-.layout-standalone > section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.layout-standalone > :is(section, .layout-example-shell) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .layout-standalone .layout-preview-caption { padding: var(--spacing-sm) var(--spacing-md); }
 .layout-standalone .layout-preview { flex: 1; min-height: 0; overflow: auto; }
 .layout-preview {
@@ -263,7 +263,7 @@
   .layout-preview::before, .layout-preview::after { content: none; }
   /* Alone in a tab the page scrolls inside the window; paper takes the
      whole document instead. */
-  .layout-standalone, .layout-standalone > section, .layout-standalone .layout-preview { display: block; height: auto; overflow: visible; }
+  .layout-standalone, .layout-standalone > :is(section, .layout-example-shell), .layout-standalone .layout-preview { display: block; height: auto; overflow: visible; }
 }
 
 /* The TUI gallery: a terminal screen of the state's columns, as large as
@@ -421,13 +421,63 @@
   display: flex; flex-direction: column; gap: var(--spacing-md);
   padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
 }
-.layout-dialog-tabs > [data-slot="tabs-content"] > section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.layout-dialog-tabs > [data-slot="tabs-content"] > :is(section, .layout-example-shell) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .layout-dialog .layout-stage { flex: 1; border-radius: var(--radius-md); background-color: var(--color-card); }
 .layout-dialog .layout-files { justify-self: start; }
 .layout-dialog .code-block { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .layout-dialog .code-block > pre { flex: 1; min-height: 0; overflow: auto; }
 .layout-dialog-tabs p { margin: 0; }
-@media (max-width: 640px) { .table .cell-secondary { display: none; } }
+@media screen and (max-width: 640px) { .table .cell-secondary { display: none; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.grid-pane[data-frame="none"] { padding-block-start: var(--spacing-xs); }
+.flush-chart > .grid-pane-body:has(> .framed-chart) { align-content: stretch; padding-block-end: 0; padding-inline: 0; }
+.flush-chart > .grid-pane-body > .framed-chart { height: 100%; grid-template-rows: 1fr auto; }
+.flush-chart > .grid-pane-body > .framed-chart .chart-body > :not([data-slot="chart-legend"]) { padding-inline: var(--presentation-panel-padding); }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"][data-variant="table"] { margin-block-start: var(--spacing-md); border-block-start: 1px solid var(--color-border); }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table { width: 100%; margin: 0; }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table > caption { padding-inline: var(--presentation-panel-padding); }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table :is(th, td):first-child { padding-inline-start: var(--presentation-panel-padding); }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table :is(th, td):last-child { padding-inline-end: var(--presentation-panel-padding); }
+.flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table tbody tr:last-child > * { border-block-end: 0; }
+.flush-chart > .grid-pane-body > .framed-chart > .chart-values:not([open], :focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.flush-chart > .grid-pane-body > .framed-chart > .chart-values:is([open], :focus-within) { padding-inline: var(--presentation-panel-padding); }
+.shop-systems .diagram-lanes { gap: var(--spacing-3xl); }
+.list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.list-filters > .input-group, .list-filters > [data-slot="search"] { flex: 1 1 15rem; min-width: 0; }
+.product-form { display: grid; gap: var(--spacing-lg); min-width: 0; }
+.product-form-lede { margin: 0; }
+.product-form-section { display: grid; gap: var(--spacing-md); min-width: 0; margin: 0; padding: 0; border: 0; }
+.product-form-section > legend { margin: 0; padding: 0 0 var(--spacing-xs); font-weight: var(--type-weight-semibold); color: var(--color-foreground); }
+.product-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-md); align-items: start; }
+.product-form :is(.input, .select) { inline-size: 100%; min-inline-size: 0; }
+.product-form .input[readonly] { background: var(--color-muted); color: var(--color-muted-foreground); }
+.product-form .field-suffix { align-self: stretch; display: inline-flex; align-items: center; padding-inline-start: var(--spacing-sm); border-inline-start: 1px solid var(--color-border); font-family: var(--font-mono); color: var(--color-muted-foreground); }
+.product-form .field-error { display: flex; align-items: center; gap: var(--spacing-xs); }
+.product-form .field-error > .icon { flex: none; }
+.stock-control { padding-inline-end: 0; }
+.stock-stepper { display: inline-flex; align-self: stretch; flex: none; border-inline-start: 1px solid var(--color-border); }
+.stock-stepper > button { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--size-control-sm); border: 0; background: transparent; color: var(--color-muted-foreground); font: inherit; cursor: pointer; }
+.stock-stepper > button + button { border-inline-start: 1px solid var(--color-border); }
+.stock-stepper > button:hover:not(:disabled) { background: var(--color-secondary); color: var(--color-foreground); }
+.stock-stepper > button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.stock-stepper > button:disabled { opacity: 0.4; cursor: not-allowed; }
+.stock-hint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-sm); }
+.stock-live { font-weight: var(--type-weight-medium); color: var(--color-success); }
+.stock-live[data-state="Low stock"] { color: var(--color-warning); }
+.stock-live[data-state="Out of stock"] { color: var(--color-danger); }
+.kbd-hint { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-muted-foreground); }
+.systems-key { inline-size: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm); }
+.systems-notice { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-danger); }
+.report-head { max-width: 186mm; }
+.report > p { text-wrap: pretty; }
+@media (max-width: 640px) {
+  .product-form-pair { grid-template-columns: minmax(0, 1fr); }
+  .kbd-hint { display: none; }
+}
+@media print {
+  .table .cell-secondary { display: table-cell; }
+}
 
 /* Keep the landing sequence compact and centered without hiding overflow. */
 

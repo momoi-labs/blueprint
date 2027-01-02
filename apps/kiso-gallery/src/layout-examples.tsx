@@ -80,7 +80,7 @@ function AppExample({ route }: { route: string }) {
   const title = shopPages.find(([value]) => value === at.page)![1];
   const id = useId();
   return (
-    <section data-page-width="full" aria-label={title}>
+    <div data-page-width="full" className="layout-example-shell">
       <div className="layout-preview-caption layout-app-caption">
         <div className="row-wrap layout-scene-controls">
           <PageSelect page={at.page} />
@@ -117,7 +117,7 @@ function AppExample({ route }: { route: string }) {
       <LayoutPreview route={route} loginState={loginState} terminal={terminal} title={title}>
         <ShopApp path={path} onNavigate={navigate} theme={theme} onThemeChange={setTheme} />
       </LayoutPreview>
-    </section>
+    </div>
   );
 }
 

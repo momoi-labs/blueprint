@@ -1,15 +1,21 @@
-import { useId, useState, type FormEvent } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { AlertCircle, Pencil, Plus } from "lucide-react";
 import {
+  Alert,
+  Button,
   DetailPage,
   FormField,
   FormPage,
+  Input,
   KV,
   KVKey,
   KVValue,
+  Kbd,
+  Label,
   Link,
   ListPage,
   Search,
+  Separator,
   StatusBadge,
   Table,
   TableBody,
@@ -18,10 +24,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ValidationMessage,
   type PageWidth,
-  type StatusTone,
 } from "@momoi-labs/kiso-react";
-import { money, shopHref, stockState, type Product } from "./shop-data";
+import { StockBadge, categories, modified, money, shopHref, stockState, type Product } from "./shop-data";
 
 export const consoleScreens = [
   ["list", "List"],
@@ -44,32 +50,37 @@ export const crudPath = (screen: ConsoleScreen, layout?: string, tab?: DetailTab
 
 type Go = (screen: ConsoleScreen, tab?: DetailTab) => void;
 
-export const tone = (product: Product): StatusTone =>
-  product.stock === 0 ? "danger" : product.stock <= product.reorder ? "neutral" : "success";
-
 function ProductsScreen({ products, width, go, open }: { products: Product[]; width: PageWidth; go: Go; open: (sku: string) => void }) {
   const [query, setQuery] = useState("");
+  const searchId = useId();
   const needle = query.trim().toLowerCase();
   const rows = products.filter(product => `${product.name} ${product.sku}`.toLowerCase().includes(needle));
+  const clear = () => {
+    setQuery("");
+    document.getElementById(searchId)?.focus();
+  };
   return <ListPage
     width={width}
     title="Products"
     action={{ label: "Create product", icon: <Plus className="icon" aria-hidden="true" />, onClick: () => go("create") }}
     state={products.length === 0 ? "empty" : "ready"}
     empty={{ title: "No products yet", text: "A product appears here once you create one." }}
-    filters={<div className="list-filters"><Search aria-label="Search products" placeholder="Search by name or SKU" value={query} onChange={event => setQuery(event.target.value)} /></div>}
+    filters={<search className="list-filters">
+      <Search id={searchId} aria-label="Search products" placeholder="Search by name or SKU" value={query} onChange={event => setQuery(event.target.value)} />
+      {query && <Button variant="ghost" onClick={clear}>Clear search</Button>}
+    </search>}
     count={`${rows.length} of ${products.length} products`}
   >
     <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="cell-secondary">SKU</TableHead><TableHead className="num cell-secondary">Price</TableHead><TableHead className="num">Stock</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
     <TableBody>
       {rows.map(product => <TableRow key={product.sku}>
         <TableCell>
-          <Link href={shopHref(crudPath("detail"))} onClick={event => { event.preventDefault(); open(product.sku); }}>{product.name}</Link>
+          <Link href={`${shopHref(crudPath("detail"))}?sku=${product.sku}`} onClick={event => { if (modified(event)) return; event.preventDefault(); open(product.sku); }}>{product.name}</Link>
         </TableCell>
         <TableCell className="mono cell-secondary">{product.sku}</TableCell>
         <TableCell className="num cell-secondary">{money(product.price)}</TableCell>
         <TableCell className="num">{product.stock}</TableCell>
-        <TableCell><StatusBadge tone={tone(product)}>{stockState(product)}</StatusBadge></TableCell>
+        <TableCell><StockBadge product={product} /></TableCell>
       </TableRow>)}
       {rows.length === 0 && <TableRow><TableCell colSpan={5} className="muted">No product matches this search.</TableCell></TableRow>}
     </TableBody>
@@ -92,19 +103,22 @@ function check(draft: Draft, taken: string[]) {
   return errors;
 }
 
+const flagged = (message?: string) => message && <><AlertCircle className="icon icon-sm" aria-hidden="true" />{message}</>;
+
 function useProductForm(start: Draft, taken: string[]) {
   const id = useId();
   const [draft, setDraft] = useState(start);
   const [errors, setErrors] = useState<DraftErrors>({});
+  const update = (key: keyof Draft, value: string) => {
+    setDraft(current => ({ ...current, [key]: value }));
+    setErrors(current => ({ ...current, [key]: undefined }));
+  };
   const field = (key: keyof Draft) => ({
     id: `${id}-${key}`,
     name: key,
     value: draft[key],
-    error: errors[key],
-    onChange: (event: { target: { value: string } }) => {
-      setDraft(current => ({ ...current, [key]: event.target.value }));
-      setErrors(current => ({ ...current, [key]: undefined }));
-    },
+    error: flagged(errors[key]),
+    onChange: (event: { target: { value: string } }) => update(key, event.target.value),
   });
   const validate = () => {
     const next = check(draft, taken);
@@ -113,8 +127,70 @@ function useProductForm(start: Draft, taken: string[]) {
     if (first) document.getElementById(`${id}-${first}`)?.focus();
     return !first;
   };
-  return { draft, setDraft, field, validate, failed: Object.values(errors).some(Boolean), reset: (value: Draft) => { setDraft(value); setErrors({}); } };
+  const count = Object.values(errors).filter(Boolean).length;
+  return { id, draft, errors, update, field, validate, count, failed: count > 0, reset: (value: Draft) => { setDraft(value); setErrors({}); } };
 }
+
+type ProductForm = ReturnType<typeof useProductForm>;
+
+function submitShortcut(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+  event.preventDefault();
+  event.currentTarget.closest("form")?.requestSubmit();
+}
+
+function StockField({ form, hint }: { form: ProductForm; hint: ReactNode }) {
+  const id = `${form.id}-stock`;
+  const value = Number(form.draft.stock);
+  const valid = /^\d+$/.test(form.draft.stock.trim());
+  const step = (change: number) => form.update("stock", String(Math.max(0, (valid ? value : 0) + change)));
+  const error = form.errors.stock;
+  return <div className="field" data-layout="stacked">
+    <Label htmlFor={id}>Stock</Label>
+    <div className="field-control stock-control">
+      <Input id={id} name="stock" className="mono" value={form.draft.stock} required inputMode="numeric" autoComplete="off"
+        aria-invalid={error ? true : undefined} aria-describedby={[`${id}-help`, error && `${id}-error`].filter(Boolean).join(" ")}
+        onChange={event => form.update("stock", event.target.value)} />
+      <span className="stock-stepper">
+        <button type="button" aria-label="Decrease stock" disabled={valid && value <= 0} onClick={() => step(-1)}>−</button>
+        <button type="button" aria-label="Increase stock" onClick={() => step(1)}>+</button>
+      </span>
+    </div>
+    <small className="field-hint stock-hint" id={`${id}-help`}>{hint}</small>
+    {error && <ValidationMessage id={`${id}-error`}>{flagged(error)}</ValidationMessage>}
+  </div>;
+}
+
+function ProductFields({ form, lede, summary, readOnlySku, stockHint }: { form: ProductForm; lede: string; summary: string; readOnlySku: boolean; stockHint: ReactNode }) {
+  return <div className="product-form" onKeyDown={submitShortcut}>
+    <p className="muted product-form-lede">{lede}</p>
+    {form.failed && <Alert variant="error">{form.count === 1 ? "1 field needs" : `${form.count} fields need`} attention before you can {summary}.</Alert>}
+    <fieldset className="product-form-section">
+      <legend>Product identity</legend>
+      <FormField label="Name" required placeholder="e.g. Split-Toe Tabi Boots" autoComplete="off" {...form.field("name")} />
+      <div className="product-form-pair">
+        {readOnlySku
+          ? <FormField label="SKU" readOnly className="mono" autoComplete="off" {...form.field("sku")} />
+          : <FormField label="SKU" required className="mono" placeholder="SHU-0407" autoComplete="off" autoCapitalize="characters" spellCheck={false} {...form.field("sku")} />}
+        <FormField label="Category" {...form.field("category")}>
+          <select className="select" id={`${form.id}-category`} name="category" value={form.draft.category} onChange={event => form.update("category", event.target.value)}>
+            {[...new Set([...categories, form.draft.category])].map(category => <option key={category}>{category}</option>)}
+          </select>
+        </FormField>
+      </div>
+    </fieldset>
+    <Separator />
+    <fieldset className="product-form-section">
+      <legend>Pricing &amp; inventory</legend>
+      <div className="product-form-pair">
+        <FormField label="Price (USD)" required leading="$" suffix="USD" className="mono" placeholder="24.00" inputMode="decimal" autoComplete="off" {...form.field("price")} />
+        <StockField form={form} hint={stockHint} />
+      </div>
+    </fieldset>
+  </div>;
+}
+
+const kbdHint = (action: string) => <span className="kbd-hint">Press <Kbd>⌘↵</Kbd> to {action}</span>;
 
 const productOf = (draft: Draft, base: Pick<Product, "reorder" | "sold" | "note">): Product => ({
   ...base,
@@ -127,6 +203,7 @@ const productOf = (draft: Draft, base: Pick<Product, "reorder" | "sold" | "note"
 
 function EditScreen({ product, dirtyStart, width, onSave }: { product: Product; dirtyStart: boolean; width: PageWidth; onSave: (sku: string, next: Product) => void }) {
   const [saved, setSaved] = useState(() => draftOf(product));
+  const [justSaved, setJustSaved] = useState(false);
   const form = useProductForm(dirtyStart ? { ...saved, stock: String(product.stock + product.reorder) } : saved, []);
   const dirty = !same(form.draft, saved);
   const submit = (event: FormEvent) => {
@@ -135,8 +212,10 @@ function EditScreen({ product, dirtyStart, width, onSave }: { product: Product; 
     const next = productOf(form.draft, product);
     setSaved(draftOf(next));
     form.reset(draftOf(next));
+    setJustSaved(true);
     onSave(product.sku, next);
   };
+  const live = /^\d+$/.test(form.draft.stock.trim()) ? stockState({ ...product, stock: Number(form.draft.stock) }) : undefined;
   return <FormPage
     width={width}
     title={`Edit ${saved.name}`}
@@ -146,13 +225,11 @@ function EditScreen({ product, dirtyStart, width, onSave }: { product: Product; 
     onDiscard={() => form.reset(saved)}
     dirty={dirty}
     failed={form.failed}
-    message={form.failed ? "Fix the marked fields, then save." : dirty ? <><strong>Unsaved changes.</strong> Save them before you leave.</> : "Saved."}
+    noValidate
+    message={form.failed ? "Fix the marked fields, then save." : dirty ? <><strong>Unsaved changes.</strong> {kbdHint("save")}</> : justSaved ? "Saved." : undefined}
   >
-    <FormField label="Name" required {...form.field("name")} />
-    <FormField label="SKU" readOnly hint="The SKU stays the same for the life of the product." {...form.field("sku")} />
-    <FormField label="Category" {...form.field("category")} />
-    <FormField label="Price (USD)" inputMode="decimal" {...form.field("price")} />
-    <FormField label="Stock" inputMode="numeric" hint={`The shop reorders at ${product.reorder} units.`} {...form.field("stock")} />
+    <ProductFields form={form} lede={`SKU ${saved.sku} · Reorders at ${product.reorder} units.`} summary="save changes" readOnlySku
+      stockHint={<><span>Reorders at {product.reorder} units</span>{live && <span className="stock-live" data-state={live}>{live}</span>}</>} />
   </FormPage>;
 }
 
@@ -170,13 +247,11 @@ function CreateScreen({ width, taken, go, onCreate }: { width: PageWidth; taken:
     onSubmit={submit}
     onCancel={() => go("list")}
     failed={form.failed}
-    message={form.failed ? "Fix the marked fields, then create the product." : undefined}
+    noValidate
+    message={form.failed ? "Fix the marked fields, then create the product." : kbdHint("create")}
   >
-    <FormField label="Name" required {...form.field("name")} />
-    <FormField label="SKU" required hint="Three letters, a dash and four digits." autoCapitalize="characters" spellCheck={false} {...form.field("sku")} />
-    <FormField label="Category" {...form.field("category")} />
-    <FormField label="Price (USD)" required inputMode="decimal" {...form.field("price")} />
-    <FormField label="Stock" inputMode="numeric" {...form.field("stock")} />
+    <ProductFields form={form} lede="Add an item to the catalog. All fields are required." summary="create this product" readOnlySku={false}
+      stockHint="Opening count in units (0 or more)." />
   </FormPage>;
 }
 
@@ -209,7 +284,8 @@ function DetailScreen({ product, width, tab, go }: { product: Product; width: Pa
         value: "overview",
         label: "Overview",
         content: <KV>
-          <KVKey>Status</KVKey><KVValue><StatusBadge tone={tone(product)}>{stockState(product)}</StatusBadge></KVValue>
+          <KVKey>Status</KVKey><KVValue><StockBadge product={product} /></KVValue>
+          <KVKey>In stock</KVKey><KVValue>{product.stock} units · reorder at {product.reorder}</KVValue>
           <KVKey>SKU</KVKey><KVValue className="mono">{product.sku}</KVValue>
           <KVKey>Category</KVKey><KVValue>{product.category}</KVValue>
           <KVKey>Price</KVKey><KVValue className="mono">{money(product.price)}</KVValue>
