@@ -57,6 +57,24 @@ function header() {
   return { parts: parts.length, space: box(next).top - Math.max(...parts.map(part => box(part).bottom)), gap: parseFloat(getComputedStyle(page).rowGap) };
 }
 
+test("the Settings preview page drops the TUI device and falls back to Desktop", async () => {
+  const page = await open(1440);
+  try {
+    const panel = await openGenerator(page);
+    const pages = panel.getByRole("radiogroup", { name: "Preview page", exact: true });
+    const devices = panel.getByRole("radiogroup", { name: "Preview device", exact: true });
+    await pages.getByRole("radio", { name: "Overview", exact: true }).click();
+    await devices.getByRole("radio", { name: "TUI", exact: true }).click();
+    assert.equal(await devices.getByRole("radio", { name: "TUI", exact: true }).getAttribute("aria-checked"), "true");
+    await pages.getByRole("radio", { name: "Settings", exact: true }).click();
+    await devices.getByRole("radio", { name: "TUI", exact: true }).waitFor({ state: "detached" });
+    assert.equal(await devices.getByRole("radio", { name: "Desktop", exact: true }).getAttribute("aria-checked"), "true", "Desktop shows as the device in use");
+    await page.frameLocator(".gen-frame iframe").getByRole("heading", { level: 1, name: "Settings", exact: true }).waitFor();
+    await pages.getByRole("radio", { name: "Overview", exact: true }).click();
+    assert.equal(await devices.getByRole("radio", { name: "TUI", exact: true }).getAttribute("aria-checked"), "true", "TUI comes back on pages that have it");
+  } finally { await page.close(); }
+});
+
 const looks = fullSweep ? [{}, { appShell: "default" }, { borderStyle: "manga", cornerMarks: "ticks", outerBorderStyle: "inherit", outerCornerMarks: "inherit" }] : [{}];
 for (const width of fullSweep ? widths : [1440]) test(`every generator option takes a click at ${width}px`, async () => {
   const counts = await Promise.all(looks.map(async look => {
@@ -73,6 +91,8 @@ for (const width of fullSweep ? widths : [1440]) test(`every generator option ta
             window.dispatchEvent(new StorageEvent("storage", { key: "kiso-gallery-appearance", storageArea: localStorage }));
             return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           }, look);
+          const overview = panel.getByRole("radiogroup", { name: "Preview page", exact: true }).getByRole("radio", { name: "Overview", exact: true });
+          if (await overview.getAttribute("aria-checked") !== "true") await overview.click();
           await tab(panel, name);
           if (name === "Phone") {
             const override = panel.getByRole("radiogroup", { name: "Same as desktop", exact: true }).getByRole("radio", { name: "Override", exact: true });

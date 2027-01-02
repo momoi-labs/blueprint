@@ -1125,6 +1125,8 @@ test("Shop settings reach Overview, Charts, the monthly report and new products"
     const systems = page.locator(".shop-systems");
     await systems.getByText("best-gear.ninja", { exact: true }).waitFor();
     await page.getByText("1 degraded: shop-cache (redis:7)", { exact: true }).waitFor();
+    const onTime = page.getByRole("meter", { name: "Orders shipped on time", exact: true });
+    assert.equal(await onTime.getAttribute("aria-valuetext"), "96%", "The default target keeps the plain Charts reading");
     await go("example/report", "Tabi & Smoke, September 2026");
 
     await go("example/settings", "Settings");
@@ -1149,6 +1151,8 @@ test("Shop settings reach Overview, Charts, the monthly report and new products"
     await go("example/charts", "Charts");
     await systems.getByText("tabi.example.com", { exact: true }).waitFor();
     await systems.getByText("http://", { exact: true }).waitFor();
+    await page.getByText("96% · below 98% target", { exact: true }).waitFor();
+    assert.equal(await onTime.getAttribute("aria-valuetext"), "96% · below 98% target", "Charts compares shipping against the Settings target");
     assert.equal(await page.getByText("1 degraded: shop-cache (redis:7)", { exact: true }).count(), 0, "Alerts off hides the degraded notice");
     assert.equal(await systems.locator('[data-status="failed"]').count(), 0, "Alerts off clears the failed status");
     await go("example/report", "Tabi & Smoke, September 2026");
