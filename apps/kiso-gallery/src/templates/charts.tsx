@@ -17,11 +17,12 @@ import {
   Sparkline,
 } from "@momoi-labs/kiso-react";
 import { usePaneLayout } from "../../../../kiso/blocks/react-prototype/src/use-pane-layout";
-import { sales, salesSeries, soldByCategory, stock, stockSeries, storefrontOrigin, useReportRange, whole, type Product, type ShopSettings } from "./shop-data";
+import { sales, salesSeries, shopDefaults, soldByCategory, stock, stockSeries, storefrontOrigin, useReportRange, whole, type Product, type ShopSettings } from "./shop-data";
 
 export function ChartsLayout({ products, settings }: { products: Product[]; settings: ShopSettings }) {
   const origin = storefrontOrigin(settings.domain);
   const degraded = settings.degradedAlerts;
+  const target = Number(settings.onTimeTarget);
   const paneLayout = usePaneLayout("kiso-charts-pane-layout");
   const { control, within, formatDay, select } = useReportRange();
   const shown = within(sales);
@@ -44,7 +45,8 @@ export function ChartsLayout({ products, settings }: { products: Product[]; sett
         </DashboardPanel>
         <DashboardPanel id="shipping" title="Shipping" size={4} min={3}>
           <div className="stack">
-            <Meter label="Orders shipped on time" value={96} max={100} valueText="96%" />
+            <Meter label="Orders shipped on time" value={96} max={100}
+              valueText={target === Number(shopDefaults.onTimeTarget) ? "96%" : `96% · ${96 >= target ? "above" : "below"} ${target}% target`} />
             <p className="t-label muted">Orders per day in the range</p>
             <Sparkline values={shown.map(sample => sample.values.orders)} height={48} min={0} tone="primary" fill
               label="Orders per day in the range" />

@@ -73,6 +73,8 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
   const comparing = !!comparison;
   const active = comparison?.[comparison.side];
   const { look, apply } = usePresetPreview({ settings, onChange, onPreset: projectConfig ? onPreset : undefined }, active);
+  const hasTui = page.split("/")[0] !== "settings";
+  const effectiveDevice = device === "tui" && !hasTui ? "desktop" : device;
   const frame = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   function stop() {
@@ -86,7 +88,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
   const syncFrame = () => {
     frame.current?.querySelector("iframe")?.contentWindow?.kisoAppearance?.apply(look);
   };
-  useLayoutEffect(syncFrame, [look, device]);
+  useLayoutEffect(syncFrame, [look, effectiveDevice]);
   useLayoutEffect(() => {
     if (comparing) toggle.current?.scrollIntoView({ block: "nearest" });
   }, [comparing]);
@@ -151,7 +153,7 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
             <LookSettings settings={settings} onChange={onChange} onPreset={projectConfig ? onPreset : undefined}
               tab={tab} onTabChange={changeTab} idPrefix="gen"
               phoneHint="Switch the preview to Phone to see the result."
-              code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={device} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
+              code={<><ExportPanel settings={settings} demos={demos} projectConfig={projectConfig} device={effectiveDevice} /><AppearanceUsage settings={settings} diagram={demos.diagram} /></>} />
           </PresetComparison.Provider>
         </Card>
         <Card className="gen-preview" role="region" aria-label="Live preview">
@@ -159,16 +161,16 @@ export function ThemeGenerator({ section, settings, onChange, onPreset, onReset,
             <RadioGroup label="Preview page" variant="segmented" value={page.split("/")[0]} onValueChange={setPage}>
               {shopPages.map(([value, label]) => <RadioGroupItem key={value} value={value} label={label} />)}
             </RadioGroup>
-            <RadioGroup label="Preview device" variant="segmented" value={device} onValueChange={value => setDevice(value as Device)}>
+            <RadioGroup label="Preview device" variant="segmented" value={effectiveDevice} onValueChange={value => setDevice(value as Device)}>
               <RadioGroupItem value="desktop" label="Desktop" icon={<Monitor className="icon" aria-hidden="true" />} />
               <RadioGroupItem value="phone" label="Phone" icon={<Smartphone className="icon" aria-hidden="true" />} />
-              <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />
+              {hasTui && <RadioGroupItem value="tui" label="TUI" icon={<SquareTerminal className="icon" aria-hidden="true" />} />}
             </RadioGroup>
             {(look.borderStyle === "manga" || look.outerBorderStyle === "manga") &&
               <span className="badge-burst"><Badge>Chapter 1</Badge></span>}
           </div>
           <div className="gen-frame" ref={frame} onLoadCapture={syncFrame}>
-            <ThemePreview page={page} device={device} accent={look.accent} theme={look.theme} onPage={setPage} />
+            <ThemePreview page={page} device={effectiveDevice} accent={look.accent} theme={look.theme} onPage={setPage} />
           </div>
         </Card>
         </div>
