@@ -432,7 +432,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .grid-pane[data-frame="none"] { padding-block-start: var(--spacing-xs); }
 .flush-chart > .grid-pane-body:has(> .framed-chart) { align-content: stretch; padding-block-end: 0; padding-inline: 0; }
-.flush-chart > .grid-pane-body > .framed-chart { height: 100%; grid-template-rows: 1fr auto; }
+.flush-chart > .grid-pane-body > .framed-chart { height: 100%; grid-template-rows: 1fr auto; row-gap: 0; }
 .flush-chart > .grid-pane-body > .framed-chart .chart-body > :not([data-slot="chart-legend"]) { padding-inline: var(--presentation-panel-padding); }
 .flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"][data-variant="table"] { margin-block-start: var(--spacing-md); border-block-start: 1px solid var(--color-border); }
 .flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table { width: 100%; margin: 0; }
@@ -440,8 +440,12 @@
 .flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table :is(th, td):first-child { padding-inline-start: var(--presentation-panel-padding); }
 .flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table :is(th, td):last-child { padding-inline-end: var(--presentation-panel-padding); }
 .flush-chart > .grid-pane-body > .framed-chart [data-slot="chart-legend"] .chart-table tbody tr:last-child > * { border-block-end: 0; }
-.flush-chart > .grid-pane-body > .framed-chart > .chart-values:not([open], :focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.flush-chart > .grid-pane-body > .framed-chart > .chart-values:is([open], :focus-within) { padding-inline: var(--presentation-panel-padding); }
+.flush-chart > .grid-pane-body > .framed-chart > .chart-values { padding-inline: var(--presentation-panel-padding); border-block-start: 1px solid var(--color-border); }
+@media (min-width: 64rem) {
+  .app-shell:has(.app-shell-status [data-console-width="50"]) > main > .page { --page-free: 50%; --page-free-start: .5; --page-free-end: .5; }
+  .app-shell:has(.app-shell-status [data-console-width="75"]) > main > .page { --page-free: 25%; --page-free-start: .5; --page-free-end: .5; }
+  .app-shell:has(.app-shell-status [data-console-width="100"]) > main > .page { --page-free: 0px; }
+}
 .shop-systems .diagram-lanes { gap: var(--spacing-3xl); }
 .list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .list-filters > .input-group, .list-filters > [data-slot="search"] { flex: 1 1 15rem; min-width: 0; }

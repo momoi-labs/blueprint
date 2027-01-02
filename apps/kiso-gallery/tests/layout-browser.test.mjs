@@ -943,6 +943,81 @@ test("Background canvas stays visible across narrow and tall scrolling pages", a
   ]);
 });
 
+test("Product routes keep the SKU, a clean edit ignores the shortcut, and shop settings apply", async () => {
+  const page = await open(1440, "default", "light");
+  const shell = page.locator(".app-shell[data-shell-layout]");
+  const at = async (hash, heading) => {
+    await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.location.hash), hash);
+  };
+  try {
+    await page.goto(`${url}?frame#example/crud/edit?sku=GRP-0015`);
+    await at("#example/crud/edit?sku=GRP-0015", "Edit Grappling hook, 15 m");
+    await page.getByLabel("Name", { exact: true }).focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByText("Saved.", { exact: true }).count(), 0, "A clean edit form does not report a save");
+    await shell.locator(".topbar").getByRole("link", { name: "Grappling hook, 15 m", exact: true }).click();
+    await at("#example/crud/detail?sku=GRP-0015", "Grappling hook, 15 m");
+    await page.getByRole("tab", { name: "Orders", exact: true }).click();
+    await page.getByRole("tab", { name: "Orders", selected: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.location.hash), "#example/crud/detail/full/orders?sku=GRP-0015");
+    await page.getByRole("button", { name: "Edit product", exact: true }).click();
+    await at("#example/crud/edit?sku=GRP-0015", "Edit Grappling hook, 15 m");
+
+    await shell.locator(".sidebar").getByRole("link", { name: "Settings", exact: true }).click();
+    await at("#example/settings", "Settings");
+    const row = title => page.locator('[data-slot="settings-row"]', { has: page.getByText(title, { exact: true }) });
+    const theme = row("Theme");
+    await theme.getByText("Default: System", { exact: true }).waitFor();
+    await theme.getByRole("button", { name: "Reset to default", exact: true }).click();
+    assert.equal(await theme.getByText("Changed", { exact: true }).count(), 0, "System theme is the default");
+    await page.getByRole("button", { name: "Changed 0" }).waitFor();
+    await theme.getByRole("radio", { name: "Dark", exact: true }).click({ force: true });
+    await theme.getByText("Changed", { exact: true }).waitFor();
+    await theme.getByRole("button", { name: "Reset to default", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Changed 1" }).waitFor();
+
+    const pageWidth = () => shell.locator(":scope > main > .page").evaluate(node => {
+      const style = getComputedStyle(node);
+      return node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    });
+    const auto = await pageWidth();
+    await row("Console width").getByRole("radio", { name: "50%", exact: true }).click({ force: true });
+    await page.waitForTimeout(100);
+    const half = await pageWidth();
+    assert.ok(half < auto * 0.7, `50% console width narrows the page (${half} of ${auto})`);
+    await row("Console width").getByRole("radio", { name: "75%", exact: true }).click({ force: true });
+    await page.waitForTimeout(100);
+    const threeQuarters = await pageWidth();
+    assert.ok(threeQuarters > half && threeQuarters < auto, `75% sits between 50% and auto (${threeQuarters})`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Narrower console widths do not overflow");
+
+    const reorder = row("Default reorder threshold");
+    await reorder.getByRole("textbox").fill("35");
+    await reorder.getByRole("button", { name: "Save", exact: true }).click();
+    await reorder.getByText("Changed", { exact: true }).waitFor();
+    await shell.locator(".sidebar").getByRole("link", { name: "Products", exact: true }).click();
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+    await at("#example/crud/create", "New product");
+    await page.getByLabel("Name", { exact: true }).fill("Smoke pellets, dozen");
+    await page.getByLabel("SKU", { exact: true }).fill("SMK-0012");
+    await page.getByLabel("Price (USD)", { exact: true }).fill("12.00");
+    await page.getByRole("button", { name: "Create product", exact: true }).click();
+    await at("#example/crud/detail", "Smoke pellets, dozen");
+    await page.getByText("0 units · reorder at 35", { exact: true }).waitFor();
+  } finally { await page.close(); }
+});
+
+test("The layout picker keeps the product SKU", async () => {
+  const page = await open(1440, "default", "light");
+  try {
+    await page.goto(`${url}#example/crud/detail?sku=GRP-0015`);
+    await page.getByRole("radio", { name: "Center", exact: true }).click({ force: true });
+    await page.waitForFunction(() => window.location.hash === "#example/crud/detail/center?sku=GRP-0015");
+  } finally { await page.close(); }
+});
+
 test("Phone preview keeps route-specific named region semantics across routes and navigation", async () => {
   const page = await open(1440, "default", "light");
   try {
@@ -954,23 +1029,29 @@ test("Phone preview keeps route-specific named region semantics across routes an
       ["charts", "Charts", '[data-slot="chart"]'],
       ["reports", "Reports", "table tbody tr"],
       ["report/2026-09", "Monthly report", "h1"],
+      ["settings", "Settings", 'h1:has-text("Settings")'],
       ["landing", "Landing page", "h1"],
     ];
+    const topLevelMains = () => page.evaluate(() => [...document.querySelectorAll('main, [role="main"]')]
+      .filter(node => !node.parentElement?.closest('main, [role="main"], article, aside, nav, section[aria-label], section[aria-labelledby]')).length);
     for (const [slug, label, waitSel] of routes) {
       await page.goto(`${url}?phone-frame#example/${slug}`);
       await page.locator(waitSel).first().waitFor();
       const phoneCount = await page.getByRole("region", { name: label, exact: true }).count();
       const phoneShell = slug === "landing" ? await page.locator(".layout-phone-document section").first().getAttribute("aria-label") : await page.locator(".layout-phone-document .layout-example-shell").count();
+      assert.equal(await page.getByRole("main").count(), 1, `phone-frame ${slug} keeps one main`);
+      assert.equal(await topLevelMains(), 1, `phone-frame ${slug} main is top-level`);
 
       await page.goto(`${url}?frame#example/${slug}`);
       await page.locator(waitSel).first().waitFor();
       const standaloneCount = await page.getByRole("region", { name: label, exact: true }).count();
       const standaloneShell = slug === "landing" ? await page.locator(".layout-standalone section").first().getAttribute("aria-label") : await page.locator(".layout-standalone .layout-example-shell").count();
+      assert.equal(await page.getByRole("main").count(), 1, `standalone ${slug} keeps one main`);
+      assert.equal(await topLevelMains(), 1, `standalone ${slug} main is top-level`);
 
       assert.equal(phoneShell, slug === "landing" ? label : 1, `phone-frame ${slug} outer wrapper`);
       assert.equal(phoneShell, standaloneShell, `phone-frame ${slug} wrapper matches standalone`);
       assert.equal(phoneCount, standaloneCount, `phone-frame ${slug} named region count matches standalone`);
-      assert.equal(await page.getByRole("main").count(), 1, `phone-frame ${slug} keeps one top-level main`);
     }
 
     const shell = page.locator(".app-shell[data-shell-layout]");

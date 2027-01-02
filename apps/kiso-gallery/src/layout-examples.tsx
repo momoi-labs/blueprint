@@ -94,14 +94,14 @@ function AppExample({ route }: { route: string }) {
             <span className="muted t-label">The demo account is filled in.</span>
           </>}
           {at.page === "crud" && <>
-            <Select value={at.screen} onValueChange={value => navigate(crudPath(value as ConsoleScreen, at.chosen))}>
+            <Select value={at.screen} onValueChange={value => navigate(crudPath(value as ConsoleScreen, at.chosen, undefined, at.sku))}>
               <FormField label="Screen" layout="inline" id={`${id}-screen`}><SelectTrigger><SelectValue /></SelectTrigger></FormField>
               <SelectContent>
                 {consoleScreens.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
               </SelectContent>
             </Select>
             {device !== "tui" && <RadioGroup label="Layout" variant="segmented" className="layout-scene" value={at.layout}
-              onValueChange={value => navigate(crudPath(at.screen, value, tab))}>
+              onValueChange={value => navigate(crudPath(at.screen, value, tab, at.sku))}>
               {consoleLayouts.map(value => <RadioGroupItem key={value} value={value} label={value[0].toUpperCase() + value.slice(1)} />)}
             </RadioGroup>}
           </>}

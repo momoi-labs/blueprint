@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { ChartLine, FileText, LayoutDashboard, Package, Settings, type LucideIcon } from "lucide-react";
 import {
   Badge,
@@ -58,11 +58,12 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
   const [selected, setSelected] = useState(catalog[0].sku);
   const [settings, setSettings] = useState<ShopSettings>(shopDefaults);
   const at = readShopPath(path);
+  useEffect(() => { if (at.sku) setSelected(at.sku); }, [at.sku]);
   if (at.page === "login") return <Suspense fallback={null}><LoginLayout key={at.result} result={at.result} onSignedIn={() => onNavigate("dashboard")} /></Suspense>;
 
   const product = products.find(item => item.sku === (at.sku ?? selected)) ?? catalog[0];
-  const crud = (screen: ConsoleScreen, tab?: DetailTab) => crudPath(screen, at.chosen, tab);
-  const open = (sku: string) => { setSelected(sku); onNavigate(crud("detail")); };
+  const crud = (screen: ConsoleScreen, tab?: DetailTab) => crudPath(screen, at.chosen, tab, at.sku);
+  const open = (sku: string) => { setSelected(sku); onNavigate(crudPath("detail", at.chosen)); };
   const create = (next: Product) => { setProducts(current => [next, ...current]); open(next.sku); };
   const save = (sku: string, next: Product) => setProducts(current => current.map(item => item.sku === sku ? next : item));
 
@@ -121,7 +122,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
         ] },
       ]}
       breadcrumb={[{ label: "Back office" }, ...crumbs[at.page]]}
-      status={settings.shopOpen ? <Badge variant="neutral">Shop open</Badge> : <Badge variant="warning">Shop closed</Badge>}
+      status={<Badge variant={settings.shopOpen ? "neutral" : "warning"} data-console-width={settings.consoleWidth}>{settings.shopOpen ? "Shop open" : "Shop closed"}</Badge>}
       account={{
         identity: "Aki Morino",
         theme,
@@ -135,7 +136,8 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
         : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} /></Suspense>
         : at.page === "settings" ? <Suspense fallback={null}><SettingsLayout settings={settings} onChange={setSettings} theme={theme} onThemeChange={onThemeChange} /></Suspense>
         : <ProductScreens screen={at.screen} layout={at.layout} tab={at.tab} products={products} product={product}
-            go={(screen, tab) => { if (at.sku) setSelected(at.sku); onNavigate(crud(screen, tab)); }} open={open} onCreate={create} onSave={save} />}
+            reorder={Number(settings.reorder) || 20}
+            go={(screen, tab) => onNavigate(crud(screen, tab))} open={open} onCreate={create} onSave={save} />}
     </ConsoleShell>
   );
 }

@@ -64,22 +64,24 @@ export function SettingsLayout({ settings, onChange, theme, onThemeChange }: {
     set(key, shopDefaults[key]);
   };
   const changed = (key: Key) => settings[key] !== shopDefaults[key];
-  const sectionChanged = (keys: readonly Key[]) => keys.some(changed);
-  const changedCount = sections.filter(section => sectionChanged(section.keys)).length;
+  const themeChanged = theme !== "system";
+  const sectionChanged = (section: (typeof sections)[number]) => section.keys.some(changed) || (section.id === "appearance" && themeChanged);
+  const changedCount = sections.filter(sectionChanged).length;
   const needle = query.trim().toLowerCase();
   const visible = sections.filter(section =>
-    (filter === "all" || sectionChanged(section.keys))
+    (filter === "all" || sectionChanged(section))
     && (!needle || `${section.title} ${section.description} ${section.keywords}`.toLowerCase().includes(needle)));
 
-  const origin = (key: Key, text: string) => (
+  const originOf = (text: string, isChanged: boolean, onReset: () => void) => (
     <>
       <span>Default: {text}</span>
-      {changed(key) && <>
+      {isChanged && <>
         <Badge variant="neutral">Changed</Badge>
-        <SettingsOriginAction onClick={() => reset(key)}>Reset to default</SettingsOriginAction>
+        <SettingsOriginAction onClick={onReset}>Reset to default</SettingsOriginAction>
       </>}
     </>
   );
+  const origin = (key: Key, text: string) => originOf(text, changed(key), () => reset(key));
   const toggle = (key: "shopOpen" | "restockDot" | "degradedAlerts", on: string, off: string) => (ids: { titleId: string; descriptionId?: string }) => (
     <label className="settings-switch">
       <Switch checked={settings[key]} onCheckedChange={value => set(key, value)}
@@ -162,6 +164,7 @@ export function SettingsLayout({ settings, onChange, theme, onThemeChange }: {
           </RadioGroup>
         )} />
       <SettingsRow title="Theme" description="Local and instant. Also available from the account menu in the topbar."
+        origin={originOf("System", themeChanged, () => onThemeChange("system"))}
         control={ids => (
           <RadioGroup variant="segmented" label={<span className="sr-only">Theme</span>} aria-describedby={ids.descriptionId}
             value={theme} onValueChange={onThemeChange}>
