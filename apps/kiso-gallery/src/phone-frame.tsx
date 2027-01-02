@@ -65,7 +65,7 @@ function PhoneFrameView({ initialFrameLook }: { initialFrameLook: AppearanceSett
   const label = shopPages.find(([value]) => value === at.page)![1];
   const example = isLanding
     ? <section aria-label="Landing page"><div className="layout-preview"><Suspense fallback={null}><Storefront /></Suspense></div></section>
-    : <section data-page-width="full" aria-label={label}><div className="layout-preview"><ShopApp path={path} onNavigate={onNavigate} theme={settings.theme} onThemeChange={onThemeChange} /></div></section>;
+    : <div data-page-width="full" className="layout-example-shell"><div className="layout-preview"><ShopApp path={path} onNavigate={onNavigate} theme={settings.theme} onThemeChange={onThemeChange} /></div></div>;
 
   return ownShell(route)
     ? <div className="layout-phone-document">{example}</div>

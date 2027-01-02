@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import pixelPreviews from "../generated/tui-pixels/index.json";
-import { TimeRangeControl, type ChartSeries, type LiveTimeRange, type TimeRange } from "@momoi-labs/kiso-react";
+import { Badge, TimeRangeControl, type ChartSeries, type LiveTimeRange, type TimeRange } from "@momoi-labs/kiso-react";
 
 export type Product = { sku: string; name: string; category: string; price: number; stock: number; reorder: number; sold: number; note: string };
 export const products: Product[] = [
@@ -14,6 +14,11 @@ export const products: Product[] = [
 ];
 export const stockState = (product: Product) =>
   product.stock === 0 ? "Out of stock" : product.stock <= product.reorder ? "Low stock" : "In stock";
+export function StockBadge({ product }: { product: Product }) {
+  const state = stockState(product);
+  return <Badge variant={state === "In stock" ? "success" : state === "Low stock" ? "warning" : "danger"}>{state}</Badge>;
+}
+export const modified = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 export const money = (value: number) => `$${value.toFixed(2)}`;
 export const shopHref = (path: string) => `#example/${path}`;
 
@@ -65,7 +70,7 @@ const rangePresets = [
    until the reader picks fixed dates or drags across a chart. The page
    loads once, so `now` is the moment it opened. */
 export function useReportRange() {
-  const [now] = useState(() => compare ? sampleTime : Date.now());
+  const [now, setNow] = useState(() => compare ? sampleTime : Date.now());
   const [value, setValue] = useState<LiveTimeRange>({ kind: "relative", duration: 30 * dayMs });
   const [resume, setResume] = useState(30 * dayMs);
   const [timeZone, setTimeZone] = useState(() => compare ? "UTC" : Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -82,13 +87,15 @@ export function useReportRange() {
       samples.filter(sample => sample.timestamp >= range.from && sample.timestamp <= range.to),
     formatDay: (time: number) => day.format(time),
     select: (selected: TimeRange) => change({ kind: "absolute", ...selected }),
+    refresh: () => { if (!compare) setNow(Date.now()); },
   };
 }
 export const whole = (value: number) => value.toFixed(0);
-export const soldByCategory = [...new Set(products.map(product => product.category))]
+export const categories = [...new Set(products.map(product => product.category))].sort();
+export const soldByCategory = (items: Product[]) => [...new Set(items.map(product => product.category))]
   .map(category => ({
     key: category.toLowerCase(),
     label: category,
-    value: products.filter(product => product.category === category).reduce((sum, product) => sum + product.sold, 0),
+    value: items.filter(product => product.category === category).reduce((sum, product) => sum + product.sold, 0),
   }))
   .sort((first, second) => second.value - first.value);

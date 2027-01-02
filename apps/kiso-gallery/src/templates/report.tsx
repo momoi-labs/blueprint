@@ -1,6 +1,5 @@
 import { Printer } from "lucide-react";
 import {
-  Badge,
   Button,
   Card,
   Chart,
@@ -24,19 +23,10 @@ import {
   TableHeader,
   TableRow,
 } from "@momoi-labs/kiso-react";
-import { money, salesSeries, stockState, type MonthlyReport, type Product } from "./shop-data";
-
-function Status({ value }: { value: string }) {
-  const variant = value === "In stock" ? "success" : value === "Low stock" ? "warning" : "danger";
-  return <Badge variant={variant}>{value}</Badge>;
-}
+import { StockBadge, money, salesSeries, type MonthlyReport, type Product } from "./shop-data";
 
 const reportDay = (value: number) => new Date(value).toISOString().slice(5, 10);
 
-// A report is read in order and printed. Its panels are one static column,
-// and the page is as wide as the sheet, so the chart draws at the size it
-// prints. The Sales section is a Disclosure, as on a screen that shares
-// it; Method stays closed and still prints its content.
 export function ReportLayout({ report, products }: { report: MonthlyReport; products: Product[] }) {
   const daily = Array.from({ length: report.days }, (_, index) => ({
     timestamp: report.start + index * 86_400_000,
@@ -48,6 +38,7 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
   const sold = [...products].sort((first, second) => second.sold - first.sold);
   return (
     <>
+      <div className="report-head">
       <PageHeader
         actions={
           <Button size="sm" onClick={() => window.print()}>
@@ -59,6 +50,7 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
         <PageHeaderTitle>Tabi & Smoke, {report.month}</PageHeaderTitle>
         <PageHeaderDescription>Back office · {report.period} · prepared on {report.prepared}</PageHeaderDescription>
       </PageHeader>
+      </div>
       <div className="report">
         <p>
           The shop took {report.orders} orders for {report.revenue} in revenue.
@@ -93,22 +85,22 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
               </div>
             </DashboardPanel>
             <DashboardPanel id="shipping" title="Shipping">
-              <Meter label="Orders shipped on time" value={report.onTime} max={100} />
+              <Meter label="Orders shipped on time" value={report.onTime} max={100} valueText={`${report.onTime}%`} />
             </DashboardPanel>
           </DashboardGrid>
         </Disclosure>
         <section aria-labelledby="report-products">
           <h2 id="report-products">Products</h2>
-          <DashboardGrid aria-label="Products" static>
-            <DashboardPanel id="products" title="Products by units sold">
+          <DashboardGrid aria-label="Product sales table" static>
+            <DashboardPanel id="products" title="Products by units sold" frame="none">
               <TableFrame>
                 <Table aria-label="Products by units sold">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Product</TableHead>
-                      <TableHead>SKU</TableHead>
-                      <TableHead>Category</TableHead>
-                      <TableHead className="num">Price</TableHead>
+                      <TableHead className="cell-secondary">SKU</TableHead>
+                      <TableHead className="cell-secondary">Category</TableHead>
+                      <TableHead className="num cell-secondary">Price</TableHead>
                       <TableHead className="num">Sold</TableHead>
                       <TableHead>Stock</TableHead>
                     </TableRow>
@@ -117,11 +109,11 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
                     {sold.map((product) => (
                       <TableRow key={product.sku}>
                         <TableCell>{product.name}</TableCell>
-                        <TableCell className="mono">{product.sku}</TableCell>
-                        <TableCell>{product.category}</TableCell>
-                        <TableCell className="num">{money(product.price)}</TableCell>
+                        <TableCell className="mono cell-secondary">{product.sku}</TableCell>
+                        <TableCell className="cell-secondary">{product.category}</TableCell>
+                        <TableCell className="num cell-secondary">{money(product.price)}</TableCell>
                         <TableCell className="num">{product.sold}</TableCell>
-                        <TableCell><Status value={stockState(product)} /></TableCell>
+                        <TableCell><StockBadge product={product} /></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -130,7 +122,7 @@ export function ReportLayout({ report, products }: { report: MonthlyReport; prod
             </DashboardPanel>
           </DashboardGrid>
         </section>
-        <Disclosure summary="Method">
+        <Disclosure summary="Method" open>
           <p>
             Counts come from the order system at midnight UTC each day. An order
             counts as on time when it ships within two working days.

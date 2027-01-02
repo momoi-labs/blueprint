@@ -30,7 +30,8 @@ export const shopPages = [
 export type ShopPage = (typeof shopPages)[number][0];
 
 export function readShopPath(path: string) {
-  const [first, second, third, fourth] = path.split("/");
+  const [bare, query = ""] = path.split("?");
+  const [first, second, third, fourth] = bare.split("/");
   const screen: ConsoleScreen = consoleScreens.find(([key]) => key === second)?.[0] ?? "list";
   const chosen = consoleLayouts.find(value => value === third && value !== defaultLayout(screen));
   return {
@@ -41,6 +42,7 @@ export function readShopPath(path: string) {
     layout: chosen ?? defaultLayout(screen),
     tab: readTab(fourth),
     report: reports.find(report => report.id === second) ?? reports[0],
+    sku: screen === "detail" || screen === "edit" || screen === "edit-dirty" ? new URLSearchParams(query).get("sku") ?? undefined : undefined,
   };
 }
 
@@ -55,7 +57,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
   const at = readShopPath(path);
   if (at.page === "login") return <Suspense fallback={null}><LoginLayout key={at.result} result={at.result} onSignedIn={() => onNavigate("dashboard")} /></Suspense>;
 
-  const product = products.find(item => item.sku === selected) ?? catalog[0];
+  const product = products.find(item => item.sku === (at.sku ?? selected)) ?? catalog[0];
   const crud = (screen: ConsoleScreen, tab?: DetailTab) => crudPath(screen, at.chosen, tab);
   const open = (sku: string) => { setSelected(sku); onNavigate(crud("detail")); };
   const create = (next: Product) => { setProducts(current => [next, ...current]); open(next.sku); };
@@ -86,7 +88,7 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
     reports: [{ label: "Reports" }],
     report: [crumb("reports", "Reports"), { label: at.report.month }],
   };
-  const restock = products.some(item => stockState(item) !== "In stock");
+  const restock = !(at.page === "crud" && at.screen === "empty") && products.some(item => stockState(item) !== "In stock");
 
   return (
     <ConsoleShell
@@ -121,11 +123,11 @@ export function ShopApp({ path, onNavigate, theme, onThemeChange }: {
       }}
     >
       {at.page === "dashboard" ? <DashboardLayout products={products} go={onNavigate} open={open} />
-        : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout /></Suspense>
+        : at.page === "charts" ? <Suspense fallback={null}><ChartsLayout products={products} /></Suspense>
         : at.page === "reports" ? <Suspense fallback={null}><ReportsLayout go={onNavigate} /></Suspense>
         : at.page === "report" ? <Suspense fallback={null}><ReportLayout report={at.report} products={products} /></Suspense>
         : <ProductScreens screen={at.screen} layout={at.layout} tab={at.tab} products={products} product={product}
-            go={(screen, tab) => onNavigate(crud(screen, tab))} open={open} onCreate={create} onSave={save} />}
+            go={(screen, tab) => { if (at.sku) setSelected(at.sku); onNavigate(crud(screen, tab)); }} open={open} onCreate={create} onSave={save} />}
     </ConsoleShell>
   );
 }

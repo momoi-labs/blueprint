@@ -960,23 +960,22 @@ test("Phone preview keeps route-specific named region semantics across routes an
       await page.goto(`${url}?phone-frame#example/${slug}`);
       await page.locator(waitSel).first().waitFor();
       const phoneCount = await page.getByRole("region", { name: label, exact: true }).count();
-      const phoneLabel = await page.locator(".layout-phone-document section").first().getAttribute("aria-label");
+      const phoneShell = slug === "landing" ? await page.locator(".layout-phone-document section").first().getAttribute("aria-label") : await page.locator(".layout-phone-document .layout-example-shell").count();
 
       await page.goto(`${url}?frame#example/${slug}`);
       await page.locator(waitSel).first().waitFor();
       const standaloneCount = await page.getByRole("region", { name: label, exact: true }).count();
-      const standaloneLabel = await page.locator(".layout-standalone section").first().getAttribute("aria-label");
+      const standaloneShell = slug === "landing" ? await page.locator(".layout-standalone section").first().getAttribute("aria-label") : await page.locator(".layout-standalone .layout-example-shell").count();
 
-      assert.equal(phoneLabel, label, `phone-frame ${slug} outer section aria-label`);
-      assert.equal(phoneLabel, standaloneLabel, `phone-frame ${slug} matches standalone aria-label`);
+      assert.equal(phoneShell, slug === "landing" ? label : 1, `phone-frame ${slug} outer wrapper`);
+      assert.equal(phoneShell, standaloneShell, `phone-frame ${slug} wrapper matches standalone`);
       assert.equal(phoneCount, standaloneCount, `phone-frame ${slug} named region count matches standalone`);
-      assert.ok(phoneCount >= 1, `phone-frame ${slug} exposes named region ${label}`);
+      assert.equal(await page.getByRole("main").count(), 1, `phone-frame ${slug} keeps one top-level main`);
     }
 
     const shell = page.locator(".app-shell[data-shell-layout]");
-    const assertRegion = async (name, expectedCount = 1) => {
-      await page.getByRole("region", { name, exact: true }).first().waitFor();
-      assert.equal(await page.locator(".layout-phone-document section").first().getAttribute("aria-label"), name);
+    const assertRegion = async (name, expectedCount = 0) => {
+      await page.locator(".layout-phone-document .layout-example-shell").first().waitFor();
       assert.equal(await page.getByRole("region", { name, exact: true }).count(), expectedCount);
     };
 
@@ -988,7 +987,7 @@ test("Phone preview keeps route-specific named region semantics across routes an
 
     await shell.locator(".sidebar").getByRole("link", { name: "Charts", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Charts", exact: true }).waitFor();
-    await assertRegion("Charts", 2);
+    await assertRegion("Charts");
 
     await shell.locator(".sidebar").getByRole("link", { name: "Reports", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Reports", exact: true }).waitFor();

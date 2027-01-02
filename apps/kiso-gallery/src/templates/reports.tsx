@@ -1,7 +1,6 @@
 import {
   Link,
   PageHeader,
-  PageHeaderDescription,
   PageHeaderTitle,
   Table,
   TableBody,
@@ -17,7 +16,6 @@ export function ReportsLayout({ go }: { go: (path: string) => void }) {
   return <>
     <PageHeader>
       <PageHeaderTitle>Reports</PageHeaderTitle>
-      <PageHeaderDescription>One report for each closed month. Open a month to read or print it.</PageHeaderDescription>
     </PageHeader>
     <TableFrame data-fill="false">
       <Table aria-label="Monthly reports">
@@ -26,8 +24,8 @@ export function ReportsLayout({ go }: { go: (path: string) => void }) {
             <TableHead>Month</TableHead>
             <TableHead className="num">Orders</TableHead>
             <TableHead className="num">Revenue</TableHead>
-            <TableHead className="num">Shipped on time</TableHead>
-            <TableHead>Prepared</TableHead>
+            <TableHead className="num cell-secondary">Shipped on time</TableHead>
+            <TableHead className="cell-secondary">Prepared</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -38,8 +36,8 @@ export function ReportsLayout({ go }: { go: (path: string) => void }) {
               </TableCell>
               <TableCell className="num">{report.orders}</TableCell>
               <TableCell className="num">{report.revenue}</TableCell>
-              <TableCell className="num">{report.onTime}%</TableCell>
-              <TableCell>{report.prepared}</TableCell>
+              <TableCell className="num cell-secondary">{report.onTime}%</TableCell>
+              <TableCell className="cell-secondary">{report.prepared}</TableCell>
             </TableRow>
           ))}
         </TableBody>

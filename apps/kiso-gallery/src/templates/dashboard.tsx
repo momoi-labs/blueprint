@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import {
   BarGauge,
@@ -9,7 +10,6 @@ import {
   Link,
   Meter,
   PageHeader,
-  PageHeaderDescription,
   PageHeaderTitle,
   Stat,
   StatDelta,
@@ -17,7 +17,6 @@ import {
   StatHeader,
   StatLabel,
   StatValue,
-  StatusBadge,
   Table,
   TableBody,
   TableCell,
@@ -27,8 +26,8 @@ import {
   TableRow,
 } from "@momoi-labs/kiso-react";
 import { usePaneLayout } from "../../../../kiso/blocks/react-prototype/src/use-pane-layout";
-import { crudPath, tone } from "./crud";
-import { sales, salesSeries, shopHref, soldByCategory, stockState, useReportRange, whole, type Product } from "./shop-data";
+import { crudPath } from "./crud";
+import { StockBadge, modified, sales, salesSeries, shopHref, soldByCategory, stockState, useReportRange, whole, type Product } from "./shop-data";
 
 /* The overview follows the dashboard pattern: the range in the page header,
    a cluster of metrics, panels the reader can move and resize, and a short
@@ -37,15 +36,20 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
   const paneLayout = usePaneLayout("kiso-overview-pane-layout");
   const range = useReportRange();
   const attention = products.filter(product => stockState(product) !== "In stock");
+  const [announcement, setAnnouncement] = useState("");
+  const refresh = () => {
+    range.refresh();
+    setAnnouncement(current => current === "Overview refreshed." ? "Overview refreshed again." : "Overview refreshed.");
+  };
   return (
     <>
       <PageHeader actions={<div className="btn-group">
         {range.control}
-        <Button><RefreshCw className="icon icon-sm" aria-hidden="true" /> Refresh</Button>
+        <Button onClick={refresh}><RefreshCw className="icon icon-sm" aria-hidden="true" /> Refresh</Button>
       </div>}>
         <PageHeaderTitle>Overview</PageHeaderTitle>
-        <PageHeaderDescription>Sales and orders this month, and the products to restock.</PageHeaderDescription>
       </PageHeader>
+      <p className="sr-only" role="status">{announcement}</p>
       <Card className="layout-stats">
         {[
           ["Revenue", "$18,420", "+12.4%", "$2,030 more than August"],
@@ -64,14 +68,15 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
         ))}
       </Card>
       <DashboardGrid aria-label="Shop activity" {...paneLayout}>
-        <DashboardPanel id="activity" title="Orders per day" size={8} min={4} expandable>
+        <DashboardPanel id="activity" title="Orders per day" size={8} min={4} expandable className="flush-chart">
           <Chart label="Orders per day" data={range.within(sales)} series={salesSeries} min={0} summary={["avg", "current"]}
             formatTime={range.formatDay} formatValue={whole} onRangeSelect={range.select} />
         </DashboardPanel>
         <DashboardPanel id="delivery" title="Shipping" size={4} min={3}>
           <div className="stack">
             <Meter label="Orders shipped on time" value={96} max={100} valueText="96%" />
-            <BarGauge label="Units sold by category" rows={soldByCategory} max={120} />
+            <p className="t-label muted">Units sold by category</p>
+            <BarGauge label="Units sold by category" rows={soldByCategory(products)} max={120} />
           </div>
         </DashboardPanel>
         <DashboardPanel id="attention" title="Needs attention" size={12} newRow frame="none"
@@ -83,12 +88,12 @@ export function DashboardLayout({ products, go, open }: { products: Product[]; g
                 {attention.map(product => (
                   <TableRow key={product.sku}>
                     <TableCell>
-                      <Link href={shopHref(crudPath("detail"))} onClick={event => { event.preventDefault(); open(product.sku); }}>{product.name}</Link>
+                      <Link href={`${shopHref(crudPath("detail"))}?sku=${product.sku}`} onClick={event => { if (modified(event)) return; event.preventDefault(); open(product.sku); }}>{product.name}</Link>
                     </TableCell>
                     <TableCell className="mono cell-secondary">{product.sku}</TableCell>
                     <TableCell className="num cell-secondary">{product.reorder}</TableCell>
                     <TableCell className="num">{product.stock}</TableCell>
-                    <TableCell><StatusBadge tone={tone(product)}>{stockState(product)}</StatusBadge></TableCell>
+                    <TableCell><StockBadge product={product} /></TableCell>
                   </TableRow>
                 ))}
                 {attention.length === 0 && <TableRow><TableCell colSpan={5} className="muted">Every product is above its reorder point.</TableCell></TableRow>}
